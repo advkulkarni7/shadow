@@ -17,7 +17,11 @@ public sealed partial class SqlTests
         Assert.Equal(Violation.Persisting, Assert.Single(result.Steps[2].Check.ModernViolations, v => v.Fingerprint == owner).Persistence);
 
         // Two unique issues: the wrong owner, and the insert on ORD-A that only REQ-2 made.
+        // Each is its own group here; on a larger scenario the owner group gathers every payment.
         Assert.Equal(2, result.Summary.Issues.Length);
+        Assert.Equal(new[] { "Modern|CAPTURE_OWNER|orderId", "Modern|UNEXPECTED_CHANGE|Captures" },
+            result.Summary.Groups.Select(g => g.Id));
+        Assert.Equal(new[] { "PAY-B" }, result.Summary.Groups[0].Keys);
         var issue = Assert.Single(result.Summary.Issues, i => i.Fingerprint == owner);
         Assert.Equal(("REQ-2", "REQ-3", 2), (issue.FirstStep, issue.LastStep, issue.StepCount));
         Assert.Equal(("ORD-B", "ORD-A"), (issue.Expected, issue.Actual));

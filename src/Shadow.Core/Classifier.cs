@@ -29,7 +29,8 @@ public static class Classifier
     };
 
     // Marks each violation New or Persisting by comparing fingerprints with the previous step,
-    // side by side. Each step checks the full ledger, so a defect shows up again at every later step.
+    // side by side. Each step checks the full ledger, so a state defect shows up again at every
+    // later step. Event rules describe that step's reply or writes, so they are always New.
     public static Assessment Track(Assessment current, Assessment? previous) => current with
     {
         LegacyViolations = Mark(current.LegacyViolations, previous?.LegacyViolations),
@@ -39,8 +40,10 @@ public static class Classifier
     private static Violation[] Mark(Violation[] now, Violation[]? before)
     {
         var seen = (before ?? []).Select(v => v.Fingerprint).ToHashSet();
-        return now.Select(v => v with { Persistence = seen.Contains(v.Fingerprint) ? Violation.Persisting : Violation.New })
-            .ToArray();
+        return now.Select(v => v with
+        {
+            Persistence = !RuleId.Events.Contains(v.Rule) && seen.Contains(v.Fingerprint) ? Violation.Persisting : Violation.New
+        }).ToArray();
     }
 
     public static Summary Summarize(IReadOnlyList<Step> steps)
@@ -62,9 +65,20 @@ public static class Classifier
             })
             .ToArray();
 
+        // Issues are already in order of first appearance, so each group's first issue is its earliest.
+        var groups = issues.GroupBy(i => i.Group)
+            .Select(g =>
+            {
+                var first = g.First();
+                return new IssueGroup(g.Key, first.Side, first.Rule, first.Field, g.Select(i => i.Key).ToArray(),
+                    g.Count(), first.FirstStep, first.Message);
+            })
+            .ToArray();
+
         var fixedInModern = steps.Where(s => s.Check.Classification == StepClass.LegacyDefectFixed)
             .SelectMany(s => s.Check.LegacyViolations).Select(v => v.Fingerprint).Distinct().ToArray();
         var affected = issues.SelectMany(i => i.Orders).Distinct().Order(StringComparer.Ordinal).ToArray();
-        return new Summary(counts, issues, affected, steps.Count == 0 ? [] : steps[^1].Check.ByOrder, fixedInModern);
+        return new Summary(counts, groups, issues, affected, steps.Count == 0 ? [] : steps[^1].Check.ByOrder,
+            fixedInModern);
     }
 }

@@ -75,6 +75,11 @@ public static class RuleId
         OrderState = "ORDER_STATE", ReceiptContract = "RECEIPT_CONTRACT", ReceiptMetadata = "RECEIPT_METADATA",
         HttpStatus = "HTTP_STATUS", RetryWrote = "RETRY_WROTE", UnexpectedChange = "UNEXPECTED_CHANGE",
         UnexpectedCapture = "UNEXPECTED_CAPTURE";
+
+    // Rules about what happened at one step: the reply it got and the writes it made. They never
+    // carry over to the next step, so a match there is a new occurrence and always New.
+    // Every other rule describes ledger state, which can persist.
+    public static readonly string[] Events = [HttpStatus, ReceiptContract, ReceiptMetadata, RetryWrote, UnexpectedChange];
 }
 
 // One contract violation on one side. Key is the business key (an order or payment ID) and
@@ -89,7 +94,8 @@ public sealed record Violation(string Side, string Rule, string Key, string Fiel
     // so a defect whose amount changes from step to step stays one issue.
     public string Fingerprint => $"{Side}|{Rule}|{Key}|{Field}";
 
-    // New unless the previous step on the same side had a violation with this fingerprint.
+    // New unless the previous step on the same side had a violation with this fingerprint and
+    // the rule describes ledger state. Event rules are always New.
     public string Persistence { get; init; } = New;
 }
 
@@ -122,12 +128,22 @@ public sealed record Step(Checkout Request, Observation Legacy, Observation Mode
 
 // One row per fingerprint across the whole run: where it first and last appeared, and in how many steps.
 public sealed record Issue(string Fingerprint, string Side, string Rule, string Key, string Field,
-    string? Expected, string? Actual, string Message, string FirstStep, string LastStep, int StepCount, string[] Orders);
+    string? Expected, string? Actual, string Message, string FirstStep, string LastStep, int StepCount, string[] Orders)
+{
+    // The fingerprint without the business key: the IssueGroup this issue belongs to.
+    public string Group => $"{Side}|{Rule}|{Field}";
+}
 
+// One defect usually hits many orders, and each order is a separate issue. A group gathers the
+// issues with the same side, rule and field: its affected keys, how many issues, where it began.
+public sealed record IssueGroup(string Id, string Side, string Rule, string Field, string[] Keys, int IssueCount,
+    string FirstStep, string Example);
+
+// Groups are the headline: one per defect. Issues keep one row per key for drill-down.
 // StepsByClassification counts steps per class. CentsByOrder is the ledger after the last step.
 // LegacyDefectsFixed lists the fingerprints of legacy issues that modern does not repeat; they never block.
-public sealed record Summary(Dictionary<string, int> StepsByClassification, Issue[] Issues, string[] AffectedOrders,
-    Allocation[] CentsByOrder, string[] LegacyDefectsFixed);
+public sealed record Summary(Dictionary<string, int> StepsByClassification, IssueGroup[] Groups, Issue[] Issues,
+    string[] AffectedOrders, Allocation[] CentsByOrder, string[] LegacyDefectsFixed);
 
 // Stopped says why the run ended before its last request because evidence was missing.
 // Error records a failure of Shadow itself, which also ends the run early.

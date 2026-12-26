@@ -81,6 +81,43 @@ public sealed class ClassifierTests
         Assert.Equal(Violation.New, again.ModernViolations[0].Persistence);
     }
 
+    private static Violation Inserted(string owner = "ORD-A") =>
+        new(Side.Modern, RuleId.UnexpectedChange, owner, "Captures", "I none -> ORD-B", $"I none -> {owner}",
+            $"Unexpected I on Captures, owner none -> {owner}.", [owner]);
+
+    [Fact]
+    public void An_unexpected_insert_at_two_consecutive_steps_is_new_both_times()
+    {
+        // Same order, same table, so the same fingerprint, but each insert is a separate write.
+        var first = Classifier.Track(Check() with { ModernViolations = [Inserted()] }, null);
+        var second = Classifier.Track(Check() with { ModernViolations = [Inserted()] }, first);
+        Assert.Equal(first.ModernViolations[0].Fingerprint, second.ModernViolations[0].Fingerprint);
+        Assert.Equal(Violation.New, first.ModernViolations[0].Persistence);
+        Assert.Equal(Violation.New, second.ModernViolations[0].Persistence);
+    }
+
+    [Theory]
+    // Events: the reply and the writes of one step.
+    [InlineData(RuleId.HttpStatus, Violation.New)]
+    [InlineData(RuleId.ReceiptContract, Violation.New)]
+    [InlineData(RuleId.ReceiptMetadata, Violation.New)]
+    [InlineData(RuleId.RetryWrote, Violation.New)]
+    [InlineData(RuleId.UnexpectedChange, Violation.New)]
+    // Ledger state, which carries over from step to step.
+    [InlineData(RuleId.OrderState, Violation.Persisting)]
+    [InlineData(RuleId.CaptureOwner, Violation.Persisting)]
+    [InlineData(RuleId.CaptureCount, Violation.Persisting)]
+    [InlineData(RuleId.CaptureAmount, Violation.Persisting)]
+    [InlineData(RuleId.UnexpectedCapture, Violation.Persisting)]
+    public void Only_ledger_state_rules_can_persist(string rule, string atTheNextStep)
+    {
+        var v = new Violation(Side.Modern, rule, "ORD-B", "field", "x", "y", "message", ["ORD-B"]);
+        var first = Classifier.Track(Check() with { ModernViolations = [v] }, null);
+        var next = Classifier.Track(Check() with { ModernViolations = [v] }, first);
+        Assert.Equal(Violation.New, first.ModernViolations[0].Persistence);
+        Assert.Equal(atTheNextStep, next.ModernViolations[0].Persistence);
+    }
+
     [Fact]
     public void Persistence_is_tracked_per_side()
     {
@@ -122,5 +159,32 @@ public sealed class ClassifierTests
         Assert.Equal(2, summary.StepsByClassification[StepClass.MigrationRegression]);
         Assert.Equal(1, summary.StepsByClassification[StepClass.LegacyDefectFixed]);
         Assert.Equal(StepClass.All, summary.StepsByClassification.Keys);
+    }
+
+    [Fact]
+    public void Issues_with_the_same_side_rule_and_field_form_one_group()
+    {
+        static Violation OwnerOf(string payment, string order) =>
+            new(Side.Modern, RuleId.CaptureOwner, payment, "orderId", order, "ORD-A",
+                $"{payment}: expected owner {order}, found ORD-A.", [order, "ORD-A"]);
+        var steps = new[]
+        {
+            At("REQ-1", Check()),
+            At("REQ-2", Check() with { ModernViolations = [OwnerOf("PAY-B", "ORD-B"), Inserted()] }),
+            At("REQ-3", Check() with { ModernViolations = [OwnerOf("PAY-B", "ORD-B"), OwnerOf("PAY-C", "ORD-C"), Inserted()] })
+        };
+        var summary = Classifier.Summarize(steps);
+
+        // Three issues by key, but only two defects.
+        Assert.Equal(3, summary.Issues.Length);
+        Assert.Equal(2, summary.Groups.Length);
+        var owner = summary.Groups[0];
+        Assert.Equal(("Modern|CAPTURE_OWNER|orderId", 2, "REQ-2"), (owner.Id, owner.IssueCount, owner.FirstStep));
+        Assert.Equal(new[] { "PAY-B", "PAY-C" }, owner.Keys);
+        Assert.Equal("PAY-B: expected owner ORD-B, found ORD-A.", owner.Example);
+        var insert = summary.Groups[1];
+        Assert.Equal(("Modern|UNEXPECTED_CHANGE|Captures", 1, "REQ-2"), (insert.Id, insert.IssueCount, insert.FirstStep));
+        Assert.Equal(new[] { "ORD-A" }, insert.Keys);
+        Assert.All(summary.Issues, i => Assert.Contains(summary.Groups, g => g.Id == i.Group));
     }
 }

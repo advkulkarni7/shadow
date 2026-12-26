@@ -53,7 +53,7 @@ Each violation records its side (Legacy or Modern), a rule ID, the business key 
 | RETRY_WROTE | An exact retry changed the ledger. |
 | UNEXPECTED_CHANGE | A row changed in any way other than an insert for the requested order. |
 
-A violation's fingerprint is its side, rule, key and field. It leaves out the values, so a defect whose amount changes from step to step stays one issue. Every step compares the full ledger, so a defect at one step shows up again at every later step. A violation is New when the previous step on the same side lacked its fingerprint, and Persisting when it had it.
+A violation's fingerprint is its side, rule, key and field. It leaves out the values, so a defect whose amount changes from step to step stays one issue. Every step compares the full ledger, so a defect at one step shows up again at every later step. A violation is New when the previous step on the same side lacked its fingerprint, and Persisting when it had it. The exception is event rules, which describe what happened at one step: its reply (HTTP_STATUS, RECEIPT_CONTRACT, RECEIPT_METADATA) or its writes (RETRY_WROTE, UNEXPECTED_CHANGE). A match at the next step is a new occurrence, so these are always New. Only rules about ledger state can persist.
 
 Each step gets one classification:
 
@@ -70,7 +70,7 @@ A proven modern violation is a regression even when legacy's reply was lost. Eve
 
 The run is Blocked if any step is a migration regression, a shared violation or needs review. Otherwise it is Inconclusive if any step is. Otherwise it passes. Legacy defects that modern fixes are listed separately. The runner exits with 0 for Passed, 2 for Blocked and 3 for Inconclusive.
 
-Each report ends with a summary. It lists every unique issue by fingerprint with its first step, last step and number of steps, the affected orders, the number of steps in each classification, and cents by order (expected, legacy and modern) after the last step.
+Each report ends with a summary. Its headline is the issue groups. A group gathers the issues with the same side, rule and field, because one defect usually hits many orders and each order is a separate issue. Each group lists its affected keys, its number of issues and its first step. Below the groups, the summary lists every unique issue by fingerprint with its first step, last step and number of steps, the affected orders, the number of steps in each classification, and cents by order (expected, legacy and modern) after the last step.
 
 ## Reproducibility
 
