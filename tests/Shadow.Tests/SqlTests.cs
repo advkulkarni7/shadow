@@ -18,13 +18,14 @@ public sealed class SqlLab : IAsyncLifetime
 }
 
 [Trait("Category", "Integration")]
-public sealed class SqlTests(SqlLab fixture) : IClassFixture<SqlLab>
+public sealed partial class SqlTests(SqlLab fixture) : IClassFixture<SqlLab>
 {
     private static readonly Checkout Order = new("REQ-1", "ORD-A", "CUS-A", "PAY-A", "Standard", 12500);
 
-    private async Task<Report> Run(string variant, string scenario = "checkout")
+    // Every run must finish without a Shadow failure and keep one step per request.
+    private async Task<Report> Run(string variant, string scenario = "checkout", DelegatingHandler? modernFault = null)
     {
-        var report = await Experiment.RunAsync(fixture.Value, scenario, variant);
+        var report = await Experiment.RunAsync(fixture.Value, scenario, variant, modernFault);
         Assert.Null(report.Error);
         Assert.Equal(scenario == "checkout" ? 3 : 2, report.Steps.Length);
         Assert.All(report.Steps, s => Assert.Empty(s.Check.LegacyViolations));

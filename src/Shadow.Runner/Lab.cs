@@ -39,12 +39,12 @@ public sealed class Lab : IAsyncDisposable
         }
     }
 
-    public async Task<Sandbox> CreateAsync(bool modern, string variant = "clean")
+    public async Task<Sandbox> CreateAsync(bool modern, string variant = "clean", DelegatingHandler? intercept = null)
     {
         string name = "ShadowWeek1_" + (modern ? "Modern_" : "Legacy_") + Guid.NewGuid().ToString("N");
         await ExecuteAsync(master, $"CREATE DATABASE [{name}]");
         var store = new SqlConnectionStringBuilder(master) { InitialCatalog = name }.ConnectionString;
-        var sandbox = new Sandbox(store, () => ExecuteAsync(master, $"DROP DATABASE [{name}]"));
+        var sandbox = new Sandbox(store, () => ExecuteAsync(master, $"DROP DATABASE [{name}]"), intercept);
         try
         {
             await ExecuteAsync(master, $"ALTER DATABASE [{name}] SET ALLOW_SNAPSHOT_ISOLATION ON");

@@ -12,7 +12,9 @@ public static class Experiment
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
     public static readonly string[] Variants = ["clean", "mispost", "duplicate", "rounding", "no-gold", "missing-field"];
 
-    public static async Task<Report> RunAsync(Lab lab, string scenario, string variant)
+    // `modernIntercept` is for tests: it injects faults between Shadow and the modern app.
+    public static async Task<Report> RunAsync(Lab lab, string scenario, string variant,
+        DelegatingHandler? modernIntercept = null)
     {
         if (scenario is not ("checkout" or "gold") || !Variants.Contains(variant))
             throw new ArgumentException("Unknown scenario or variant.");
@@ -23,7 +25,7 @@ public static class Experiment
         try
         {
             await using var legacy = await lab.CreateAsync(false);
-            await using var modern = await lab.CreateAsync(true, variant);
+            await using var modern = await lab.CreateAsync(true, variant, modernIntercept);
             var left = new TrackingReader(legacy.Connection, new LegacyProjection());
             var right = new TrackingReader(modern.Connection, new ModernProjection());
             var initial = await left.StartAsync();
