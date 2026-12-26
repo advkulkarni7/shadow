@@ -1,0 +1,634 @@
+{
+  "counts": {
+    "detected": 3,
+    "missed": 0,
+    "inconclusive": 0,
+    "equivalent": 1,
+    "falseAlarmsOnClean": 0,
+    "lowerBound95": 0.3684
+  },
+  "clean": [],
+  "mutants": [
+    {
+      "id": "B01",
+      "file": "src/Northstar.Modern/Program.cs",
+      "operator": "PORTED M01",
+      "line": 0,
+      "after": ".Where(k =\u003E k.Kind == IdempotencyKey.Order \u0026\u0026 k.BusinessKey == x.OrderId)",
+      "outcome": {
+        "mutant": "B01",
+        "result": "detected",
+        "detectedAt": "rejects REQ-12",
+        "note": ""
+      },
+      "runs": [
+        {
+          "run": {
+            "scenario": "checkout",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "gold",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "rejects",
+            "verdict": "Blocked",
+            "blockedSteps": [
+              "REQ-12"
+            ],
+            "groups": [
+              "Modern|HTTP_STATUS|status"
+            ],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": "REQ-12",
+          "firstBlock": "REQ-12",
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "names",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "failures",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "cutover",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "sample-100",
+            "verdict": "Blocked",
+            "blockedSteps": [
+              "REQ-0040",
+              "REQ-0108"
+            ],
+            "groups": [
+              "Modern|HTTP_STATUS|status"
+            ],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": "REQ-0040",
+          "firstBlock": "REQ-0040",
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        }
+      ]
+    },
+    {
+      "id": "B02",
+      "file": "src/Northstar.Modern/Program.cs",
+      "operator": "PORTED M02",
+      "line": 0,
+      "after": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 1 and \u003C= 47 }",
+      "outcome": {
+        "mutant": "B02",
+        "result": "detected",
+        "detectedAt": "rejects REQ-4",
+        "note": ""
+      },
+      "runs": [
+        {
+          "run": {
+            "scenario": "checkout",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "gold",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "rejects",
+            "verdict": "Blocked",
+            "blockedSteps": [
+              "REQ-4",
+              "REQ-5",
+              "REQ-6",
+              "REQ-7",
+              "REQ-8",
+              "REQ-9",
+              "REQ-10",
+              "REQ-11",
+              "REQ-12",
+              "REQ-13",
+              "REQ-14",
+              "REQ-15",
+              "REQ-16",
+              "REQ-17"
+            ],
+            "groups": [
+              "Modern|HTTP_STATUS|status",
+              "Modern|RECEIPT_CONTRACT|body",
+              "Modern|ORDER_STATE|exists",
+              "Modern|CAPTURE_COUNT|count"
+            ],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": "REQ-4",
+          "firstBlock": "REQ-4",
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 26
+        },
+        {
+          "run": {
+            "scenario": "names",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "failures",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "cutover",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "sample-100",
+            "verdict": "Blocked",
+            "blockedSteps": [
+              "REQ-0009",
+              "REQ-0010",
+              "REQ-0011",
+              "REQ-0012",
+              "REQ-0013",
+              "REQ-0014",
+              "REQ-0015",
+              "REQ-0016",
+              "REQ-0017",
+              "REQ-0018",
+              "REQ-0019",
+              "REQ-0020",
+              "REQ-0021",
+              "REQ-0022",
+              "REQ-0023",
+              "REQ-0024",
+              "REQ-0025",
+              "REQ-0026",
+              "REQ-0027",
+              "REQ-0028",
+              "REQ-0029",
+              "REQ-0030",
+              "REQ-0031",
+              "REQ-0032",
+              "REQ-0033",
+              "REQ-0034",
+              "REQ-0035",
+              "REQ-0036",
+              "REQ-0037",
+              "REQ-0038",
+              "REQ-0039",
+              "REQ-0040",
+              "REQ-0041",
+              "REQ-0042",
+              "REQ-0043",
+              "REQ-0044",
+              "REQ-0045",
+              "REQ-0046",
+              "REQ-0047",
+              "REQ-0048",
+              "REQ-0049",
+              "REQ-0050",
+              "REQ-0051",
+              "REQ-0052",
+              "REQ-0053",
+              "REQ-0054",
+              "REQ-0055",
+              "REQ-0056",
+              "REQ-0057",
+              "REQ-0058",
+              "REQ-0059",
+              "REQ-0060",
+              "REQ-0061",
+              "REQ-0062",
+              "REQ-0063",
+              "REQ-0064",
+              "REQ-0065",
+              "REQ-0066",
+              "REQ-0067",
+              "REQ-0068",
+              "REQ-0069",
+              "REQ-0070",
+              "REQ-0071",
+              "REQ-0072",
+              "REQ-0073",
+              "REQ-0074",
+              "REQ-0075",
+              "REQ-0076",
+              "REQ-0077",
+              "REQ-0078",
+              "REQ-0079",
+              "REQ-0080",
+              "REQ-0081",
+              "REQ-0082",
+              "REQ-0083",
+              "REQ-0084",
+              "REQ-0085",
+              "REQ-0086",
+              "REQ-0087",
+              "REQ-0088",
+              "REQ-0089",
+              "REQ-0090",
+              "REQ-0091",
+              "REQ-0092",
+              "REQ-0093",
+              "REQ-0094",
+              "REQ-0095",
+              "REQ-0096",
+              "REQ-0097",
+              "REQ-0098",
+              "REQ-0099",
+              "REQ-0100",
+              "REQ-0101",
+              "REQ-0102",
+              "REQ-0103",
+              "REQ-0104",
+              "REQ-0105",
+              "REQ-0106",
+              "REQ-0107",
+              "REQ-0108",
+              "REQ-0109",
+              "REQ-0110",
+              "REQ-0111",
+              "REQ-0112",
+              "REQ-0113",
+              "REQ-0114",
+              "REQ-0115",
+              "REQ-0116",
+              "REQ-0117",
+              "REQ-0118",
+              "REQ-0119",
+              "REQ-0120",
+              "REQ-0121",
+              "REQ-0122",
+              "REQ-0123",
+              "REQ-0124",
+              "REQ-0125",
+              "REQ-0126",
+              "REQ-0127",
+              "REQ-0128",
+              "REQ-0129",
+              "REQ-0130"
+            ],
+            "groups": [
+              "Modern|HTTP_STATUS|status",
+              "Modern|RECEIPT_CONTRACT|body",
+              "Modern|ORDER_STATE|exists",
+              "Modern|CAPTURE_COUNT|count"
+            ],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": "REQ-0009",
+          "firstBlock": "REQ-0009",
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 242
+        }
+      ]
+    },
+    {
+      "id": "B03",
+      "file": "src/Northstar.Modern/Program.cs",
+      "operator": "PORTED M03",
+      "line": 0,
+      "after": "if (prior.Count \u003E 2) return Results.Conflict();",
+      "outcome": {
+        "mutant": "B03",
+        "result": "equivalent",
+        "detectedAt": null,
+        "note": "It behaves exactly like the unmutated build on every scenario."
+      },
+      "runs": [
+        {
+          "run": {
+            "scenario": "checkout",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "gold",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "rejects",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "names",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "failures",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "cutover",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "sample-100",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        }
+      ]
+    },
+    {
+      "id": "B04",
+      "file": "src/Northstar.Modern/Program.cs",
+      "operator": "PORTED M06",
+      "line": 0,
+      "after": "if (order.Code != x.OrderId ||",
+      "outcome": {
+        "mutant": "B04",
+        "result": "detected",
+        "detectedAt": "rejects REQ-11",
+        "note": ""
+      },
+      "runs": [
+        {
+          "run": {
+            "scenario": "checkout",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "gold",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "rejects",
+            "verdict": "Blocked",
+            "blockedSteps": [
+              "REQ-11"
+            ],
+            "groups": [
+              "Modern|HTTP_STATUS|status"
+            ],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": "REQ-11",
+          "firstBlock": "REQ-11",
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "names",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "failures",
+            "verdict": "Passed",
+            "blockedSteps": [],
+            "groups": [],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": null,
+          "firstBlock": null,
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "cutover",
+            "verdict": "Blocked",
+            "blockedSteps": [
+              "REQ-5"
+            ],
+            "groups": [
+              "Modern|HTTP_STATUS|status"
+            ],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": "REQ-5",
+          "firstBlock": "REQ-5",
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        },
+        {
+          "run": {
+            "scenario": "sample-100",
+            "verdict": "Blocked",
+            "blockedSteps": [
+              "REQ-0008"
+            ],
+            "groups": [
+              "Modern|HTTP_STATUS|status"
+            ],
+            "stopped": null,
+            "error": null
+          },
+          "firstDifference": "REQ-0008",
+          "firstBlock": "REQ-0008",
+          "newWhereNotDiffering": 0,
+          "persistingWhereNotDiffering": 0
+        }
+      ]
+    }
+  ]
+}

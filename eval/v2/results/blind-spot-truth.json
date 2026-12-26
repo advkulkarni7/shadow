@@ -1,0 +1,217 @@
+{
+  "method": "Each scenario replayed against the unmutated twin builds and each mutant, comparing every reply (receiptId and processedAtUtc masked) and every step\u0027s database change (primary keys dropped, foreign keys translated to the referenced row\u0027s business key). A scenario with a history seeds legacy\u0027s tickets and runs the migrator first, and modern\u0027s database after it is step 0. Two runs of the unmutated builds matched.",
+  "mutants": [
+    {
+      "id": "B01",
+      "file": "src/Northstar.Modern/Program.cs",
+      "operator": "PORTED M01",
+      "line": 0,
+      "before": ".Where(k =\u003E (k.Kind == IdempotencyKey.Order \u0026\u0026 k.BusinessKey == x.OrderId) ||\n(k.Kind == IdempotencyKey.Payment \u0026\u0026 k.BusinessKey == x.PaymentId))",
+      "after": ".Where(k =\u003E k.Kind == IdempotencyKey.Order \u0026\u0026 k.BusinessKey == x.OrderId)",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [
+            "REQ-12"
+          ],
+          "examples": [
+            "REQ-12: reply was 500 , not 409 "
+          ]
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0040",
+            "REQ-0108"
+          ],
+          "examples": [
+            "REQ-0040: reply was 500 , not 409 ",
+            "REQ-0108: reply was 500 , not 409 "
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B02",
+      "file": "src/Northstar.Modern/Program.cs",
+      "operator": "PORTED M02",
+      "line": 0,
+      "before": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 1 and \u003C= 48 }",
+      "after": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 1 and \u003C= 47 }",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [
+            "REQ-4"
+          ],
+          "examples": [
+            "REQ-4: reply was 400 , not 200 {\u0022customerId\u0022:\u0022CUS-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\u0022,\u0022customerName\u0022:\u0022Wen Garcia\u0022,\u0022discountCents\u0022:250,\u0022orderId\u0022:\u0022ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\u0022,\u0022paymentId\u0022:\u0022PAY-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:2500,\u0022totalCents\u0022:2250}",
+            "REQ-4: database change was \u002B[] -[], not \u002B[Captures(AmountCents=2250, PaymentId=PAY-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, PurchaseId-\u003ECode=ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX); IdempotencyKeys(BusinessKey=ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, Kind=order, PurchaseId-\u003ECode=ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX); IdempotencyKeys(BusinessKey=PAY-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, Kind=payment, PurchaseId-\u003ECode=ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX); Purchases(Account=CUS-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, AccountName=Wen Garcia, Code=ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, GrossCents=2500, PaymentReference=PAY-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, SavingCents=250, Tier=Gold)] -[]"
+          ]
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0009"
+          ],
+          "examples": [
+            "REQ-0009: reply was 400 , not 200 {\u0022customerId\u0022:\u0022CUS-0011-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\u0022,\u0022customerName\u0022:\u0022Anna-Lena Anna-Lena Anna-Lena Anna-Lena Anna-Lena Anna-Lena Anna-Lena Anna-Lena Anna-Lena Anna-Lena \u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0005-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\u0022,\u0022paymentId\u0022:\u0022PAY-0005-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:66900,\u0022totalCents\u0022:66900}",
+            "REQ-0009: database change was \u002B[] -[], not \u002B[Captures(AmountCents=66900, PaymentId=PAY-0005-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, PurchaseId-\u003ECode=ORD-0005-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX); IdempotencyKeys(BusinessKey=ORD-0005-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, Kind=order, PurchaseId-\u003ECode=ORD-0005-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX); IdempotencyKeys(BusinessKey=PAY-0005-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, Kind=payment, PurchaseId-\u003ECode=ORD-0005-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX); Purchases(Account=CUS-0011-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, AccountName=Anna-Lena Anna-Lena Anna-Lena Anna-Lena Anna-Lena Anna-Lena Anna-Lena Anna-Lena Anna-Lena Anna-Lena , Code=ORD-0005-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, GrossCents=66900, PaymentReference=PAY-0005-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, SavingCents=0, Tier=Standard)] -[]"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B03",
+      "file": "src/Northstar.Modern/Program.cs",
+      "operator": "PORTED M03",
+      "line": 0,
+      "before": "if (prior.Count \u003E 1) return Results.Conflict();",
+      "after": "if (prior.Count \u003E 2) return Results.Conflict();",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [],
+          "examples": []
+        }
+      ]
+    },
+    {
+      "id": "B04",
+      "file": "src/Northstar.Modern/Program.cs",
+      "operator": "PORTED M06",
+      "line": 0,
+      "before": "if (order.Code != x.OrderId || order.PaymentReference != x.PaymentId ||",
+      "after": "if (order.Code != x.OrderId ||",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [
+            "REQ-11"
+          ],
+          "examples": [
+            "REQ-11: reply was 200 {\u0022customerId\u0022:\u0022CUS-A\u0022,\u0022customerName\u0022:\u0022Ada Okafor\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-A\u0022,\u0022paymentId\u0022:\u0022PAY-A\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}, not 409 "
+          ]
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [
+            "REQ-5"
+          ],
+          "examples": [
+            "REQ-5: reply was 200 {\u0022customerId\u0022:\u0022CUS-H1\u0022,\u0022customerName\u0022:\u0022Grace Hopper\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-H1\u0022,\u0022paymentId\u0022:\u0022PAY-H1\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12000,\u0022totalCents\u0022:12000}, not 409 "
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0008"
+          ],
+          "examples": [
+            "REQ-0008: reply was 200 {\u0022customerId\u0022:\u0022CUS-0014\u0022,\u0022customerName\u0022:\u0022Sam Silva\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-H-0001\u0022,\u0022paymentId\u0022:\u0022PAY-H-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:614,\u0022totalCents\u0022:614}, not 409 "
+          ]
+        }
+      ]
+    }
+  ]
+}
