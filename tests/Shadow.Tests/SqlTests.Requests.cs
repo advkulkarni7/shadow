@@ -10,7 +10,8 @@ public sealed partial class SqlTests
     [
         RequestKind.New, RequestKind.New, RequestKind.New, RequestKind.New,
         RequestKind.Invalid, RequestKind.Invalid, RequestKind.Invalid, RequestKind.Invalid, RequestKind.Invalid, RequestKind.Invalid,
-        RequestKind.Conflict, RequestKind.Conflict, RequestKind.Retry
+        RequestKind.Conflict, RequestKind.Conflict, RequestKind.Retry,
+        RequestKind.Invalid, RequestKind.Invalid, RequestKind.New, RequestKind.New
     ];
 
     [Fact]
@@ -29,9 +30,12 @@ public sealed partial class SqlTests
                 Assert.Empty(step.Modern.ChangedKeys);
             }
         }
-        // The boundary orders were accepted: subtotals of 1 and 100,000,000 and 48-character IDs.
+        // The boundary orders were accepted: subtotals of 1 and 100,000,000, 48-character IDs, and
+        // names of 1 and 100 code units. Names of 0 and 101 code units were refused.
         var orders = result.Steps[^1].Modern.State.Orders;
-        Assert.Equal(4, orders.Length);
+        Assert.Equal(6, orders.Length);
+        Assert.Contains(orders, o => o.CustomerName.Length == 1);
+        Assert.Contains(orders, o => o.CustomerName.Length == 100);
         Assert.Contains(orders, o => o.SubtotalCents == 1);
         Assert.Contains(orders, o => o is { SubtotalCents: 100_000_000, DiscountCents: 10_000_000 });
         Assert.Contains(orders, o => o.OrderId.Length == 48 && o.CustomerId.Length == 48 && o.PaymentReference.Length == 48);

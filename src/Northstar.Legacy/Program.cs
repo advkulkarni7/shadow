@@ -19,7 +19,7 @@ app.MapPost("/checkout", async Task<IResult> (TicketRequest x, Book db) =>
     {
         var row = rows[0];
         if (rows.Count != 1 || row.TicketNo != x.OrderId || row.Remittance != x.PaymentId ||
-            row.Buyer != x.CustomerId || row.IsGold != (x.Tier == "Gold") ||
+            row.Buyer != x.CustomerId || row.BuyerName != x.CustomerName || row.IsGold != (x.Tier == "Gold") ||
             row.Gross != x.SubtotalCents / 100m)
             return Results.Conflict();
         return Receipt(row);
@@ -29,7 +29,7 @@ app.MapPost("/checkout", async Task<IResult> (TicketRequest x, Book db) =>
     var discount = x.Tier == "Gold" ? decimal.Round(gross * 0.10m, 2, MidpointRounding.AwayFromZero) : 0m;
     var ticket = new Ticket
     {
-        TicketNo = x.OrderId, Buyer = x.CustomerId, Remittance = x.PaymentId, IsGold = x.Tier == "Gold",
+        TicketNo = x.OrderId, Buyer = x.CustomerId, BuyerName = x.CustomerName, Remittance = x.PaymentId, IsGold = x.Tier == "Gold",
         Gross = gross, Discount = discount, Paid = gross - discount
     };
     db.Tickets.Add(ticket);
@@ -43,16 +43,16 @@ await app.WaitForShutdownAsync();
 
 static IResult Receipt(Ticket ticket) => Results.Ok(new
 {
-    orderId = ticket.TicketNo, paymentId = ticket.Remittance, customerId = ticket.Buyer,
+    orderId = ticket.TicketNo, paymentId = ticket.Remittance, customerId = ticket.Buyer, customerName = ticket.BuyerName,
     subtotalCents = (long)(ticket.Gross * 100), discountCents = (long)(ticket.Discount * 100),
     totalCents = (long)(ticket.Paid * 100), receiptId = Guid.NewGuid(), processedAtUtc = DateTime.UtcNow
 });
 
 record TicketRequest(string RequestId, string OrderId, string PaymentId, string CustomerId,
-    string Tier, long SubtotalCents)
+    string Tier, long SubtotalCents, string CustomerName)
 {
     public bool Valid() => SubtotalCents is > 0 and <= 100_000_000 &&
-        Tier is "Gold" or "Standard" &&
+        Tier is "Gold" or "Standard" && CustomerName is { Length: >= 1 and <= 100 } &&
         new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =>
             s is not null && Regex.IsMatch(s, @"\A[A-Z0-9-]{1,48}\z"));
 }
@@ -69,6 +69,7 @@ sealed class Ticket
     [Key] public long RowNo { get; set; }
     [MaxLength(48)] public required string TicketNo { get; init; }
     [MaxLength(48)] public required string Buyer { get; init; }
+    [MaxLength(100)] public required string BuyerName { get; init; } // nvarchar(100): the name exactly as sent
     [MaxLength(48)] public required string Remittance { get; init; }
     public bool IsGold { get; init; }
     [Precision(19, 2)] public decimal Gross { get; init; }

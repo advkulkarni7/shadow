@@ -4,7 +4,7 @@ namespace Shadow.Core;
 // never from either app's code. A request that breaks one of them must get HTTP 400.
 public static class Validation
 {
-    public const int MaxIdLength = 48;
+    public const int MaxIdLength = 48, MaxNameLength = 100;
     public const long MinSubtotalCents = 1, MaxSubtotalCents = 100_000_000;
     public static readonly string[] Tiers = ["Standard", "Gold"];
 
@@ -20,6 +20,11 @@ public static class Validation
             if (value is null) return $"{name} is missing";
             if (!IsId(value)) return $"{name} is not 1 to {MaxIdLength} characters of A-Z, 0-9 and hyphens";
         }
+        // A name may hold any characters. Its length counts UTF-16 code units, which is what
+        // string.Length counts, so an emoji outside the Basic Multilingual Plane counts as two.
+        if (request.CustomerName is null) return "customerName is missing";
+        if (request.CustomerName.Length is < 1 or > MaxNameLength)
+            return $"customerName is not 1 to {MaxNameLength} UTF-16 code units";
         if (request.Tier is null) return "tier is missing";
         if (!Tiers.Contains(request.Tier, StringComparer.Ordinal)) return "tier is not Standard or Gold";
         if (request.SubtotalCents is not { } subtotal) return "subtotalCents is missing";

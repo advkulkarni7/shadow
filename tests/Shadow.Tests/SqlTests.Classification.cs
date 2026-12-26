@@ -58,6 +58,13 @@ public sealed partial class SqlTests
     [InlineData("no-gold", "rejects", "REQ-2", RuleId.OrderState)]
     [InlineData("missing-field", "rejects", "REQ-1", RuleId.ReceiptContract)]
     [InlineData("zero-subtotal", "rejects", "REQ-6", RuleId.RejectedWrote)]
+    // Every name in checkout, gold and rejects fits Windows-1252. In names.json, REQ-1 to REQ-6 do,
+    // and REQ-7 is the first that does not.
+    [InlineData("garbled-name", "checkout", null, null)]
+    [InlineData("garbled-name", "gold", null, null)]
+    [InlineData("garbled-name", "rejects", null, null)]
+    [InlineData("clean", "names", null, null)]
+    [InlineData("garbled-name", "names", "REQ-7", RuleId.OrderState)]
     public async Task Each_variant_is_first_flagged_at_the_request_that_triggers_it(
         string variant, string scenario, string? first, string? rule)
     {
@@ -95,6 +102,7 @@ public sealed partial class SqlTests
                 "rounding" => isNew && r.Tier == "Gold" && r.SubtotalCents % 20 == 5,
                 "missing-field" => true,                           // Every receipt lacks customerId.
                 "zero-subtotal" => r.SubtotalCents == 0,           // Modern accepts a zero subtotal.
+                "garbled-name" => isNew && !Windows1252.Fits(r.CustomerName!), // Its varchar column loses the name.
                 _ => false
             };
             if (triggers) return r.RequestId;
@@ -110,6 +118,7 @@ public sealed partial class SqlTests
     [InlineData("no-gold")]
     [InlineData("missing-field")]
     [InlineData("zero-subtotal")]
+    [InlineData("garbled-name")]
     public async Task On_sample_100_clean_passes_and_each_variant_is_first_flagged_at_its_trigger(string variant)
     {
         var requests = Requests("sample-100");

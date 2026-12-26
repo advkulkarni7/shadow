@@ -1,5 +1,5 @@
 [
-  { "requestId":"REQ-1", "orderId":"ORD-A", "customerId":"CUS-A", "paymentId":"PAY-A", "tier":"Standard", "subtotalCents":12500 },
-  { "requestId":"REQ-2", "orderId":"ORD-B", "customerId":"CUS-B", "paymentId":"PAY-B", "tier":"Standard", "subtotalCents":12500 },
-  { "requestId":"REQ-3", "orderId":"ORD-B", "customerId":"CUS-B", "paymentId":"PAY-B", "tier":"Standard", "subtotalCents":12500 }
+  { "requestId":"REQ-1", "orderId":"ORD-A", "customerId":"CUS-A", "customerName":"Ada Okafor", "paymentId":"PAY-A", "tier":"Standard", "subtotalCents":12500 },
+  { "requestId":"REQ-2", "orderId":"ORD-B", "customerId":"CUS-B", "customerName":"Ben Smith", "paymentId":"PAY-B", "tier":"Standard", "subtotalCents":12500 },
+  { "requestId":"REQ-3", "orderId":"ORD-B", "customerId":"CUS-B", "customerName":"Ben Smith", "paymentId":"PAY-B", "tier":"Standard", "subtotalCents":12500 }
 ]

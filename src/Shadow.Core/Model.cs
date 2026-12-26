@@ -16,8 +16,9 @@ public static class RequestKind
     public static bool IsRejected(string kind) => kind is Invalid or Conflict;
 }
 
+// CustomerName is held exactly as stored. Record equality compares it ordinally, code unit by code unit.
 public sealed record Order(string OrderId, string CustomerId, string PaymentReference, string Tier,
-    long SubtotalCents, long DiscountCents);
+    long SubtotalCents, long DiscountCents, string CustomerName);
 public sealed record Capture(string PaymentId, string OrderId, long Cents);
 
 public sealed record State(Order[] Orders, Capture[] Captures)

@@ -8,7 +8,7 @@ public static class Experiment
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, NewLine = "\n" };
     public static readonly string[] Variants =
-        ["clean", "mispost", "duplicate", "rounding", "no-gold", "missing-field", "zero-subtotal"];
+        ["clean", "mispost", "duplicate", "rounding", "no-gold", "missing-field", "zero-subtotal", "garbled-name"];
 
     // `modernIntercept` is for tests: it injects faults between Shadow and the modern app.
     // `candidate` runs the modern app from another build folder, such as a mutant under evaluation.

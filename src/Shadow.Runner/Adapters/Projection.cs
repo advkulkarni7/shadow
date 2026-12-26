@@ -24,7 +24,7 @@ public sealed class LegacyProjection : IProjection
         Dictionary<(string, string),string> owners = [];
         const string sql = """
             SELECT CONVERT(varchar(64),RowNo), TicketNo, Buyer, Remittance, IsGold,
-                   Gross, Discount, Paid FROM dbo.Tickets
+                   Gross, Discount, Paid, BuyerName FROM dbo.Tickets
             """;
         await using var query = new SqlCommand(sql, db, tx);
         await using var rows = await query.ExecuteReaderAsync();
@@ -32,7 +32,7 @@ public sealed class LegacyProjection : IProjection
         {
             var id = rows.GetString(1);
             orders.Add(new Order(id, rows.GetString(2), rows.GetString(3), rows.GetBoolean(4) ? "Gold" : "Standard",
-                Cents(rows.GetDecimal(5)), Cents(rows.GetDecimal(6))));
+                Cents(rows.GetDecimal(5)), Cents(rows.GetDecimal(6)), rows.GetString(8)));
             captures.Add(new Capture(rows.GetString(3), id, Cents(rows.GetDecimal(7))));
             owners.Add(("Tickets", rows.GetString(0)), id);
         }
@@ -52,7 +52,7 @@ public sealed class ModernProjection : IProjection
         List<Capture> captures = [];
         Dictionary<(string, string),string> owners = [];
         const string sql = """
-            SELECT CONVERT(varchar(64),Id), Code, Account, Tier, GrossCents, SavingCents, PaymentReference
+            SELECT CONVERT(varchar(64),Id), Code, Account, Tier, GrossCents, SavingCents, PaymentReference, AccountName
             FROM dbo.Purchases;
             SELECT CONVERT(varchar(64),c.Id), c.PaymentId, p.Code, c.AmountCents
             FROM dbo.Captures c LEFT JOIN dbo.Purchases p ON c.PurchaseId = p.Id;
@@ -63,7 +63,7 @@ public sealed class ModernProjection : IProjection
         {
             var id = rows.GetString(1);
             orders.Add(new Order(id, rows.GetString(2), rows.GetString(6), rows.GetString(3),
-                rows.GetInt64(4), rows.GetInt64(5)));
+                rows.GetInt64(4), rows.GetInt64(5), rows.GetString(7)));
             owners.Add(("Purchases", rows.GetString(0)), id);
         }
 

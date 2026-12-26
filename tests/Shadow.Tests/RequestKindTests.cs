@@ -9,10 +9,10 @@ public sealed class RequestKindTests
 {
     private static readonly Checkout A = new("REQ-1", "ORD-A", "CUS-A", "PAY-A", "Standard", 12500, "Ada Okafor");
     private static readonly State LedgerA =
-        new([new("ORD-A", "CUS-A", "PAY-A", "Standard", 12500, 0)], [new("PAY-A", "ORD-A", 12500)]);
+        new([new("ORD-A", "CUS-A", "PAY-A", "Standard", 12500, 0, "Ada Okafor")], [new("PAY-A", "ORD-A", 12500)]);
     private static readonly string ReceiptA = JsonSerializer.Serialize(new
     {
-        orderId = "ORD-A", paymentId = "PAY-A", customerId = "CUS-A", subtotalCents = 12500,
+        orderId = "ORD-A", paymentId = "PAY-A", customerId = "CUS-A", customerName = "Ada Okafor", subtotalCents = 12500,
         discountCents = 0, totalCents = 12500, receiptId = Guid.NewGuid(), processedAtUtc = DateTime.UtcNow
     });
 
@@ -152,7 +152,7 @@ public sealed class RequestKindTests
         var rules = AfterA();
         var zero = new Checkout("REQ-2", "ORD-F", "CUS-F", "PAY-F", "Standard", 0, "Farid Haddad");
         var accepted = Seen(200, ReceiptA,
-            new([.. LedgerA.Orders, new("ORD-F", "CUS-F", "PAY-F", "Standard", 0, 0)], [.. LedgerA.Captures, new("PAY-F", "ORD-F", 0)]),
+            new([.. LedgerA.Orders, new("ORD-F", "CUS-F", "PAY-F", "Standard", 0, 0, "Farid Haddad")], [.. LedgerA.Captures, new("PAY-F", "ORD-F", 0)]),
             Insert("Purchases", "ORD-F"), Insert("Captures", "ORD-F"));
         var check = rules.Check(zero, Seen(400, "", LedgerA), accepted);
 
@@ -208,7 +208,7 @@ public sealed class RequestKindTests
         Assert.False(check.HasMissingRows());
 
         // Rows it should never have written still prove a violation.
-        var wrote = lost with { State = new([.. LedgerA.Orders, new("ORD-A2", "CUS-A", "PAY-A2", "Standard", 1, 0)], LedgerA.Captures),
+        var wrote = lost with { State = new([.. LedgerA.Orders, new("ORD-A2", "CUS-A", "PAY-A2", "Standard", 1, 0, "Ada Okafor")], LedgerA.Captures),
             ChangedKeys = [Insert("Purchases", "ORD-A2")] };
         var proven = rules.Check(new("REQ-3", "ORD-A2", "CUS-A", "PAY-A2", "Standard", 0, "Ada Okafor"), Seen(400, "", LedgerA), wrote);
         Assert.Equal(new[] { RuleId.OrderState, RuleId.RejectedWrote }, proven.ModernViolations.Select(v => v.Rule));

@@ -2,27 +2,37 @@
 
 These are the rules for the synthetic Northstar store. Each HTTP request is a single synchronous operation. All writes are local to the target's database. There are no real payment providers, taxes, shipping, stock movements or background tasks in this slice.
 
-Version 2.0 replaces [1.0](northstar-v1.md), which is kept because the V1 evaluation was judged against it. 2.0 keeps every 1.0 rule. It adds request kinds: every request is a new order, an exact retry, an invalid request or a conflict, and the contract says what each one must return and write. 1.0 judged only new orders and exact retries.
+Version 2.0 replaces [1.0](northstar-v1.md), which is kept because the V1 evaluation was judged against it. 2.0 keeps every 1.0 rule and adds two things:
+
+- **Request kinds.** Every request is a new order, an exact retry, an invalid request or a conflict, and the contract says what each one must return and write. 1.0 judged only new orders and exact retries.
+- **Customer names.** Each request carries the customer's name, which must be stored and returned exactly as sent.
 
 ## Request
 
-`POST /checkout` accepts a JSON object with these six fields. Every field is required, and a field sent as JSON `null` counts as missing.
+`POST /checkout` accepts a JSON object with these seven fields. Every field is required, and a field sent as JSON `null` counts as missing.
 
 | Field | Valid when |
 |---|---|
 | requestId | It is an ID. The fixture sends a different one for every attempt. |
 | orderId, paymentId, customerId | Each is an ID. These are stable business identifiers. |
+| customerName | It is text of 1 to 100 UTF-16 code units. Any characters are allowed. |
 | tier | It is exactly `Standard` or `Gold`. |
 | subtotalCents | It is a whole number of US cents from 1 to 100,000,000. |
 
 An ID is 1 to 48 characters, and every character is an uppercase letter from A to Z, a digit from 0 to 9, or a hyphen. 1.0 stated these limits for "the sample identifiers"; 2.0 states them field by field, with the same values.
+
+A name's length counts UTF-16 code units, as JSON strings and .NET do. A character outside the Basic Multilingual Plane, such as most emoji, counts as two, and a letter written as a base letter plus a combining accent counts as two.
+
+## Customer names
+
+A name is stored exactly as sent: no trimming of spaces, no change of case and no Unicode normalization, so a precomposed "é" and an "e" followed by a combining accent are different names. Names are compared ordinally, code unit by code unit. The receipt and the stored order must both hold the name exactly as sent.
 
 ## Request kinds
 
 Each request has exactly one expected kind. It is worked out from the request and the orders accepted before it, by taking the first rule that applies:
 
 1. **Invalid:** a field is missing or breaks a rule in the table above. Validation comes first, so an invalid request is invalid even when it reuses a known ID.
-2. **Exact retry:** its `orderId` belongs to an accepted order, and its `paymentId`, `customerId`, `tier` and `subtotalCents` all equal that order's. Only `requestId` may differ.
+2. **Exact retry:** its `orderId` belongs to an accepted order, and its `paymentId`, `customerId`, `customerName`, `tier` and `subtotalCents` all equal that order's. Only `requestId` may differ.
 3. **Conflict:** its `orderId` or its `paymentId` belongs to an accepted order, but it is not an exact retry of that order.
 4. **New order:** anything else.
 
@@ -42,11 +52,12 @@ A rejected request is judged on its status code and on writing nothing. Its body
 1. Standard receives no discount. Gold receives 10% of the subtotal, with the discount rounded once to the nearest cent. A half cent rounds up. Subtract that discount from the original subtotal. A subtotal of 1,005 cents yields a 101-cent discount and 904 cents due.
 2. Each new order creates one order and one simulated capture. The stored payment must have the requested payment ID, the *requested order* as owner and the exact amount due. It cannot modify a previous order or attach a new capture to that order.
 3. An exact retry returns the same business receipt as the original and makes zero new writes. The experiment is sequential. Concurrency is outside this contract.
-4. A reply with a receipt uses HTTP 200 and contains exactly these top-level fields. The first six must have the correct value and type.
+4. A reply with a receipt uses HTTP 200 and contains exactly these top-level fields. The first seven must have the correct value and type.
 
 | Field | Required representation |
 |---|---|
 | orderId, paymentId, customerId | Stable string IDs |
+| customerName | The name exactly as sent |
 | subtotalCents, discountCents, totalCents | Whole cents |
 | receiptId | Generated UUID string |
 | processedAtUtc | UTC timestamp |
@@ -76,7 +87,7 @@ Each violation records its side (Legacy or Modern), a rule ID, the business key 
 | HTTP_STATUS | The reply's status is not the one the request's kind requires: 200, 400 or 409. |
 | RECEIPT_CONTRACT | A receipt is expected, and the body is empty, not valid JSON or not an object, or a business field is missing, wrong or extra. |
 | RECEIPT_METADATA | A receipt is expected, and `receiptId` is not a UUID string or `processedAtUtc` is not a UTC timestamp. |
-| ORDER_STATE | An order is missing, unexpected or has a wrong field. |
+| ORDER_STATE | An order is missing, unexpected or has a wrong field, including a customer name that differs in any code unit. |
 | CAPTURE_COUNT | A payment does not have exactly one capture. |
 | CAPTURE_OWNER | A capture belongs to the wrong order. |
 | CAPTURE_AMOUNT | A capture has the wrong amount. |

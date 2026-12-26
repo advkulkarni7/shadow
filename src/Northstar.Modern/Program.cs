@@ -6,10 +6,13 @@ builder.Services.AddDbContext<Store>(options => options.UseSqlServer(
 
 // One known teaching variant per process. A request can never toggle the variant.
 var variant = builder.Configuration["NORTHSTAR_VARIANT"] ?? "clean";
-if (variant is not ("clean" or "mispost" or "duplicate" or "rounding" or "no-gold" or "missing-field" or "zero-subtotal"))
+if (variant is not ("clean" or "mispost" or "duplicate" or "rounding" or "no-gold" or "missing-field" or "zero-subtotal"
+    or "garbled-name"))
     throw new InvalidOperationException("Unknown teaching variant.");
 // The zero-subtotal variant's off-by-one: validation lets a subtotal of 0 through.
 if (variant == "zero-subtotal") Checkout.LowestSubtotalCents = 0;
+// The garbled-name variant's column type: names go into varchar(100), which drops what Windows-1252 cannot hold.
+if (variant == "garbled-name") Store.NamesInCodePage = true;
 
 var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
@@ -25,7 +28,8 @@ app.MapPost("/checkout", async Task<IResult> (Checkout x, Store db) =>
     if (order is not null)
     {
         if (order.Code != x.OrderId || order.PaymentReference != x.PaymentId ||
-            order.Account != x.CustomerId || order.GrossCents != x.SubtotalCents || order.Tier != x.Tier)
+            order.Account != x.CustomerId || order.AccountName != x.CustomerName ||
+            order.GrossCents != x.SubtotalCents || order.Tier != x.Tier)
             return Results.Conflict();
         if (variant != "duplicate") return Receipt(order, variant);
     }
@@ -36,7 +40,7 @@ app.MapPost("/checkout", async Task<IResult> (Checkout x, Store db) =>
             ? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 0L;
         order = new Purchase
         {
-            Code = x.OrderId, Account = x.CustomerId, Tier = x.Tier, GrossCents = x.SubtotalCents,
+            Code = x.OrderId, Account = x.CustomerId, AccountName = x.CustomerName, Tier = x.Tier, GrossCents = x.SubtotalCents,
             PaymentReference = x.PaymentId, SavingCents = saving
         };
         db.Purchases.Add(order);
@@ -67,7 +71,7 @@ static IResult Receipt(Purchase p, string variant)
 {
     Dictionary<string, object> fields = new()
     {
-        ["orderId"] = p.Code, ["customerId"] = p.Account, ["paymentId"] = p.PaymentReference,
+        ["orderId"] = p.Code, ["customerId"] = p.Account, ["customerName"] = p.AccountName, ["paymentId"] = p.PaymentReference,
         ["subtotalCents"] = p.GrossCents, ["discountCents"] = p.SavingCents,
         ["totalCents"] = p.GrossCents - p.SavingCents, ["receiptId"] = Guid.NewGuid(),
         ["processedAtUtc"] = DateTime.UtcNow
@@ -77,11 +81,12 @@ static IResult Receipt(Purchase p, string variant)
 }
 
 record Checkout(string RequestId, string OrderId, string PaymentId, string CustomerId,
-    string Tier, long SubtotalCents)
+    string Tier, long SubtotalCents, string CustomerName)
 {
     public static long LowestSubtotalCents { get; set; } = 1;
 
     public bool Valid() => SubtotalCents >= LowestSubtotalCents && SubtotalCents <= 100_000_000 && Tier is "Gold" or "Standard" &&
+        CustomerName is { Length: >= 1 and <= 100 } &&
         new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s => s is { Length: >= 1 and <= 48 }
             && s.All(ch => ch == '-' || char.IsAsciiDigit(ch) || char.IsAsciiLetterUpper(ch)));
 }

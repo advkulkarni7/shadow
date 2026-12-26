@@ -74,21 +74,7 @@ public sealed class GeneratorTests
         Assert.Contains(placed, r => r.Tier == "Gold");                               // no-gold
         Assert.Contains(placed, r => r.Tier == "Gold" && r.SubtotalCents % 20 == 5);  // rounding
         Assert.Contains(placed, r => r.Tier == "Standard");
-        Assert.False(FitsWindows1252(placed[2].CustomerName!));                       // garbled-name: order 3
-    }
-
-    private static readonly Encoding Windows1252 = GetWindows1252();
-
-    private static Encoding GetWindows1252()
-    {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        return Encoding.GetEncoding(1252, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
-    }
-
-    private static bool FitsWindows1252(string text)
-    {
-        try { Windows1252.GetBytes(text); return true; }
-        catch (EncoderFallbackException) { return false; }
+        Assert.False(Windows1252.Fits(placed[2].CustomerName!));                       // garbled-name: order 3
     }
 
     [Fact]
@@ -104,8 +90,8 @@ public sealed class GeneratorTests
         // Mostly ASCII, some accented names that fit Windows-1252, and order 3's that does not.
         var names = Parse(withNames).DistinctBy(r => r.OrderId).Select(r => r.CustomerName!).ToArray();
         Assert.True(names.Count(n => n.All(char.IsAscii)) > names.Length / 2);
-        Assert.Contains(names, n => !n.All(char.IsAscii) && FitsWindows1252(n));
-        Assert.Equal(new[] { names[2] }, names.Where(n => !FitsWindows1252(n)));
+        Assert.Contains(names, n => !n.All(char.IsAscii) && Windows1252.Fits(n));
+        Assert.Equal(new[] { names[2] }, names.Where(n => !Windows1252.Fits(n)));
     }
 
     [Theory]

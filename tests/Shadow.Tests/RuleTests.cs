@@ -11,10 +11,10 @@ public sealed class RuleTests
     {
         var reply = JsonSerializer.SerializeToElement(new
         {
-            orderId = "EXAMPLE", paymentId = "PAY", customerId = "CUST", subtotalCents = 12500,
+            orderId = "EXAMPLE", paymentId = "PAY", customerId = "CUST", customerName = "Ada Okafor", subtotalCents = 12500,
             discountCents = 0, totalCents = 12500, receiptId = Guid.NewGuid(), processedAtUtc = DateTime.UtcNow
         });
-        var state = new State([new("EXAMPLE", "CUST", "PAY", "Standard", 12500, 0)], [new("PAY", "EXAMPLE", 12500)]);
+        var state = new State([new("EXAMPLE", "CUST", "PAY", "Standard", 12500, 0, "Ada Okafor")], [new("PAY", "EXAMPLE", 12500)]);
         return new Observation(200, reply.GetRawText(), reply, null, state, 0, 1,
             [new("Tickets", "1", "I", 1, null, "EXAMPLE")]);
     }
@@ -48,7 +48,7 @@ public sealed class RuleTests
         var ok = Good();
         var changed = JsonSerializer.SerializeToElement(new
         {
-            orderId = "EXAMPLE", paymentId = "PAY", customerId = "CUST",
+            orderId = "EXAMPLE", paymentId = "PAY", customerId = "CUST", customerName = "Ada Okafor",
             subtotalCents = 12500, discountCents = 0, totalCents = 12500,
             receiptId = "invalid", processedAtUtc = DateTime.UtcNow
         });
@@ -167,10 +167,11 @@ public sealed class RuleTests
         var total = subtotal - discount;
         var reply = JsonSerializer.SerializeToElement(new
         {
-            orderId = x.OrderId, paymentId = x.PaymentId, customerId = x.CustomerId, subtotalCents = x.SubtotalCents,
+            orderId = x.OrderId, paymentId = x.PaymentId, customerId = x.CustomerId, customerName = x.CustomerName,
+            subtotalCents = x.SubtotalCents,
             discountCents = discount, totalCents = total, receiptId = Guid.NewGuid(), processedAtUtc = DateTime.UtcNow
         });
-        var state = new State([new(x.OrderId!, x.CustomerId!, x.PaymentId!, x.Tier!, subtotal, discount)],
+        var state = new State([new(x.OrderId!, x.CustomerId!, x.PaymentId!, x.Tier!, subtotal, discount, x.CustomerName!)],
             [new(x.PaymentId!, x.OrderId!, total)]);
         return new Observation(200, reply.GetRawText(), reply, null, state, 0, 1, [new("Tickets", "1", "I", 1, null, x.OrderId)]);
     }

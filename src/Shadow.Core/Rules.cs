@@ -68,13 +68,14 @@ public sealed class Rules
     {
         var subtotal = input.SubtotalCents!.Value;
         var discount = input.Tier == "Gold" ? (subtotal + 5) / 10 : 0L;
-        return new Order(input.OrderId!, input.CustomerId!, input.PaymentId!, input.Tier!, subtotal, discount);
+        return new Order(input.OrderId!, input.CustomerId!, input.PaymentId!, input.Tier!, subtotal, discount,
+            input.CustomerName!);
     }
 
     private static JsonObject ReceiptFor(Order order) => JsonSerializer.SerializeToNode(new
     {
         orderId = order.OrderId, paymentId = order.PaymentReference, customerId = order.CustomerId,
-        subtotalCents = order.SubtotalCents, discountCents = order.DiscountCents,
+        customerName = order.CustomerName, subtotalCents = order.SubtotalCents, discountCents = order.DiscountCents,
         totalCents = order.SubtotalCents - order.DiscountCents
     })!.AsObject();
 
@@ -261,11 +262,13 @@ public sealed class Rules
     private static void CompareOrder(Findings f, Order want, Order got)
     {
         Field("customerId", want.CustomerId, got.CustomerId);
+        Field("customerName", want.CustomerName, got.CustomerName);
         Field("paymentReference", want.PaymentReference, got.PaymentReference);
         Field("tier", want.Tier, got.Tier);
         Field("subtotalCents", want.SubtotalCents, got.SubtotalCents);
         Field("discountCents", want.DiscountCents, got.DiscountCents);
 
+        // Equals compares strings ordinally, so a name differs if any code unit does.
         void Field(string name, object expected, object actual)
         {
             if (!Equals(expected, actual))
