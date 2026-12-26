@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Data.SqlClient;
 using Shadow.Core;
 using Testcontainers.MsSql;
@@ -99,6 +101,10 @@ public sealed class Lab : IAsyncDisposable
 // on Shadow's side of the HTTP boundary, so the Northstar apps never change.
 public sealed class Sandbox(string connection, Func<Task> drop, DelegatingHandler? intercept = null) : IAsyncDisposable
 {
+    // A request is sent in camelCase, and a field that is null is left out, so the app sees it missing.
+    public static readonly JsonSerializerOptions RequestJson =
+        new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
     private Process? process;
     public HttpClient Http { get; } = new(Network(intercept)) { Timeout = TimeSpan.FromSeconds(20) };
     public string Connection => connection;
@@ -134,7 +140,7 @@ public sealed class Sandbox(string connection, Func<Task> drop, DelegatingHandle
     {
         try
         {
-            using var response = await Http.PostAsJsonAsync("/checkout", request);
+            using var response = await Http.PostAsJsonAsync("/checkout", request, RequestJson);
             return Reply.Received((int)response.StatusCode, await response.Content.ReadAsStringAsync());
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)

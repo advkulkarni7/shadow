@@ -27,10 +27,13 @@ public sealed partial class SqlTests(SqlLab fixture) : IClassFixture<SqlLab>
     {
         var report = await Experiment.RunAsync(fixture.Value, scenario, variant, modernFault);
         Assert.Null(report.Error);
-        Assert.Equal(scenario == "checkout" ? 3 : 2, report.Steps.Length);
+        Assert.Equal(Requests(scenario).Length, report.Steps.Length);
         Assert.All(report.Steps, s => Assert.Empty(s.Check.LegacyViolations));
         return report;
     }
+
+    private Checkout[] Requests(string scenario) =>
+        Scenarios.Read(File.ReadAllText(Scenarios.PathOf(fixture.Value.Root, scenario)));
 
     [Fact]
     public async Task Clean_has_two_distinct_physical_models_and_an_idempotent_retry()

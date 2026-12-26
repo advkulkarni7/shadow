@@ -7,7 +7,8 @@ namespace Shadow.Runner;
 public static class Experiment
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, NewLine = "\n" };
-    public static readonly string[] Variants = ["clean", "mispost", "duplicate", "rounding", "no-gold", "missing-field"];
+    public static readonly string[] Variants =
+        ["clean", "mispost", "duplicate", "rounding", "no-gold", "missing-field", "zero-subtotal"];
 
     // `modernIntercept` is for tests: it injects faults between Shadow and the modern app.
     // `candidate` runs the modern app from another build folder, such as a mutant under evaluation.
@@ -16,8 +17,7 @@ public static class Experiment
     {
         if (!Variants.Contains(variant)) throw new ArgumentException("Unknown variant.");
         var file = Scenarios.PathOf(lab.Root, scenario);
-        var inputs = JsonSerializer.Deserialize<Checkout[]>(await File.ReadAllTextAsync(file), Json);
-        if (inputs is not { Length: > 0 }) throw new InvalidDataException("Empty scenario.");
+        var inputs = Scenarios.Read(await File.ReadAllTextAsync(file));
         List<Step> steps = [];
         string? stopped = null;
         try

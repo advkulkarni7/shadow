@@ -163,14 +163,15 @@ public sealed class RuleTests
     // A correct observation for any request, with an optional wrong discount.
     private static Observation Recorded(Checkout x, long discount)
     {
-        var total = x.SubtotalCents - discount;
+        var subtotal = x.SubtotalCents!.Value;
+        var total = subtotal - discount;
         var reply = JsonSerializer.SerializeToElement(new
         {
             orderId = x.OrderId, paymentId = x.PaymentId, customerId = x.CustomerId, subtotalCents = x.SubtotalCents,
             discountCents = discount, totalCents = total, receiptId = Guid.NewGuid(), processedAtUtc = DateTime.UtcNow
         });
-        var state = new State([new(x.OrderId, x.CustomerId, x.PaymentId, x.Tier, x.SubtotalCents, discount)],
-            [new(x.PaymentId, x.OrderId, total)]);
+        var state = new State([new(x.OrderId!, x.CustomerId!, x.PaymentId!, x.Tier!, subtotal, discount)],
+            [new(x.PaymentId!, x.OrderId!, total)]);
         return new Observation(200, reply.GetRawText(), reply, null, state, 0, 1, [new("Tickets", "1", "I", 1, null, x.OrderId)]);
     }
 

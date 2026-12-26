@@ -4,8 +4,8 @@ using System.Text.Json.Nodes;
 
 namespace Shadow.Core;
 
-// Independent oracle for the ordered checkout scenarios in scenarios/.
-// Never read an expected amount, owner or contract from either target.
+// Independent oracle for the ordered checkout scenarios in scenarios/, following
+// docs/northstar-v2.md. Never read an expected amount, owner, status or contract from either target.
 public sealed class Rules
 {
     // Receipt fields whose values each target generates. Their presence and format are checked,
@@ -17,34 +17,22 @@ public sealed class Rules
 
     public Assessment Check(Checkout input, Observation legacy, Observation modern)
     {
-        var discount = input.Tier switch
+        var kind = KindOf(input);
+        // Only a new order changes the expected ledger. A retry expects its original receipt.
+        Order? order = null;
+        if (kind == RequestKind.New)
         {
-            "Standard" => 0L,
-            "Gold" => checked((input.SubtotalCents + 5) / 10),
-            _ => throw new InvalidDataException("Unknown fixture tier.")
-        };
-        var order = new Order(input.OrderId, input.CustomerId, input.PaymentId, input.Tier, input.SubtotalCents, discount);
-        var capture = new Capture(input.PaymentId, input.OrderId, input.SubtotalCents - discount);
-        var retry = payments.TryGetValue(input.PaymentId, out var previous);
-        if (retry || orders.ContainsKey(input.OrderId))
-        {
-            if (previous != capture || orders.GetValueOrDefault(input.OrderId) != order)
-                throw new InvalidDataException("This suite accepts only new orders and exact business retries.");
-        }
-        else
-        {
+            order = OrderFor(input);
             orders.Add(order.OrderId, order);
-            payments.Add(capture.PaymentId, capture);
+            payments.Add(order.PaymentReference,
+                new Capture(order.PaymentReference, order.OrderId, order.SubtotalCents - order.DiscountCents));
         }
+        else if (kind == RequestKind.Retry) order = orders[input.OrderId!];
 
         var expected = State.From(orders.Values, payments.Values);
-        var receipt = JsonSerializer.SerializeToNode(new
-        {
-            orderId = input.OrderId, paymentId = input.PaymentId, customerId = input.CustomerId,
-            subtotalCents = input.SubtotalCents, discountCents = discount, totalCents = capture.Cents
-        })!.AsObject();
-        var left = Evaluate(Side.Legacy, legacy, expected, receipt, input, retry);
-        var right = Evaluate(Side.Modern, modern, expected, receipt, input, retry);
+        var receipt = order is null ? null : ReceiptFor(order);
+        var left = Evaluate(Side.Legacy, legacy, expected, receipt, input, kind);
+        var right = Evaluate(Side.Modern, modern, expected, receipt, input, kind);
 
         var a = Totals(expected);
         var b = Totals(legacy.State);
@@ -53,15 +41,42 @@ public sealed class Rules
             .Select(id => new Allocation(id, a.GetValueOrDefault(id),
                 b.GetValueOrDefault(id), c.GetValueOrDefault(id))).ToArray();
 
-        // Receipts can only be compared when both replies arrived.
+        // Receipts can only be compared when both replies arrived. A rejection's body is not
+        // judged, so for a rejected request only the status codes are compared.
         bool? receiptsMatch = legacy.TransportError is null && modern.TransportError is null
-            ? legacy.Status == modern.Status &&
-              JsonNode.DeepEquals(BusinessReceipt(legacy.Receipt), BusinessReceipt(modern.Receipt))
+            ? legacy.Status == modern.Status && (receipt is null ||
+              JsonNode.DeepEquals(BusinessReceipt(legacy.Receipt), BusinessReceipt(modern.Receipt)))
             : null;
-        return new Assessment(receiptsMatch, legacy.State.Equivalent(modern.State), allocations,
+        return new Assessment(kind, receiptsMatch, legacy.State.Equivalent(modern.State), allocations,
             legacy.TransportError is null, modern.TransportError is null,
             left.Violations, right.Violations, left.MissingRows, right.MissingRows);
     }
+
+    // The request's kind under the contract, from the request and the orders accepted before it:
+    // invalid first, then an exact retry of an accepted order, then a conflict over a known ID.
+    private string KindOf(Checkout input)
+    {
+        if (Validation.Problem(input) != null) return RequestKind.Invalid;
+        var known = orders.GetValueOrDefault(input.OrderId!);
+        if (known is null && !payments.ContainsKey(input.PaymentId!)) return RequestKind.New;
+        // Orders are equal when every business field is, and the discount follows from them.
+        return known == OrderFor(input) ? RequestKind.Retry : RequestKind.Conflict;
+    }
+
+    // The order a valid request asks for, with the contract's discount.
+    private static Order OrderFor(Checkout input)
+    {
+        var subtotal = input.SubtotalCents!.Value;
+        var discount = input.Tier == "Gold" ? (subtotal + 5) / 10 : 0L;
+        return new Order(input.OrderId!, input.CustomerId!, input.PaymentId!, input.Tier!, subtotal, discount);
+    }
+
+    private static JsonObject ReceiptFor(Order order) => JsonSerializer.SerializeToNode(new
+    {
+        orderId = order.OrderId, paymentId = order.PaymentReference, customerId = order.CustomerId,
+        subtotalCents = order.SubtotalCents, discountCents = order.DiscountCents,
+        totalCents = order.SubtotalCents - order.DiscountCents
+    })!.AsObject();
 
     private static Dictionary<string,long> Totals(State state) => state.Captures
         .GroupBy(x => x.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Cents));
@@ -89,18 +104,37 @@ public sealed class Rules
     // MissingRows lists the rows this new order should have written that are absent after a
     // lost reply. The request may never have arrived, or its write may still be in flight, so
     // their absence proves nothing. Rows that are present but wrong are still violations.
+    // `receipt` is the expected receipt, or null for a rejected request.
     private static (Violation[] Violations, string[] MissingRows) Evaluate(string side, Observation actual,
-        State expected, JsonObject expectedReceipt, Checkout input, bool retry)
+        State expected, JsonObject? receipt, Checkout input, string kind)
     {
         var found = new Findings(side);
+        // A request without an order ID is named by its request ID.
+        var key = input.OrderId ?? input.RequestId;
         // A lost reply is missing evidence, not a violation. Skip the HTTP checks and judge only
         // the database. If the ledger is also correct, the step ends up Inconclusive.
-        if (actual.TransportError is null) CheckReply(found, actual, expectedReceipt, input.OrderId);
-        var missing = CheckLedger(found, actual, expected, input, retry);
+        if (actual.TransportError is null)
+        {
+            if (receipt is null) CheckRejection(found, actual, input, kind, key);
+            else CheckReply(found, actual, receipt, key);
+        }
+        var missing = CheckLedger(found, actual, expected, input, kind, key);
         return (found.All.ToArray(), missing.ToArray());
     }
 
-    // Checks the HTTP reply that did arrive. An empty or malformed body is a violation.
+    // A rejected request is judged on its status alone: its body may be empty or describe the error.
+    private static void CheckRejection(Findings f, Observation actual, Checkout input, string kind, string key)
+    {
+        var (status, why) = kind == RequestKind.Invalid
+            ? (400, $"an invalid request ({Validation.Problem(input)})")
+            : (409, "a conflict with an earlier order");
+        if (actual.Status != status)
+            f.Add(RuleId.HttpStatus, key, "status", status, actual.Status,
+                $"Expected HTTP {status} for {why}, got {actual.Status}.", input.OrderId);
+    }
+
+    // Checks the HTTP reply that did arrive where a receipt is expected. An empty or malformed
+    // body is a violation.
     private static void CheckReply(Findings f, Observation actual, JsonObject expectedReceipt, string orderId)
     {
         if (actual.Status != 200)
@@ -152,12 +186,14 @@ public sealed class Rules
     }
 
     // Returns the rows that are missing without proof. Everything else goes into the findings.
-    private static List<string> CheckLedger(Findings f, Observation actual, State expected, Checkout input, bool retry)
+    private static List<string> CheckLedger(Findings f, Observation actual, State expected, Checkout input,
+        string kind, string key)
     {
         var lost = actual.TransportError is not null;
         List<string> missing = [];
-        // A retry's rows were written earlier, so they can never be missing without proof.
-        bool unproven(string orderId) => lost && !retry && orderId == input.OrderId;
+        // Only a new order expects new rows. A retry's rows were written earlier, and a rejected
+        // request expects none, so for them a missing row is never unproven.
+        bool unproven(string orderId) => lost && kind == RequestKind.New && orderId == input.OrderId;
 
         var byOrder = actual.State.Orders.ToLookup(o => o.OrderId);
         foreach (var want in expected.Orders)
@@ -202,15 +238,21 @@ public sealed class Rules
             f.Add(RuleId.UnexpectedCapture, extra.PaymentId, "exists", false, true,
                 $"Unexpected capture {extra.PaymentId} on {extra.OrderId}.", extra.OrderId);
 
-        if (retry && actual.ChangedKeys.Length > 0)
-            f.Add(RuleId.RetryWrote, input.OrderId, "changedKeys", 0, actual.ChangedKeys.Length,
+        if (kind == RequestKind.Retry && actual.ChangedKeys.Length > 0)
+            f.Add(RuleId.RetryWrote, key, "changedKeys", 0, actual.ChangedKeys.Length,
                 "Retry wrote to the ledger.", input.OrderId);
+        if (RequestKind.IsRejected(kind) && actual.ChangedKeys.Length > 0)
+            f.Add(RuleId.RejectedWrote, key, "changedKeys", 0, actual.ChangedKeys.Length,
+                $"{(kind == RequestKind.Invalid ? "Invalid request" : "Conflicting request")} wrote to the ledger.",
+                input.OrderId);
+        // Inserts under the requested order are what a new order writes. After a retry or a
+        // rejected request they are reported once, by RETRY_WROTE or REJECTED_WROTE.
         foreach (var change in actual.ChangedKeys)
         {
             if (change.Operation == "I" && change.CurrentOwner == input.OrderId) continue;
             var moved = $"{change.PreviousOwner ?? "none"} -> {change.CurrentOwner ?? "none"}";
             f.Add(RuleId.UnexpectedChange, change.CurrentOwner ?? change.PreviousOwner ?? "none", change.Table,
-                $"I none -> {input.OrderId}", $"{change.Operation} {moved}",
+                kind == RequestKind.New ? $"I none -> {input.OrderId}" : "no change", $"{change.Operation} {moved}",
                 $"Unexpected {change.Operation} on {change.Table}, owner {moved}.", change.PreviousOwner, change.CurrentOwner);
         }
         return missing;

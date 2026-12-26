@@ -13,7 +13,7 @@ public sealed class ClassifierTests
     private static Assessment Check(bool legacyViolates = false, bool modernViolates = false,
         bool legacyReplied = true, bool modernReplied = true, bool? receiptsMatch = true, bool stateMatches = true,
         Allocation[]? byOrder = null) =>
-        new(receiptsMatch, stateMatches, byOrder ?? [], legacyReplied, modernReplied,
+        new(RequestKind.New, receiptsMatch, stateMatches, byOrder ?? [], legacyReplied, modernReplied,
             legacyViolates ? [Owner(Side.Legacy)] : [], modernViolates ? [Owner(Side.Modern)] : [], [], []);
 
     [Theory]

@@ -22,7 +22,12 @@ static async Task<int> RunAsync(string[] args)
         args = [.. args[..at], .. args[(at + 2)..]];
     }
     var variant = args.FirstOrDefault() ?? "clean";
-    var scenario = args.ElementAtOrDefault(1) ?? (variant is "rounding" or "no-gold" ? "gold" : "checkout");
+    var scenario = args.ElementAtOrDefault(1) ?? variant switch
+    {
+        "rounding" or "no-gold" => "gold",
+        "zero-subtotal" => "rejects",
+        _ => "checkout"
+    };
     if (args.Length > 2 || !Experiment.Variants.Contains(variant) || !Scenarios.IsValidName(scenario)) return Usage();
     try
     {
@@ -93,7 +98,7 @@ static int Usage()
         Usage:
           dotnet run --project src/Shadow.Runner -- [VARIANT] [SCENARIO] [--candidate FOLDER]
             VARIANT is one of: {string.Join(", ", Experiment.Variants)}
-            SCENARIO is the name of a file in scenarios/ without .json, such as checkout, gold or sample-100
+            SCENARIO is the name of a file in scenarios/ without .json, such as checkout, gold, rejects or sample-100
             FOLDER is another build of Northstar.Modern to run as the modern side
           dotnet run --project src/Shadow.Runner -- generate --seed N --orders {Generator.MinOrders}-{Generator.MaxOrders} --out FILE
           dotnet run --project src/Shadow.Runner -- record

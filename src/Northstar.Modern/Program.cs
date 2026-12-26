@@ -6,8 +6,10 @@ builder.Services.AddDbContext<Store>(options => options.UseSqlServer(
 
 // One known teaching variant per process. A request can never toggle the variant.
 var variant = builder.Configuration["NORTHSTAR_VARIANT"] ?? "clean";
-if (variant is not ("clean" or "mispost" or "duplicate" or "rounding" or "no-gold" or "missing-field"))
+if (variant is not ("clean" or "mispost" or "duplicate" or "rounding" or "no-gold" or "missing-field" or "zero-subtotal"))
     throw new InvalidOperationException("Unknown teaching variant.");
+// The zero-subtotal variant's off-by-one: validation lets a subtotal of 0 through.
+if (variant == "zero-subtotal") Checkout.LowestSubtotalCents = 0;
 
 var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
@@ -77,7 +79,9 @@ static IResult Receipt(Purchase p, string variant)
 record Checkout(string RequestId, string OrderId, string PaymentId, string CustomerId,
     string Tier, long SubtotalCents)
 {
-    public bool Valid() => SubtotalCents is > 0 and <= 100_000_000 && Tier is "Gold" or "Standard" &&
+    public static long LowestSubtotalCents { get; set; } = 1;
+
+    public bool Valid() => SubtotalCents >= LowestSubtotalCents && SubtotalCents <= 100_000_000 && Tier is "Gold" or "Standard" &&
         new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s => s is { Length: >= 1 and <= 48 }
             && s.All(ch => ch == '-' || char.IsAsciiDigit(ch) || char.IsAsciiLetterUpper(ch)));
 }

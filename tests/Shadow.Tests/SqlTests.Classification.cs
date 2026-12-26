@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Shadow.Core;
 using Shadow.Runner;
 
@@ -47,6 +46,18 @@ public sealed partial class SqlTests
     [InlineData("rounding", "gold", "REQ-4", RuleId.CaptureAmount)]
     [InlineData("no-gold", "gold", "REQ-4", RuleId.OrderState)]
     [InlineData("missing-field", "checkout", "REQ-1", RuleId.ReceiptContract)]
+    [InlineData("zero-subtotal", "checkout", null, null)]
+    [InlineData("zero-subtotal", "gold", null, null)]
+    // On rejects.json, worked out by hand from the scenario: REQ-1 to REQ-4 are new orders, REQ-5 to
+    // REQ-10 invalid, REQ-11 and REQ-12 conflicts and REQ-13 an exact retry of REQ-1. No Gold
+    // subtotal there ends in a half cent, so rounding never triggers.
+    [InlineData("clean", "rejects", null, null)]
+    [InlineData("mispost", "rejects", "REQ-2", RuleId.CaptureOwner)]
+    [InlineData("duplicate", "rejects", "REQ-13", RuleId.CaptureCount)]
+    [InlineData("rounding", "rejects", null, null)]
+    [InlineData("no-gold", "rejects", "REQ-2", RuleId.OrderState)]
+    [InlineData("missing-field", "rejects", "REQ-1", RuleId.ReceiptContract)]
+    [InlineData("zero-subtotal", "rejects", "REQ-6", RuleId.RejectedWrote)]
     public async Task Each_variant_is_first_flagged_at_the_request_that_triggers_it(
         string variant, string scenario, string? first, string? rule)
     {
@@ -75,7 +86,7 @@ public sealed partial class SqlTests
         HashSet<string> placed = [];
         foreach (var r in requests)
         {
-            var isNew = placed.Add(r.OrderId);
+            var isNew = placed.Add(r.OrderId!);
             var triggers = variant switch
             {
                 "mispost" => isNew && placed.Count == 2,          // The second order's capture goes to the first.
@@ -83,6 +94,7 @@ public sealed partial class SqlTests
                 "no-gold" => isNew && r.Tier == "Gold",
                 "rounding" => isNew && r.Tier == "Gold" && r.SubtotalCents % 20 == 5,
                 "missing-field" => true,                           // Every receipt lacks customerId.
+                "zero-subtotal" => r.SubtotalCents == 0,           // Modern accepts a zero subtotal.
                 _ => false
             };
             if (triggers) return r.RequestId;
@@ -97,10 +109,10 @@ public sealed partial class SqlTests
     [InlineData("rounding")]
     [InlineData("no-gold")]
     [InlineData("missing-field")]
+    [InlineData("zero-subtotal")]
     public async Task On_sample_100_clean_passes_and_each_variant_is_first_flagged_at_its_trigger(string variant)
     {
-        var requests = JsonSerializer.Deserialize<Checkout[]>(
-            await File.ReadAllTextAsync(Scenarios.PathOf(fixture.Value.Root, "sample-100")), Experiment.Json)!;
+        var requests = Requests("sample-100");
         var report = await Experiment.RunAsync(fixture.Value, "sample-100", variant);
         Assert.Null(report.Error);
         Assert.Null(report.Stopped);

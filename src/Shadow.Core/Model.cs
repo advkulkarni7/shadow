@@ -2,8 +2,19 @@ using System.Text.Json;
 
 namespace Shadow.Core;
 
-public sealed record Checkout(string RequestId, string OrderId, string CustomerId,
-    string PaymentId, string Tier, long SubtotalCents);
+// One request as a scenario lists it. A null field was left out of the request, which the
+// contract treats as missing. RequestId names the step, so every scenario request has one.
+public sealed record Checkout(string RequestId, string? OrderId, string? CustomerId,
+    string? PaymentId, string? Tier, long? SubtotalCents);
+
+// What the contract expects a request to be, worked out before either reply is judged.
+// Invalid requests and conflicts are rejected: they must be refused and write nothing.
+public static class RequestKind
+{
+    public const string New = "New", Retry = "Retry", Invalid = "Invalid", Conflict = "Conflict";
+
+    public static bool IsRejected(string kind) => kind is Invalid or Conflict;
+}
 
 public sealed record Order(string OrderId, string CustomerId, string PaymentReference, string Tier,
     long SubtotalCents, long DiscountCents);
@@ -74,12 +85,13 @@ public static class RuleId
         CaptureOwner = "CAPTURE_OWNER", CaptureCount = "CAPTURE_COUNT", CaptureAmount = "CAPTURE_AMOUNT",
         OrderState = "ORDER_STATE", ReceiptContract = "RECEIPT_CONTRACT", ReceiptMetadata = "RECEIPT_METADATA",
         HttpStatus = "HTTP_STATUS", RetryWrote = "RETRY_WROTE", UnexpectedChange = "UNEXPECTED_CHANGE",
-        UnexpectedCapture = "UNEXPECTED_CAPTURE";
+        UnexpectedCapture = "UNEXPECTED_CAPTURE", RejectedWrote = "REJECTED_WROTE";
 
     // Rules about what happened at one step: the reply it got and the writes it made. They never
     // carry over to the next step, so a match there is a new occurrence and always New.
     // Every other rule describes ledger state, which can persist.
-    public static readonly string[] Events = [HttpStatus, ReceiptContract, ReceiptMetadata, RetryWrote, UnexpectedChange];
+    public static readonly string[] Events =
+        [HttpStatus, ReceiptContract, ReceiptMetadata, RetryWrote, RejectedWrote, UnexpectedChange];
 }
 
 // One contract violation on one side. Key is the business key (an order or payment ID) and
@@ -110,11 +122,13 @@ public static class StepClass
         [Passed, MigrationRegression, LegacyDefectFixed, SharedViolation, NeedsReview, Inconclusive];
 }
 
-// ReceiptsMatch is null when either reply was lost, so the receipts could not be compared.
+// Kind is the request's kind under the contract (RequestKind).
+// ReceiptsMatch is null when either reply was lost, so the receipts could not be compared. For a
+// rejected request it compares the status codes alone, because rejection bodies are not judged.
 // LegacyReplied and ModernReplied are false when that side's reply never arrived.
 // The MissingRows arrays list rows a new order should have written that are absent after a
 // lost reply. Their absence proves nothing, so they are not violations.
-public sealed record Assessment(bool? ReceiptsMatch, bool StateMatches, Allocation[] ByOrder,
+public sealed record Assessment(string Kind, bool? ReceiptsMatch, bool StateMatches, Allocation[] ByOrder,
     bool LegacyReplied, bool ModernReplied, Violation[] LegacyViolations, Violation[] ModernViolations,
     string[] LegacyMissingRows, string[] ModernMissingRows)
 {

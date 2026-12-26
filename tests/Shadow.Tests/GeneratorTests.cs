@@ -42,13 +42,14 @@ public sealed class GeneratorTests
             Assert.All(new[] { r.RequestId, r.OrderId, r.CustomerId, r.PaymentId },
                 id => Assert.Matches(@"\A[A-Z0-9-]{1,48}\z", id));
             Assert.Contains(r.Tier, new[] { "Standard", "Gold" });
-            Assert.InRange(r.SubtotalCents, 1, 100_000_000);
-            if (placed.TryGetValue(r.OrderId, out var original))
+            Assert.NotNull(r.SubtotalCents);
+            Assert.InRange(r.SubtotalCents.Value, 1, 100_000_000);
+            if (placed.TryGetValue(r.OrderId!, out var original))
                 Assert.Equal(original with { RequestId = r.RequestId }, r); // Same business payload, new request ID.
             else
             {
                 Assert.DoesNotContain(placed.Values, p => p.PaymentId == r.PaymentId);
-                placed.Add(r.OrderId, r);
+                placed.Add(r.OrderId!, r);
             }
         }
         Assert.Equal(orders, placed.Count);

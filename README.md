@@ -2,7 +2,7 @@
 
 **Two systems can return identical receipts while committing different payments.** Shadow tests whether a migrated application behaves like the one it replaces. It replays the same ordered checkout requests against a legacy and a modern version of a fictional store, Northstar. Each version has its own SQL Server database. Shadow compares their HTTP receipts and their committed ledgers with each other, and with an independent written contract.
 
-**[Open the live viewer](https://advkulkarni7.github.io/shadow/)** · [Evaluation results](docs/evaluation-results.md) · [The contract](docs/northstar-v1.md)
+**[Open the live viewer](https://advkulkarni7.github.io/shadow/)** · [Evaluation results](docs/evaluation-results.md) · [The contract](docs/northstar-v2.md)
 
 ## The problem: same receipts, different ledger
 
@@ -37,7 +37,7 @@ flowchart LR
 1. The runner starts both apps, each on a fresh, disposable SQL Server database. It then sends the scenario's requests one at a time.
 2. After every request it reads both databases inside a snapshot transaction. It takes the full ledger, plus the keys that SQL Server Change Tracking says changed.
 3. Two adapters translate each schema into one model keyed by business IDs: order and payment IDs, never physical keys.
-4. Independent [rules](src/Shadow.Core/Rules.cs) check each side's receipt and ledger against [the written contract](docs/northstar-v1.md). Each violation has a rule ID, such as `CAPTURE_OWNER`, a business key and the expected and actual values.
+4. Independent [rules](src/Shadow.Core/Rules.cs) check each side's receipt and ledger against [the written contract](docs/northstar-v2.md). Each violation has a rule ID, such as `CAPTURE_OWNER`, a business key and the expected and actual values.
 5. Each step gets one classification:
 
 | Classification | Meaning | Effect on the run |
@@ -83,13 +83,13 @@ The [live viewer](https://advkulkarni7.github.io/shadow/) has the same recorded 
 - **Sequential only.** One request at a time, one writer per database, synchronous commits. Concurrency is out of scope.
 - **Small data.** The largest scenario has 100 orders. Each step stores both full ledgers, so reports grow quadratically.
 - **A synthetic store.** Northstar is fictional and has one checkout endpoint. There are no real payments, taxes or stock.
-- **Valid requests only.** The contract judges new orders and exact retries. Invalid input and conflicting reuse of IDs are not tested, which is why four mutants went untested.
+- **V1 judged valid requests only.** Contract 1.0 judged new orders and exact retries, so invalid input and conflicting reuse of IDs went untested, which is why four V1 mutants were equivalent. [Contract 2.0](docs/northstar-v2.md) judges invalid requests (400) and conflicts (409) too, and [`scenarios/rejects.json`](scenarios/rejects.json) sends them. The generated `sample-100` does not send them yet.
 - **Change Tracking collapses writes.** Several writes to one row within a step show as one change. Shadow sees the state after each request, not every statement.
 - **A small, generated evaluation.** It used 12 mutants from a script, 8 of them scored, written by the same developer as Shadow.
 
 ## What's next
 
-- Contract rules and scenarios for invalid input and conflicting reuse (400 or 409 with no writes), then a new mutant set with a new seed.
+- A generator that also writes invalid and conflicting requests, then a new mutant set with a new seed.
 - Mutants written by someone else, kept private until the results are recorded.
 - A starting checkpoint plus per-request ledger changes, so runs of 1,000 or more orders stay small.
 
@@ -109,12 +109,17 @@ The [live viewer](https://advkulkarni7.github.io/shadow/) has the same recorded 
 | rounding | gold | REQ-4 | ORDER_STATE, CAPTURE_AMOUNT, RECEIPT_CONTRACT | A discount of 100 cents instead of 101 |
 | no-gold | gold | REQ-4 | ORDER_STATE, CAPTURE_AMOUNT, RECEIPT_CONTRACT | The Gold discount is missing |
 | missing-field | checkout | REQ-1 | RECEIPT_CONTRACT | customerId is missing from the receipt; the ledger is correct |
+| zero-subtotal | rejects | REQ-6 | HTTP_STATUS, REJECTED_WROTE, ORDER_STATE, UNEXPECTED_CAPTURE | Modern accepts a subtotal of 0 and writes an order and a $0.00 capture |
+
+Every request has a kind under the contract: a new order, an exact retry, an invalid request (HTTP 400) or a conflict (HTTP 409). Shadow works it out from the request and the orders accepted before it, prints it on each step and records it in the report. A rejected request must write nothing; if it does, REJECTED_WROTE fires.
 
 `--candidate FOLDER` runs the modern side from another build of Northstar.Modern, as the evaluation does with its mutants.
 
 ### Scenarios and recorded runs
 
 `scenarios/sample-100.json` has 100 orders and 7 exact retries, generated with `dotnet run --project src/Shadow.Runner -- generate --seed 42 --orders 100 --out scenarios/sample-100.json`. The generator writes only new orders and exact retries. It always includes a Gold subtotal that ends in 05, 25, 45, 65 or 85, where rounding half to even differs from rounding half up, and it always includes a retry, so every variant triggers on any seed. Its random numbers come from a hand-written SplitMix64, and the file is written with LF endings, so a seed always gives the same bytes. A test regenerates the file and compares it.
+
+`scenarios/rejects.json` is hand-written: four new orders at the validation limits (subtotals of 1 and 100,000,000, and 48-character IDs), six invalid requests (an unknown tier, subtotals of 0 and 100,000,001, a lowercase ID, a 49-character ID and a missing field), a conflict on an order ID, a conflict on a payment ID and an exact retry.
 
 `examples/` holds the recorded reports the viewer shows: quick demos on `checkout` and `gold`, and every variant on `sample-100`. [`examples/index.json`](examples/index.json) lists them. Record them again with `dotnet run --project src/Shadow.Runner -- record`.
 
