@@ -112,6 +112,13 @@ public sealed class Lab : IAsyncDisposable
         return Reply.Received(process.ExitCode, (await output + await errors).Trim());
     }
 
+    /// <summary>A migrator build folder must exist and hold a built Northstar.Migrator.dll.</summary>
+    public static void CheckMigrator(string folder)
+    {
+        if (!File.Exists(Path.Combine(folder, "Northstar.Migrator.dll")))
+            throw new FileNotFoundException($"No Northstar.Migrator.dll in the migrator build folder '{folder}'.");
+    }
+
     /// <summary>A candidate build folder must exist and hold a built Northstar.Modern.dll.</summary>
     public static void CheckCandidate(string folder)
     {

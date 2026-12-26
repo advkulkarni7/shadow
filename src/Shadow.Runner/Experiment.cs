@@ -12,9 +12,10 @@ public static class Experiment
          "truncate-cents", "silent-drop", "no-backfill"];
 
     // `modernIntercept` is for tests: it injects faults between Shadow and the modern app.
-    // `candidate` runs the modern app from another build folder, such as a mutant under evaluation.
+    // `candidate` runs the modern app from another build folder, such as a mutant under evaluation,
+    // and `migrator` does the same for the migration.
     public static async Task<Report> RunAsync(Lab lab, string scenario, string variant,
-        DelegatingHandler? modernIntercept = null, string? candidate = null)
+        DelegatingHandler? modernIntercept = null, string? candidate = null, string? migrator = null)
     {
         if (!Variants.Contains(variant)) throw new ArgumentException("Unknown variant.");
         var file = Scenarios.PathOf(lab.Root, scenario);
@@ -41,7 +42,7 @@ public static class Experiment
             // Step 0: migrate the history, then check legacy and modern against the migration rules.
             if (loaded.History.Length > 0)
             {
-                var migrated = await lab.MigrateAsync(legacy.Connection, modern.Connection, variant);
+                var migrated = await lab.MigrateAsync(legacy.Connection, modern.Connection, variant, migrator);
                 var old = await left.AfterAsync(Reply.Received(0, ""));
                 var next = await right.AfterAsync(migrated);
                 steps.Add(new Step(Checkout.Migration, old, next, Classifier.Track(rules.CheckMigration(old, next), null)));

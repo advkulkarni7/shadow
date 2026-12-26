@@ -41,5 +41,27 @@ public sealed partial class SqlTests
     {
         Lab.CheckCandidate(ModernBuild());
         Assert.Throws<FileNotFoundException>(() => Lab.CheckCandidate(AppContext.BaseDirectory));
+        Lab.CheckMigrator(MigratorBuild());
+        Assert.Throws<FileNotFoundException>(() => Lab.CheckMigrator(ModernBuild()));
+    }
+
+    private static string MigratorBuild() => ModernBuild().Replace("Northstar.Modern", "Northstar.Migrator");
+
+    [Fact]
+    public async Task A_copied_build_of_the_migrator_runs_as_the_migration()
+    {
+        var copy = Path.Combine(AppContext.BaseDirectory, "migrator-copy");
+        if (Directory.Exists(copy)) Directory.Delete(copy, recursive: true);
+        foreach (var file in Directory.EnumerateFiles(MigratorBuild(), "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(copy, Path.GetRelativePath(MigratorBuild(), file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+        var clean = await Experiment.RunAsync(fixture.Value, "cutover", "clean", migrator: copy);
+        Assert.Equal(("Passed", (string?)null), (clean.Verdict, clean.Error));
+        // The variant still reaches the migrator from the copy.
+        var dropped = await Experiment.RunAsync(fixture.Value, "cutover", "silent-drop", migrator: copy);
+        Assert.Equal(StepClass.MigrationRegression, dropped.Steps[0].Check.Classification);
     }
 }
