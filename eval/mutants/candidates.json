@@ -1,0 +1,672 @@
+[
+  {
+    "order": 1,
+    "operator": "CONDITION",
+    "line": 19,
+    "before": "var prior = await db.Purchases.Where(p =\u003E p.Code == x.OrderId || p.PaymentReference == x.PaymentId)",
+    "after": "var prior = await db.Purchases.Where(p =\u003E p.Code == x.OrderId)",
+    "status": "M01",
+    "reason": null,
+    "build": "c001"
+  },
+  {
+    "order": 2,
+    "operator": "CONST",
+    "line": 81,
+    "before": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 1 and \u003C= 48 }",
+    "after": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 1 and \u003C= 47 }",
+    "status": "M02",
+    "reason": null,
+    "build": "c002"
+  },
+  {
+    "order": 3,
+    "operator": "CONST",
+    "line": 21,
+    "before": "if (prior.Count \u003E 1) return Results.Conflict();",
+    "after": "if (prior.Count \u003E 2) return Results.Conflict();",
+    "status": "M03",
+    "reason": null,
+    "build": "c003"
+  },
+  {
+    "order": 4,
+    "operator": "SWAP",
+    "line": 37,
+    "before": "Code = x.OrderId, Account = x.CustomerId, Tier = x.Tier, GrossCents = x.SubtotalCents,",
+    "after": "Code = x.OrderId, Account = x.Tier, Tier = x.CustomerId, GrossCents = x.SubtotalCents,",
+    "status": "M04",
+    "reason": null,
+    "build": "c004"
+  },
+  {
+    "order": 5,
+    "operator": "CONST",
+    "line": 34,
+    "before": "? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 0L;",
+    "after": "? (long)Math.Round(x.SubtotalCents / 9m, rounding) : 0L;",
+    "status": "M05",
+    "reason": null,
+    "build": "c005"
+  },
+  {
+    "order": 6,
+    "operator": "CONDITION",
+    "line": 25,
+    "before": "if (order.Code != x.OrderId || order.PaymentReference != x.PaymentId ||",
+    "after": "if (order.Code != x.OrderId ||",
+    "status": "M06",
+    "reason": null,
+    "build": "c006"
+  },
+  {
+    "order": 7,
+    "operator": "ARITH",
+    "line": 54,
+    "before": "PurchaseId = owner, PaymentId = x.PaymentId, AmountCents = order.GrossCents - order.SavingCents",
+    "after": "PurchaseId = owner, PaymentId = x.PaymentId, AmountCents = order.GrossCents \u002B order.SavingCents",
+    "status": "M07",
+    "reason": null,
+    "build": "c007"
+  },
+  {
+    "order": 8,
+    "operator": "CONST",
+    "line": 34,
+    "before": "? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 0L;",
+    "after": "? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 1L;",
+    "status": "M08",
+    "reason": null,
+    "build": "c008"
+  },
+  {
+    "order": 9,
+    "operator": "CONDITION",
+    "line": 25,
+    "before": "if (order.Code != x.OrderId || order.PaymentReference != x.PaymentId ||\norder.Account != x.CustomerId || order.GrossCents != x.SubtotalCents || order.Tier != x.Tier)",
+    "after": "if (true)",
+    "status": "M09",
+    "reason": null,
+    "build": "c009"
+  },
+  {
+    "order": 10,
+    "operator": "SWAP",
+    "line": 69,
+    "before": "[\u0022subtotalCents\u0022] = p.GrossCents, [\u0022discountCents\u0022] = p.SavingCents,",
+    "after": "[\u0022subtotalCents\u0022] = p.SavingCents, [\u0022discountCents\u0022] = p.GrossCents,",
+    "status": "M10",
+    "reason": null,
+    "build": "c010"
+  },
+  {
+    "order": 11,
+    "operator": "ARITH",
+    "line": 34,
+    "before": "? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 0L;",
+    "after": "? (long)Math.Round(x.SubtotalCents * 10m, rounding) : 0L;",
+    "status": "M11",
+    "reason": null,
+    "build": "c011"
+  },
+  {
+    "order": 12,
+    "operator": "COMPARE",
+    "line": 25,
+    "before": "if (order.Code != x.OrderId || order.PaymentReference != x.PaymentId ||",
+    "after": "if (order.Code == x.OrderId || order.PaymentReference != x.PaymentId ||",
+    "status": "M12",
+    "reason": null,
+    "build": "c012"
+  },
+  {
+    "order": 13,
+    "operator": "CONST",
+    "line": 80,
+    "before": "public bool Valid() =\u003E SubtotalCents is \u003E 0 and \u003C= 100_000_000 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+    "after": "public bool Valid() =\u003E SubtotalCents is \u003E -1 and \u003C= 100_000_000 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 14,
+    "operator": "SWAP",
+    "line": 68,
+    "before": "[\u0022orderId\u0022] = p.Code, [\u0022customerId\u0022] = p.Account, [\u0022paymentId\u0022] = p.PaymentReference,",
+    "after": "[\u0022orderId\u0022] = p.Code, [\u0022customerId\u0022] = p.PaymentReference, [\u0022paymentId\u0022] = p.Account,",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 15,
+    "operator": "RETURN",
+    "line": 27,
+    "before": "return Results.Conflict();",
+    "after": "{ }",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 16,
+    "operator": "COMPARE",
+    "line": 81,
+    "before": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 1 and \u003C= 48 }",
+    "after": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 1 and \u003E 48 }",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 17,
+    "operator": "ROUND",
+    "line": 34,
+    "before": "? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 0L;",
+    "after": "? (long)Math.Ceiling(x.SubtotalCents / 10m) : 0L;",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 18,
+    "operator": "CONST",
+    "line": 81,
+    "before": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 1 and \u003C= 48 }",
+    "after": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 0 and \u003C= 48 }",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 19,
+    "operator": "COMPARE",
+    "line": 80,
+    "before": "public bool Valid() =\u003E SubtotalCents is \u003E 0 and \u003C= 100_000_000 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+    "after": "public bool Valid() =\u003E SubtotalCents is \u003E 0 and \u003E 100_000_000 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 20,
+    "operator": "CONDITION",
+    "line": 26,
+    "before": "order.Account != x.CustomerId || order.GrossCents != x.SubtotalCents || order.Tier != x.Tier)",
+    "after": "order.Account != x.CustomerId || order.GrossCents != x.SubtotalCents)",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 21,
+    "operator": "CONDITION",
+    "line": 21,
+    "before": "if (prior.Count \u003E 1) return Results.Conflict();",
+    "after": "if (true) return Results.Conflict();",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 22,
+    "operator": "COMPARE",
+    "line": 23,
+    "before": "if (order is not null)",
+    "after": "if (order is null)",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 23,
+    "operator": "CONST",
+    "line": 81,
+    "before": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 1 and \u003C= 48 }",
+    "after": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 1 and \u003C= 49 }",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 24,
+    "operator": "COMPARE",
+    "line": 19,
+    "before": "var prior = await db.Purchases.Where(p =\u003E p.Code == x.OrderId || p.PaymentReference == x.PaymentId)",
+    "after": "var prior = await db.Purchases.Where(p =\u003E p.Code == x.OrderId || p.PaymentReference != x.PaymentId)",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 25,
+    "operator": "SWAP",
+    "line": 54,
+    "before": "PurchaseId = owner, PaymentId = x.PaymentId, AmountCents = order.GrossCents - order.SavingCents",
+    "after": "PurchaseId = x.PaymentId, PaymentId = owner, AmountCents = order.GrossCents - order.SavingCents",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 26,
+    "operator": "CONDITION",
+    "line": 25,
+    "before": "if (order.Code != x.OrderId || order.PaymentReference != x.PaymentId ||",
+    "after": "if (order.PaymentReference != x.PaymentId ||",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 27,
+    "operator": "CONDITION",
+    "line": 82,
+    "before": "\u0026\u0026 s.All(ch =\u003E ch == \u0027-\u0027 || char.IsAsciiDigit(ch) || char.IsAsciiLetterUpper(ch)));",
+    "after": ");",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 28,
+    "operator": "CONDITION",
+    "line": 19,
+    "before": "var prior = await db.Purchases.Where(p =\u003E p.Code == x.OrderId || p.PaymentReference == x.PaymentId)",
+    "after": "var prior = await db.Purchases.Where(p =\u003E p.PaymentReference == x.PaymentId)",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 29,
+    "operator": "ROUND",
+    "line": 34,
+    "before": "? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 0L;",
+    "after": "? (long)Math.Floor(x.SubtotalCents / 10m) : 0L;",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 30,
+    "operator": "SWAP",
+    "line": 70,
+    "before": "[\u0022totalCents\u0022] = p.GrossCents - p.SavingCents, [\u0022receiptId\u0022] = Guid.NewGuid(),",
+    "after": "[\u0022totalCents\u0022] = p.SavingCents - p.GrossCents, [\u0022receiptId\u0022] = Guid.NewGuid(),",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 31,
+    "operator": "SWAP",
+    "line": 37,
+    "before": "Code = x.OrderId, Account = x.CustomerId, Tier = x.Tier, GrossCents = x.SubtotalCents,",
+    "after": "Code = x.CustomerId, Account = x.OrderId, Tier = x.Tier, GrossCents = x.SubtotalCents,",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 32,
+    "operator": "CONST",
+    "line": 34,
+    "before": "? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 0L;",
+    "after": "? (long)Math.Round(x.SubtotalCents / 11m, rounding) : 0L;",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 33,
+    "operator": "CONST",
+    "line": 80,
+    "before": "public bool Valid() =\u003E SubtotalCents is \u003E 0 and \u003C= 100_000_000 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+    "after": "public bool Valid() =\u003E SubtotalCents is \u003E 0 and \u003C= 99999999 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 34,
+    "operator": "COMPARE",
+    "line": 80,
+    "before": "public bool Valid() =\u003E SubtotalCents is \u003E 0 and \u003C= 100_000_000 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+    "after": "public bool Valid() =\u003E SubtotalCents is \u003C= 0 and \u003C= 100_000_000 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 35,
+    "operator": "COMPARE",
+    "line": 82,
+    "before": "\u0026\u0026 s.All(ch =\u003E ch == \u0027-\u0027 || char.IsAsciiDigit(ch) || char.IsAsciiLetterUpper(ch)));",
+    "after": "\u0026\u0026 s.All(ch =\u003E ch != \u0027-\u0027 || char.IsAsciiDigit(ch) || char.IsAsciiLetterUpper(ch)));",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 36,
+    "operator": "CONST",
+    "line": 80,
+    "before": "public bool Valid() =\u003E SubtotalCents is \u003E 0 and \u003C= 100_000_000 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+    "after": "public bool Valid() =\u003E SubtotalCents is \u003E 1 and \u003C= 100_000_000 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 37,
+    "operator": "SWAP",
+    "line": 54,
+    "before": "PurchaseId = owner, PaymentId = x.PaymentId, AmountCents = order.GrossCents - order.SavingCents",
+    "after": "PurchaseId = owner, PaymentId = order.GrossCents - order.SavingCents, AmountCents = x.PaymentId",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 38,
+    "operator": "COMPARE",
+    "line": 26,
+    "before": "order.Account != x.CustomerId || order.GrossCents != x.SubtotalCents || order.Tier != x.Tier)",
+    "after": "order.Account != x.CustomerId || order.GrossCents != x.SubtotalCents || order.Tier == x.Tier)",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 39,
+    "operator": "COMPARE",
+    "line": 25,
+    "before": "if (order.Code != x.OrderId || order.PaymentReference != x.PaymentId ||",
+    "after": "if (order.Code != x.OrderId || order.PaymentReference == x.PaymentId ||",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 40,
+    "operator": "CONST",
+    "line": 80,
+    "before": "public bool Valid() =\u003E SubtotalCents is \u003E 0 and \u003C= 100_000_000 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+    "after": "public bool Valid() =\u003E SubtotalCents is \u003E 0 and \u003C= 100000001 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 41,
+    "operator": "CONDITION",
+    "line": 82,
+    "before": "\u0026\u0026 s.All(ch =\u003E ch == \u0027-\u0027 || char.IsAsciiDigit(ch) || char.IsAsciiLetterUpper(ch)));",
+    "after": "\u0026\u0026 s.All(ch =\u003E ch == \u0027-\u0027 || char.IsAsciiLetterUpper(ch)));",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 42,
+    "operator": "CONDITION",
+    "line": 82,
+    "before": "\u0026\u0026 s.All(ch =\u003E ch == \u0027-\u0027 || char.IsAsciiDigit(ch) || char.IsAsciiLetterUpper(ch)));",
+    "after": "\u0026\u0026 s.All(ch =\u003E char.IsAsciiDigit(ch) || char.IsAsciiLetterUpper(ch)));",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 43,
+    "operator": "CONDITION",
+    "line": 80,
+    "before": "public bool Valid() =\u003E SubtotalCents is \u003E 0 and \u003C= 100_000_000 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+    "after": "public bool Valid() =\u003E Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 44,
+    "operator": "CONST",
+    "line": 34,
+    "before": "? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 0L;",
+    "after": "? (long)Math.Round(x.SubtotalCents / 10m, rounding) : -1L;",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 45,
+    "operator": "ROUND",
+    "line": 34,
+    "before": "? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 0L;",
+    "after": "? (long)Math.Truncate(x.SubtotalCents / 10m) : 0L;",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 46,
+    "operator": "COMPARE",
+    "line": 19,
+    "before": "var prior = await db.Purchases.Where(p =\u003E p.Code == x.OrderId || p.PaymentReference == x.PaymentId)",
+    "after": "var prior = await db.Purchases.Where(p =\u003E p.Code != x.OrderId || p.PaymentReference == x.PaymentId)",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 47,
+    "operator": "COMPARE",
+    "line": 81,
+    "before": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 1 and \u003C= 48 }",
+    "after": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003C 1 and \u003C= 48 }",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 48,
+    "operator": "SWAP",
+    "line": 34,
+    "before": "? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 0L;",
+    "after": "? (long)Math.Round(10m / x.SubtotalCents, rounding) : 0L;",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 49,
+    "operator": "SWAP",
+    "line": 70,
+    "before": "[\u0022totalCents\u0022] = p.GrossCents - p.SavingCents, [\u0022receiptId\u0022] = Guid.NewGuid(),",
+    "after": "[\u0022totalCents\u0022] = Guid.NewGuid(), [\u0022receiptId\u0022] = p.GrossCents - p.SavingCents,",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 50,
+    "operator": "COMPARE",
+    "line": 26,
+    "before": "order.Account != x.CustomerId || order.GrossCents != x.SubtotalCents || order.Tier != x.Tier)",
+    "after": "order.Account != x.CustomerId || order.GrossCents == x.SubtotalCents || order.Tier != x.Tier)",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 51,
+    "operator": "COMPARE",
+    "line": 26,
+    "before": "order.Account != x.CustomerId || order.GrossCents != x.SubtotalCents || order.Tier != x.Tier)",
+    "after": "order.Account == x.CustomerId || order.GrossCents != x.SubtotalCents || order.Tier != x.Tier)",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 52,
+    "operator": "CONDITION",
+    "line": 26,
+    "before": "order.Account != x.CustomerId || order.GrossCents != x.SubtotalCents || order.Tier != x.Tier)",
+    "after": "order.Account != x.CustomerId || order.Tier != x.Tier)",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 53,
+    "operator": "RETURN",
+    "line": 18,
+    "before": "if (!x.Valid()) return Results.BadRequest();",
+    "after": "if (!x.Valid()) { }",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 54,
+    "operator": "CONDITION",
+    "line": 26,
+    "before": "order.Account != x.CustomerId || order.GrossCents != x.SubtotalCents || order.Tier != x.Tier)",
+    "after": "order.GrossCents != x.SubtotalCents || order.Tier != x.Tier)",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 55,
+    "operator": "ARITH",
+    "line": 70,
+    "before": "[\u0022totalCents\u0022] = p.GrossCents - p.SavingCents, [\u0022receiptId\u0022] = Guid.NewGuid(),",
+    "after": "[\u0022totalCents\u0022] = p.GrossCents \u002B p.SavingCents, [\u0022receiptId\u0022] = Guid.NewGuid(),",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 56,
+    "operator": "CONDITION",
+    "line": 82,
+    "before": "\u0026\u0026 s.All(ch =\u003E ch == \u0027-\u0027 || char.IsAsciiDigit(ch) || char.IsAsciiLetterUpper(ch)));",
+    "after": "\u0026\u0026 s.All(ch =\u003E ch == \u0027-\u0027 || char.IsAsciiDigit(ch)));",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 57,
+    "operator": "COMPARE",
+    "line": 21,
+    "before": "if (prior.Count \u003E 1) return Results.Conflict();",
+    "after": "if (prior.Count \u003C= 1) return Results.Conflict();",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 58,
+    "operator": "SWAP",
+    "line": 37,
+    "before": "Code = x.OrderId, Account = x.CustomerId, Tier = x.Tier, GrossCents = x.SubtotalCents,",
+    "after": "Code = x.OrderId, Account = x.CustomerId, Tier = x.SubtotalCents, GrossCents = x.Tier,",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 59,
+    "operator": "CONDITION",
+    "line": 80,
+    "before": "public bool Valid() =\u003E SubtotalCents is \u003E 0 and \u003C= 100_000_000 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+    "after": "public bool Valid() =\u003E SubtotalCents is \u003E 0 and \u003C= 100_000_000 \u0026\u0026",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 60,
+    "operator": "SWAP",
+    "line": 54,
+    "before": "PurchaseId = owner, PaymentId = x.PaymentId, AmountCents = order.GrossCents - order.SavingCents",
+    "after": "PurchaseId = owner, PaymentId = x.PaymentId, AmountCents = order.SavingCents - order.GrossCents",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 61,
+    "operator": "RETURN",
+    "line": 21,
+    "before": "if (prior.Count \u003E 1) return Results.Conflict();",
+    "after": "if (prior.Count \u003E 1) { }",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 62,
+    "operator": "SWAP",
+    "line": 68,
+    "before": "[\u0022orderId\u0022] = p.Code, [\u0022customerId\u0022] = p.Account, [\u0022paymentId\u0022] = p.PaymentReference,",
+    "after": "[\u0022orderId\u0022] = p.Account, [\u0022customerId\u0022] = p.Code, [\u0022paymentId\u0022] = p.PaymentReference,",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 63,
+    "operator": "CONDITION",
+    "line": 18,
+    "before": "if (!x.Valid()) return Results.BadRequest();",
+    "after": "if (true) return Results.BadRequest();",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 64,
+    "operator": "CONST",
+    "line": 81,
+    "before": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 1 and \u003C= 48 }",
+    "after": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 2 and \u003C= 48 }",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 65,
+    "operator": "CONDITION",
+    "line": 23,
+    "before": "if (order is not null)",
+    "after": "if (true)",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 66,
+    "operator": "SWAP",
+    "line": 38,
+    "before": "PaymentReference = x.PaymentId, SavingCents = saving",
+    "after": "PaymentReference = saving, SavingCents = x.PaymentId",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  },
+  {
+    "order": 67,
+    "operator": "CONST",
+    "line": 21,
+    "before": "if (prior.Count \u003E 1) return Results.Conflict();",
+    "after": "if (prior.Count \u003E 0) return Results.Conflict();",
+    "status": "not used",
+    "reason": null,
+    "build": null
+  }
+]

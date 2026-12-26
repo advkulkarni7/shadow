@@ -1,0 +1,11 @@
+--- a/src/Northstar.Modern/Program.cs
++++ b/src/Northstar.Modern/Program.cs
+@@ -16,7 +16,7 @@
+ app.MapPost("/checkout", async Task<IResult> (Checkout x, Store db) =>
+ {
+     if (!x.Valid()) return Results.BadRequest();
+-    var prior = await db.Purchases.Where(p => p.Code == x.OrderId || p.PaymentReference == x.PaymentId)
++    var prior = await db.Purchases.Where(p => p.Code == x.OrderId)
+         .ToListAsync();
+     if (prior.Count > 1) return Results.Conflict();
+     var order = prior.SingleOrDefault();

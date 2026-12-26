@@ -1,0 +1,10 @@
+--- a/src/Northstar.Modern/Program.cs
++++ b/src/Northstar.Modern/Program.cs
+@@ -78,6 +78,6 @@
+     string Tier, long SubtotalCents)
+ {
+     public bool Valid() => SubtotalCents is > 0 and <= 100_000_000 && Tier is "Gold" or "Standard" &&
+-        new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s => s is { Length: >= 1 and <= 48 }
++        new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s => s is { Length: >= 1 and <= 47 }
+             && s.All(ch => ch == '-' || char.IsAsciiDigit(ch) || char.IsAsciiLetterUpper(ch)));
+ }

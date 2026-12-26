@@ -1,0 +1,11 @@
+--- a/src/Northstar.Modern/Program.cs
++++ b/src/Northstar.Modern/Program.cs
+@@ -31,7 +31,7 @@
+     {
+         var rounding = variant == "rounding" ? MidpointRounding.ToEven : MidpointRounding.AwayFromZero;
+         var saving = x.Tier == "Gold" && variant != "no-gold"
+-            ? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 0L;
++            ? (long)Math.Round(x.SubtotalCents * 10m, rounding) : 0L;
+         order = new Purchase
+         {
+             Code = x.OrderId, Account = x.CustomerId, Tier = x.Tier, GrossCents = x.SubtotalCents,

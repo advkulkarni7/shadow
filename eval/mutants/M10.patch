@@ -1,0 +1,11 @@
+--- a/src/Northstar.Modern/Program.cs
++++ b/src/Northstar.Modern/Program.cs
+@@ -66,7 +66,7 @@
+     Dictionary<string, object> fields = new()
+     {
+         ["orderId"] = p.Code, ["customerId"] = p.Account, ["paymentId"] = p.PaymentReference,
+-        ["subtotalCents"] = p.GrossCents, ["discountCents"] = p.SavingCents,
++        ["subtotalCents"] = p.SavingCents, ["discountCents"] = p.GrossCents,
+         ["totalCents"] = p.GrossCents - p.SavingCents, ["receiptId"] = Guid.NewGuid(),
+         ["processedAtUtc"] = DateTime.UtcNow
+     };

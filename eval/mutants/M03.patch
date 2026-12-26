@@ -1,0 +1,11 @@
+--- a/src/Northstar.Modern/Program.cs
++++ b/src/Northstar.Modern/Program.cs
+@@ -18,7 +18,7 @@
+     if (!x.Valid()) return Results.BadRequest();
+     var prior = await db.Purchases.Where(p => p.Code == x.OrderId || p.PaymentReference == x.PaymentId)
+         .ToListAsync();
+-    if (prior.Count > 1) return Results.Conflict();
++    if (prior.Count > 2) return Results.Conflict();
+     var order = prior.SingleOrDefault();
+     if (order is not null)
+     {

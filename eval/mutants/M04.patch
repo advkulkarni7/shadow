@@ -1,0 +1,11 @@
+--- a/src/Northstar.Modern/Program.cs
++++ b/src/Northstar.Modern/Program.cs
+@@ -34,7 +34,7 @@
+             ? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 0L;
+         order = new Purchase
+         {
+-            Code = x.OrderId, Account = x.CustomerId, Tier = x.Tier, GrossCents = x.SubtotalCents,
++            Code = x.OrderId, Account = x.Tier, Tier = x.CustomerId, GrossCents = x.SubtotalCents,
+             PaymentReference = x.PaymentId, SavingCents = saving
+         };
+         db.Purchases.Add(order);
