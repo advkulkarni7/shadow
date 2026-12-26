@@ -4,7 +4,7 @@
 |---:|---:|---:|---:|---:|---:|
 | **8** | **0** | **0** | 4 | 0 | 0 of 6 |
 
-Shadow blocked all 8 mutants whose behaviour differed from the unmutated build, each at the first request where it differed. It never blocked a mutant on a scenario where that mutant behaved normally. The other 4 mutants never behaved differently on these scenarios, so nothing could be detected. They are listed below and not scored.
+Shadow blocked all 8 mutants whose behavior differed from the unmutated build, each at the first request where it differed. It never blocked a mutant on a scenario where that mutant behaved normally. The other 4 mutants never behaved differently on these scenarios, so nothing could be detected. They are listed below and not scored.
 
 These are **generated mutants**, not defects written by someone else. They come from a script with generic operators and a seed fixed before any build, as step 5 of [the evaluation plan](evaluation.md) allows when no reviewer is available. They say how Shadow reacts to small, mechanical changes in the checkout code, not to defects that a person introduced without Shadow in mind.
 
@@ -49,7 +49,7 @@ The script listed 67 candidates and shuffled them with a SplitMix64 Fisher–Yat
 
 It never uses Shadow's adapters or rules. Before recording anything, two runs of the unmutated build had to match on every scenario, and they did.
 
-**Scoring.** A mutant is **detected** only if Shadow blocks at a request where its behaviour actually differed, in any scenario. A mutant that never differs is **equivalent** and is not scored. One that differs but is not detected is **inconclusive** if Shadow could not finish judging a scenario where it differed, and **missed** otherwise.
+**Scoring.** A mutant is **detected** only if Shadow blocks at a request where its behavior actually differed, in any scenario. A mutant that never differs is **equivalent** and is not scored. One that differs but is not detected is **inconclusive** if Shadow could not finish judging a scenario where it differed, and **missed** otherwise.
 
 **False alarms.** Clean was rerun on all three scenarios twice: from the source tree at `eval-v1` and from the unmutated twin build. All 6 runs passed.
 
@@ -102,7 +102,7 @@ They do show a real limit of Shadow V1: it cannot say anything about validation 
 
 - **The sample is small.** Eight scored mutants, all detected. If Shadow's true detection rate were as low as about 69%, it would still detect 8 out of 8 about 5% of the time (one-sided 95% bound: 0.05^(1/8) ≈ 0.69). The result is evidence, not a precise rate.
 - **The mutants are generated and simple.** Each is one small textual change in one file. Real migration defects can be wider: the mispost variant, for example, involves a query that reads another order. The same developer wrote Shadow, the scope and the operators, although the seed and scope were fixed before any mutant existed.
-- **Only observable behaviour on three scenarios counts.** A mutant counts as equivalent if these scenarios never expose it. Its code is still changed.
+- **Only observable behavior on three scenarios counts.** A mutant counts as equivalent if these scenarios never expose it. Its code is still changed.
 - **No fixes followed.** Nothing in Shadow was changed because of these results. If a later change to Shadow were motivated by them, a new mutant set, with a new seed fixed before any build, would be needed before claiming new numbers.
 
 ## Reproduce
