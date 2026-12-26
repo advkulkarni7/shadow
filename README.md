@@ -83,6 +83,31 @@ dotnet run --project src/Shadow.Runner -- record
 
 Each step is classified as Passed, MigrationRegression, LegacyDefectFixed, SharedViolation, NeedsReview or Inconclusive. Each violation names its side, rule, business key and field, with the expected and actual values. Every step checks the full ledger, so a defect in the ledger stays visible after the step that caused it. Each violation is therefore marked **New** the first time it appears and **Persisting** after that. Problems with a step's reply or writes are always New, because each step has its own. The console shows only each step's new violations. The console output and the JSON end with a summary led by **issue groups**: one per side, rule and field, so a defect that hits a hundred orders counts once, with its affected keys. Below the groups come every issue by key, the affected orders, and cents by order. Regressions, shared violations and NeedsReview block. Legacy defects that modern fixes are listed but never block. See [the classification rules](docs/northstar-v1.md#violations-and-classification).
 
+## Viewer
+
+`viewer/` is a read-only Angular app over the recorded runs. It has no backend. It needs Node.js 22.22.3 or later in the 22 line, or 24.15 or later.
+
+```sh
+cd viewer
+npm ci
+npm start        # http://localhost:4200
+npm test         # Vitest, the Angular CLI's default runner
+npm run build    # dist/shadow-viewer/browser, ready for any static host
+```
+
+`npm start` and `npm run build` first copy the runs listed in `examples/index.json` into `viewer/public/runs/`. That folder is generated, so it stays out of Git. The run list loads only `index.json`, and a report downloads when you open it. URLs use the hash, such as `#/runs/checkout-mispost/steps/REQ-2`, so no server-side routing is needed.
+
+- **Overview** shows the verdict, then the issue groups, then the counts of issues by key and of New occurrences. Below them, cents by order lists the expected, legacy and modern amounts with totals, so "totals match, but the allocation doesn't" is visible at a glance.
+- **Issues** lists each group with its issues by key. You can filter by side, rule and the class of the steps an issue appears in, and search by order or payment ID. Selecting an issue opens its first step with that issue highlighted.
+- **Steps** has a step list that you can filter by class, previous and next links, and jumps to the previous or next New issue. Each step shows:
+  - the request
+  - both replies, with field-level differences and the ignored fields marked
+  - both ledgers lined up by order and payment ID; by default only rows that differ between the sides or changed at that step appear, and a toggle shows the full ledger
+  - the changed keys
+  - the step's violations, New first and Persisting folded away
+
+The viewer is tested on the small recorded runs and on a hand-made report with a lost reply, an invalid body, receipts that could not be compared, missing rows and a stopped run, which none of the recorded runs has.
+
 ## Architecture and boundaries
 
 - **Northstar.Legacy** stores one ticket with a numeric identity, business keys, a Gold flag and decimal dollar amounts.
@@ -97,4 +122,4 @@ SQL Server Change Tracking can collapse several writes to the same row into a si
 
 ## Scope
 
-This is the backend milestone. The scenarios are small: the largest has 100 orders. Full before/after state per request grows quadratically with the number of orders in the stored run. Before scaling, store an initial checkpoint and change sets keyed by business identity. The Angular screens, 1,000-order benchmark and independent evaluation are future work. See [the validation plan](docs/evaluation.md).
+The backend and the viewer are in place. The scenarios are small: the largest has 100 orders. Full before/after state per request grows quadratically with the number of orders in the stored run. Before scaling, store an initial checkpoint and change sets keyed by business identity. The 1,000-order benchmark and the independent evaluation are future work. See [the validation plan](docs/evaluation.md).

@@ -1,0 +1,143 @@
+/* Plain CSS for the whole viewer. Meaning is always in the text too ("differs", "changed",
+   badges), so colour only reinforces it. Layouts stack into one column on narrow screens. */
+
+:root {
+  --ink: #1d2430;
+  --muted: #566070;
+  --line: #d5dbe4;
+  --panel: #f5f7fa;
+  --link: #1a56b0;
+  --good-bg: #e2f3e7;  --good: #155a2a;
+  --bad-bg: #fbe3e1;   --bad: #8f1d16;
+  --warn-bg: #fcefd2;  --warn: #6b4500;
+  --info-bg: #e6eafd;  --info: #2c3a8f;
+  --mark: #fff0a0;
+  --focus: #1a56b0;
+  color-scheme: light;
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; }
+main { max-width: 80rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
+main:focus { outline: none; }
+h1 { font-size: 1.6rem; margin: 0.5rem 0; }
+h1 small, h2 small { font-size: 0.65em; font-weight: normal; color: var(--muted); }
+h2 { font-size: 1.25rem; margin: 2rem 0 0.5rem; border-bottom: 1px solid var(--line); padding-bottom: 0.25rem; }
+h3 { font-size: 1.05rem; margin: 0.75rem 0 0.5rem; }
+a { color: var(--link); }
+code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.9em; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.lede { color: var(--muted); max-width: 50rem; }
+
+/* Header */
+.top {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem;
+  padding: 0.75rem 1.25rem; background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.brand { font-weight: 700; font-size: 1.2rem; color: var(--ink); text-decoration: none; }
+.picker select { max-width: 22rem; }
+.top nav { display: flex; gap: 1rem; }
+.top nav a.active { font-weight: 700; color: var(--ink); text-decoration-thickness: 3px; }
+.skip { position: absolute; left: -100vw; }
+.skip:focus { left: 0.5rem; top: 0.5rem; z-index: 1; }
+.loading { margin: 0; padding: 0.25rem 1.25rem; background: var(--info-bg); color: var(--info); }
+
+/* Controls */
+select, input, button { font: inherit; }
+select, input { padding: 0.25rem 0.4rem; border: 1px solid #9aa4b2; border-radius: 4px; background: #fff; }
+button {
+  padding: 0.3rem 0.75rem; border: 1px solid var(--link); border-radius: 4px;
+  background: #fff; color: var(--link); cursor: pointer;
+}
+button:hover { background: var(--info-bg); }
+label { display: inline-flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem; color: var(--muted); }
+.filters { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin: 1rem 0; }
+
+/* Badges and tags */
+.badge {
+  display: inline-block; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.8rem;
+  font-weight: 600; vertical-align: middle; background: var(--panel); color: var(--ink);
+}
+.badge[data-value="Passed"] { background: var(--good-bg); color: var(--good); }
+.badge[data-value="Blocked"], .badge[data-value="MigrationRegression"],
+.badge[data-value="SharedViolation"], .badge[data-value="NeedsReview"] { background: var(--bad-bg); color: var(--bad); }
+.badge[data-value="Inconclusive"] { background: var(--warn-bg); color: var(--warn); }
+.badge[data-value="LegacyDefectFixed"], .badge[data-value="New"] { background: var(--info-bg); color: var(--info); }
+.tag {
+  display: inline-block; margin-left: 0.25rem; padding: 0 0.35rem; border: 1px solid currentColor;
+  border-radius: 4px; font-size: 0.75rem; font-weight: 600; white-space: nowrap;
+}
+
+/* Notices */
+.notice { padding: 0.6rem 0.8rem; border-radius: 6px; border-left: 4px solid; margin: 0.75rem 0; }
+.notice.warn { background: var(--warn-bg); color: var(--warn); }
+.notice.bad { background: var(--bad-bg); color: var(--bad); }
+.notice ul { margin: 0.25rem 0 0; }
+.story { padding: 0.6rem 0.8rem; border-radius: 6px; background: var(--good-bg); color: var(--good); }
+.story[data-story="totals match, allocation differs"] { background: var(--warn-bg); color: var(--warn); }
+.story[data-story="totals differ"] { background: var(--bad-bg); color: var(--bad); }
+
+/* Stats */
+.stats { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0.5rem 0 1rem; }
+.stats div { padding: 0.5rem 0.9rem; border: 1px solid var(--line); border-radius: 6px; min-width: 9rem; }
+.stats dt { font-size: 0.85rem; color: var(--muted); }
+.stats dd { margin: 0; font-size: 1.4rem; font-weight: 700; }
+.stats .headline { border-color: var(--ink); }
+.stats .headline dd { font-size: 2rem; }
+.classes { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; padding: 0; list-style: none; }
+
+/* Tables */
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.95rem; }
+caption { text-align: left; color: var(--muted); padding: 0.25rem 0; font-size: 0.9rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--line); }
+thead th { background: var(--panel); font-size: 0.85rem; }
+tfoot th, tfoot td { font-weight: 700; border-top: 2px solid var(--ink); }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.off { color: var(--bad); font-weight: 700; }
+table.compact { font-size: 0.85rem; }
+code.key { font-size: 0.75rem; word-break: break-all; }
+
+/* Receipt and ledger differences */
+.diff tr[data-state="different"] td, .diff tr[data-state="legacy only"] td,
+.diff tr[data-state="modern only"] td { background: var(--mark); }
+.diff tr[data-state="ignored"] td { color: var(--muted); font-style: italic; }
+mark { background: var(--mark); color: inherit; padding: 0 0.15rem; }
+.ledger tbody th { white-space: nowrap; }
+.ledger tr.differs th { box-shadow: inset 4px 0 var(--bad); }
+.ledger tr.focus td, .ledger tr.focus th, .violations li.focus { background: var(--mark); outline: 2px solid var(--warn); }
+.violations { padding-left: 0; list-style: none; }
+.violations li { padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--line); }
+pre.body { white-space: pre-wrap; word-break: break-all; max-height: 12rem; overflow: auto; background: var(--panel); padding: 0.5rem; }
+.following { font-size: 0.9rem; }
+
+/* Two sides next to each other */
+/* minmax(0, 1fr) lets a column shrink below its widest table, which then scrolls on its own. */
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+.side { min-width: 0; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 6px; }
+.request { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0; }
+.request dt { font-size: 0.85rem; color: var(--muted); }
+.request dd { margin: 0; font-weight: 600; }
+
+/* Step inspector */
+.step-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.5rem; }
+.step-list { position: sticky; top: 0.5rem; align-self: start; max-height: calc(100vh - 1rem); display: flex; flex-direction: column; }
+.step-list ol { list-style: none; padding: 0; margin: 0.5rem 0 0; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
+.step-list a { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding: 0.3rem 0.5rem; text-decoration: none; border-bottom: 1px solid var(--line); }
+.step-list a[aria-current="page"] { background: var(--info-bg); font-weight: 700; box-shadow: inset 4px 0 var(--info); }
+.step-list .req { font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; color: var(--ink); }
+.pager { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 0.5rem 0; }
+.pager [aria-disabled="true"] { color: var(--muted); }
+
+@media (max-width: 56rem) {
+  .step-layout { grid-template-columns: minmax(0, 1fr); }
+  .step-list { position: static; max-height: none; }
+  .step-list ol { max-height: 14rem; }
+}
+@media (max-width: 40rem) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  main { padding: 0.75rem; }
+  h1 { font-size: 1.35rem; }
+}

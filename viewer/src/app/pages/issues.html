@@ -1,0 +1,80 @@
+@let r = report();
+<h1>Issues <small>{{ r.scenario }} / {{ r.variant }}</small></h1>
+
+<form class="filters" role="search" (submit)="$event.preventDefault()">
+  <label>
+    Side
+    <select #sideBox (change)="setFilter('side', sideBox.value)">
+      <option value="" [selected]="!filter().side">Both</option>
+      @for (s of sides; track s) { <option [value]="s" [selected]="filter().side === s">{{ s }}</option> }
+    </select>
+  </label>
+  <label>
+    Rule
+    <select #ruleBox (change)="setFilter('rule', ruleBox.value)">
+      <option value="" [selected]="!filter().rule">Any rule</option>
+      @for (rule of rules(); track rule) { <option [value]="rule" [selected]="filter().rule === rule">{{ rule }}</option> }
+    </select>
+  </label>
+  <label>
+    Seen in steps classed as
+    <select #classBox (change)="setFilter('stepClass', classBox.value)">
+      <option value="" [selected]="!filter().classification">Any class</option>
+      @for (c of stepClasses; track c) {
+        <option [value]="c" [selected]="filter().classification === c">{{ classLabel(c) }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    Order or payment ID
+    <input #searchBox type="search" [value]="filter().search" placeholder="ORD-0042 or PAY-0042"
+           (input)="setFilter('q', searchBox.value)" />
+  </label>
+</form>
+
+<p role="status">
+  {{ shown() }} of {{ r.summary.issues.length }} issues, in {{ views().length }} of {{ r.summary.groups.length }} groups.
+</p>
+
+@for (view of views(); track view.group.id) {
+  @let g = view.group;
+  <section class="group" [attr.aria-labelledby]="'group-' + $index">
+    <h2 [id]="'group-' + $index">
+      {{ g.side }} · <code>{{ g.rule }}</code> · <code>{{ g.field }}</code>
+    </h2>
+    <p>
+      {{ g.issueCount }} {{ g.issueCount === 1 ? 'issue' : 'issues' }}, first at
+      <a [routerLink]="['/runs', run(), 'steps', g.firstStep]">{{ g.firstStep }}</a>. For example: {{ g.example }}
+    </p>
+    <details [open]="view.issues.length <= 12">
+      <summary>{{ view.issues.length }} matching {{ view.issues.length === 1 ? 'issue' : 'issues' }}</summary>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Key</th><th scope="col">Expected</th><th scope="col">Actual</th>
+              <th scope="col">First step</th><th scope="col">Last step</th><th scope="col">Steps</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (issue of view.issues; track issue.fingerprint) {
+              <tr>
+                <th scope="row">
+                  <a [routerLink]="['/runs', run(), 'steps', issue.firstStep]" [queryParams]="{ issue: issue.fingerprint }"
+                     [attr.aria-label]="issue.key + ': open its first step, ' + issue.firstStep">{{ issue.key }}</a>
+                </th>
+                <td>{{ issue.expected ?? '(absent)' }}</td>
+                <td>{{ issue.actual ?? '(absent)' }}</td>
+                <td>{{ issue.firstStep }}</td>
+                <td>{{ issue.lastStep }}</td>
+                <td class="num">{{ issue.stepCount }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+} @empty {
+  <p>No issues match these filters.</p>
+}

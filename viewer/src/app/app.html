@@ -1,0 +1,30 @@
+<button type="button" class="skip" (click)="skipToContent()">Skip to content</button>
+<header class="top">
+  <a routerLink="/" class="brand">Shadow</a>
+  @if (store.runs(); as runs) {
+    <label class="picker">
+      Run
+      <select #picker (change)="pick(picker.value)">
+        <option value="" [selected]="!run()">Choose a run…</option>
+        @for (entry of runs; track entry.file) {
+          <option [value]="id(entry.file)" [selected]="run() === id(entry.file)">
+            {{ entry.scenario }} / {{ entry.variant }} · {{ entry.verdict }}
+          </option>
+        }
+      </select>
+    </label>
+  }
+  @if (run(); as current) {
+    <nav aria-label="Run pages">
+      <a [routerLink]="['/runs', current]" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Overview</a>
+      <a [routerLink]="['/runs', current, 'issues']" routerLinkActive="active">Issues</a>
+      <a [routerLink]="['/runs', current, 'steps']" routerLinkActive="active">Steps</a>
+    </nav>
+  }
+</header>
+@if (loading()) {
+  <p class="loading" role="status">Loading…</p>
+}
+<main id="main" tabindex="-1">
+  <router-outlet />
+</main>

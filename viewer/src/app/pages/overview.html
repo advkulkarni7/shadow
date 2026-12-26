@@ -1,0 +1,128 @@
+@let r = report();
+<h1>{{ r.scenario }} / {{ r.variant }} <app-badge [value]="r.verdict" /></h1>
+<p class="lede">{{ verdictText() }}</p>
+@if (r.stopped) {
+  <p class="notice warn" role="note"><strong>Stopped early.</strong> {{ r.stopped }}</p>
+}
+@if (r.error) {
+  <p class="notice bad" role="note"><strong>Shadow failed.</strong> {{ r.error }}</p>
+}
+
+<section aria-labelledby="issues-heading">
+  <h2 id="issues-heading">Issues</h2>
+  <dl class="stats">
+    <div class="headline"><dt>Issue groups</dt><dd>{{ r.summary.groups.length }}</dd></div>
+    <div><dt>Issues by key</dt><dd>{{ r.summary.issues.length }}</dd></div>
+    <div><dt>New occurrences</dt><dd>{{ counts().occurrences }} <small>in {{ counts().steps }} {{ counts().steps === 1 ? 'step' : 'steps' }}</small></dd></div>
+    <div><dt>Steps</dt><dd>{{ r.steps.length }}</dd></div>
+  </dl>
+
+  @if (r.summary.groups.length) {
+    <div class="scroll">
+      <table>
+        <caption>Each group is one defect: the same side, rule and field, across every key it hit.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Side</th><th scope="col">Rule</th><th scope="col">Field</th>
+            <th scope="col">Keys</th><th scope="col">First step</th><th scope="col">Example</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (g of r.summary.groups; track g.id) {
+            <tr>
+              <td>{{ g.side }}</td>
+              <th scope="row"><code>{{ g.rule }}</code></th>
+              <td><code>{{ g.field }}</code></td>
+              <td class="num">{{ g.issueCount }}</td>
+              <td>
+                <a [routerLink]="['/runs', run(), 'steps', g.firstStep]" [queryParams]="{ issue: firstFingerprint(g) }">
+                  {{ g.firstStep }}
+                </a>
+              </td>
+              <td>{{ g.example }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p><a [routerLink]="['/runs', run(), 'issues']">Filter and search every issue</a></p>
+  } @else {
+    <p>No issues: both sides satisfied the contract at every step.</p>
+  }
+
+  @if (r.summary.legacyDefectsFixed.length) {
+    <h3>Legacy defects fixed in modern</h3>
+    <p>These never block.</p>
+    <ul>
+      @for (fingerprint of r.summary.legacyDefectsFixed; track fingerprint) { <li><code>{{ fingerprint }}</code></li> }
+    </ul>
+  }
+</section>
+
+<section aria-labelledby="money-heading">
+  <h2 id="money-heading">Cents by order</h2>
+  <p class="story" [attr.data-story]="story()">
+    @switch (story()) {
+      @case ('all match') { Every order holds exactly what the contract expects, on both sides. }
+      @case ('totals match, allocation differs') {
+        <strong>Totals match, but the allocation doesn't.</strong>
+        Every side holds {{ dollars(totals().expected) }}, yet {{ off().length }} orders hold the wrong amount.
+      }
+      @case ('totals differ') {
+        <strong>Totals differ.</strong>
+        Expected {{ dollars(totals().expected) }}, legacy {{ dollars(totals().legacy) }}, modern {{ dollars(totals().modern) }}.
+      }
+    }
+  </p>
+  <div class="scroll">
+    <table class="money">
+      <caption>
+        After the last step.
+        @if (off().length && !showAllOrders()) { Showing the {{ off().length }} orders that are off. }
+      </caption>
+      <thead>
+        <tr><th scope="col">Order</th><th scope="col">Expected</th><th scope="col">Legacy</th><th scope="col">Modern</th></tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.orderId) {
+          <tr>
+            <th scope="row">{{ row.orderId }}</th>
+            <td class="num">{{ dollars(row.expected) }}</td>
+            <td class="num" [class.off]="row.legacy !== row.expected">
+              {{ dollars(row.legacy) }} @if (offBy(row, 'legacy'); as text) { <span class="tag">{{ text }}</span> }
+            </td>
+            <td class="num" [class.off]="row.modern !== row.expected">
+              {{ dollars(row.modern) }} @if (offBy(row, 'modern'); as text) { <span class="tag">{{ text }}</span> }
+            </td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">Total ({{ cents().length }} orders)</th>
+          <td class="num">{{ dollars(totals().expected) }}</td>
+          <td class="num" [class.off]="totals().legacy !== totals().expected">{{ dollars(totals().legacy) }}</td>
+          <td class="num" [class.off]="totals().modern !== totals().expected">{{ dollars(totals().modern) }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  @if (off().length && off().length < cents().length) {
+    <button type="button" (click)="showAllOrders.set(!showAllOrders())">
+      {{ showAllOrders() ? 'Show only the orders that are off' : 'Show all ' + cents().length + ' orders' }}
+    </button>
+  }
+</section>
+
+<section aria-labelledby="steps-heading">
+  <h2 id="steps-heading">Steps by class</h2>
+  <ul class="classes">
+    @for (c of classes(); track c.name) {
+      <li>
+        <a [routerLink]="['/runs', run(), 'steps']" [queryParams]="{ stepClass: c.name }">
+          <app-badge [value]="c.name" /> {{ c.count }}
+        </a>
+      </li>
+    }
+  </ul>
+</section>

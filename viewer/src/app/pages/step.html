@@ -1,0 +1,262 @@
+@let r = report();
+<div class="step-layout">
+  <nav class="step-list" aria-label="Steps">
+    <label>
+      Show
+      <select #classBox (change)="filterSteps(classBox.value)">
+        <option value="" [selected]="!classFilter()">All {{ r.steps.length }} steps</option>
+        @for (c of classOptions(); track c.name) {
+          <option [value]="c.name" [selected]="classFilter() === c.name">{{ c.label }} ({{ c.count }})</option>
+        }
+      </select>
+    </label>
+    <ol>
+      @for (i of list(); track i) {
+        @let listed = r.steps[i];
+        <li>
+          <a [routerLink]="['/runs', run(), 'steps', listed.request.requestId]" queryParamsHandling="merge"
+             [attr.aria-current]="i === index() ? 'page' : null">
+            <span class="req">{{ listed.request.requestId }}</span>
+            <app-badge [value]="listed.check.classification" />
+            @if (newCount(listed); as n) { <span class="tag">{{ n }} new</span> }
+          </a>
+        </li>
+      } @empty {
+        <li>No steps in this class.</li>
+      }
+    </ol>
+  </nav>
+
+  <article class="step-main">
+    @if (step(); as s) {
+      <header class="step-head">
+        <h1>{{ s.request.requestId }} <small>step {{ index() + 1 }} of {{ r.steps.length }}</small></h1>
+        <p><app-badge [value]="s.check.classification" /> <app-badge [value]="s.check.verdict" /></p>
+        <nav class="pager" aria-label="Step navigation">
+          @if (previous() !== undefined) {
+            <a [routerLink]="['/runs', run(), 'steps', requestAt(previous()!)]" queryParamsHandling="merge">← Previous step</a>
+          } @else { <span aria-disabled="true">← Previous step</span> }
+          @if (next() !== undefined) {
+            <a [routerLink]="['/runs', run(), 'steps', requestAt(next()!)]" queryParamsHandling="merge">Next step →</a>
+          } @else { <span aria-disabled="true">Next step →</span> }
+          @if (previousNew() !== undefined) {
+            <a [routerLink]="['/runs', run(), 'steps', requestAt(previousNew()!)]" queryParamsHandling="merge">⇤ Previous New issue</a>
+          } @else { <span aria-disabled="true">⇤ Previous New issue</span> }
+          @if (nextNew() !== undefined) {
+            <a [routerLink]="['/runs', run(), 'steps', requestAt(nextNew()!)]" queryParamsHandling="merge">Next New issue ⇥</a>
+          } @else { <span aria-disabled="true">Next New issue ⇥</span> }
+        </nav>
+        @if (issue(); as fingerprint) {
+          <p class="following">
+            Highlighting issue <code>{{ fingerprint }}</code>.
+            <a [routerLink]="[]" [queryParams]="{ issue: null }" queryParamsHandling="merge">Clear</a>
+          </p>
+        }
+      </header>
+
+      @if (r.stopped && isLast()) {
+        <p class="notice warn" role="note"><strong>The run stopped after this step.</strong> {{ r.stopped }}</p>
+      }
+
+      <section aria-labelledby="request-heading">
+        <h2 id="request-heading">Request</h2>
+        <dl class="request">
+          <div><dt>Order</dt><dd>{{ s.request.orderId }} @if (isRetry()) { <span class="tag">exact retry</span> }</dd></div>
+          <div><dt>Payment</dt><dd>{{ s.request.paymentId }}</dd></div>
+          <div><dt>Customer</dt><dd>{{ s.request.customerId }}</dd></div>
+          <div><dt>Tier</dt><dd>{{ s.request.tier }}</dd></div>
+          <div><dt>Subtotal</dt><dd>{{ dollars(s.request.subtotalCents) }}</dd></div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="violations-heading">
+        <h2 id="violations-heading">Violations</h2>
+        @if (fresh().length === 0 && persisting().length === 0) {
+          <p>None at this step.</p>
+        }
+        <!-- &ngsp; keeps a space that Angular would otherwise drop between two elements. -->
+        @if (fresh().length) {
+          <ul class="violations">
+            @for (v of fresh(); track $index) {
+              <li [class.focus]="v.fingerprint === issue()">
+                <app-badge value="New" />&ngsp;<strong>{{ v.side }}</strong>&ngsp;<code>{{ v.rule }}</code> {{ v.message }}
+              </li>
+            }
+          </ul>
+        }
+        @if (persisting().length) {
+          <details [open]="followingPersisting()">
+            <summary>{{ persisting().length }} persisting from earlier steps</summary>
+            <ul class="violations">
+              @for (v of persisting(); track $index) {
+                <li [class.focus]="v.fingerprint === issue()">
+                  <app-badge value="Persisting" />&ngsp;<strong>{{ v.side }}</strong>&ngsp;<code>{{ v.rule }}</code> {{ v.message }}
+                </li>
+              }
+            </ul>
+          </details>
+        }
+      </section>
+
+      <section aria-labelledby="replies-heading">
+        <h2 id="replies-heading">Replies</h2>
+        <p>
+          @switch (s.check.receiptsMatch) {
+            @case (true) { Receipts match, apart from the ignored fields. }
+            @case (false) { Receipts differ. }
+            @default { <strong>Receipts not compared:</strong> a reply was lost. }
+          }
+        </p>
+        <div class="pair">
+          @for (side of sides(); track side.name) {
+            <div class="side">
+              <h3>{{ side.name }}</h3>
+              @if (side.seen.transportError) {
+                <p class="notice warn"><strong>No reply.</strong> {{ side.seen.transportError }}</p>
+              } @else {
+                <p>HTTP <strong>{{ side.seen.status }}</strong></p>
+                @if (!receipts()) {
+                  @if (isObject(side.seen.receipt)) {
+                    <table class="compact">
+                      <caption>Receipt</caption>
+                      <tbody>
+                        @for (f of receiptFields(side.seen.receipt); track f.field) {
+                          <tr><th scope="row">{{ f.field }}</th><td>{{ f.value }} @if (f.ignored) { <span class="tag">ignored</span> }</td></tr>
+                        }
+                      </tbody>
+                    </table>
+                  } @else {
+                    <p>No JSON receipt. Raw body:</p>
+                    <pre class="body">{{ side.seen.body || '(empty)' }}</pre>
+                  }
+                }
+              }
+              @if (side.missingRows.length) {
+                <div class="notice warn">
+                  <strong>Missing, but not proven wrong:</strong> the reply was lost, so the request may never have
+                  arrived or its write may still be in flight.
+                  <ul>
+                    @for (row of side.missingRows; track row) { <li>{{ row }}</li> }
+                  </ul>
+                </div>
+              }
+            </div>
+          }
+        </div>
+        @if (receipts(); as fields) {
+          <div class="scroll">
+            <table class="diff">
+              <caption>Receipt fields. Ignored fields are generated by each side and never compared.</caption>
+              <thead><tr><th scope="col">Field</th><th scope="col">Legacy</th><th scope="col">Modern</th><th scope="col">Result</th></tr></thead>
+              <tbody>
+                @for (f of fields; track f.field) {
+                  <tr [attr.data-state]="f.state">
+                    <th scope="row">{{ f.field }}</th>
+                    <td>{{ f.legacy ?? '(absent)' }}</td>
+                    <td>{{ f.modern ?? '(absent)' }}</td>
+                    <td><span class="tag">{{ f.state }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section aria-labelledby="ledgers-heading">
+        <h2 id="ledgers-heading">Ledgers</h2>
+        <p>
+          Legacy holds {{ dollars(s.legacy.state.totalCents) }}, modern holds {{ dollars(s.modern.state.totalCents) }}.
+          @if (showFullLedger()) { Showing every row. }
+          @else { Showing rows that differ between the sides or changed at this step; {{ hiddenRows() }} more match and did not change. }
+          <button type="button" (click)="showFullLedger.set(!showFullLedger())">
+            {{ showFullLedger() ? 'Show only differing or changed rows' : 'Show the full ledger' }}
+          </button>
+        </p>
+        <div class="scroll">
+          <table class="ledger">
+            <caption>Orders, by order ID</caption>
+            <thead><tr><th scope="col">Order</th><th scope="col">Legacy</th><th scope="col">Modern</th></tr></thead>
+            <tbody>
+              @for (row of orders(); track row.key) {
+                <tr [class.differs]="row.differs" [class.focus]="row.key === focusKey()">
+                  <th scope="row">{{ row.key }} @if (row.differs) { <span class="tag">differs</span> }</th>
+                  @for (cell of [row.legacy, row.modern]; track $index) {
+                    <td>
+                      @if (cell) {
+                        @for (part of orderParts(cell, row.fields); track part.name) {
+                          @if (part.differs) { <mark>{{ part.text }}</mark> } @else { <span>{{ part.text }}</span> }
+                          @if (!$last) { · }
+                        }
+                      } @else { <em>no order</em> }
+                      @if ($index === 0 ? row.changed.legacy : row.changed.modern) { <span class="tag">changed</span> }
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr><td colspan="3">No orders differ or changed here.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="scroll">
+          <table class="ledger">
+            <caption>Captures, by payment ID</caption>
+            <thead><tr><th scope="col">Payment</th><th scope="col">Legacy</th><th scope="col">Modern</th></tr></thead>
+            <tbody>
+              @for (row of captures(); track row.key) {
+                <tr [class.differs]="row.differs" [class.focus]="row.key === focusKey()">
+                  <th scope="row">{{ row.key }} @if (row.differs) { <span class="tag">differs</span> }</th>
+                  @for (cell of [row.legacy, row.modern]; track $index) {
+                    <td>
+                      @for (capture of cell; track $index) {
+                        <div>{{ captureText(capture) }}</div>
+                      } @empty { <em>no capture</em> }
+                      @if ($index === 0 ? row.changed.legacy : row.changed.modern) { <span class="tag">changed</span> }
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr><td colspan="3">No captures differ or changed here.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="changes-heading">
+        <h2 id="changes-heading">Changed keys</h2>
+        <p>What SQL Server Change Tracking recorded at this step. Keys are each side's own physical keys.</p>
+        <div class="pair">
+          @for (side of sides(); track side.name) {
+            <div class="side">
+              <h3>{{ side.name }}</h3>
+              @if (side.seen.changedKeys.length) {
+                <div class="scroll">
+                  <table class="compact">
+                    <thead><tr><th scope="col">Table</th><th scope="col">Operation</th><th scope="col">Owner</th><th scope="col">Key</th></tr></thead>
+                    <tbody>
+                      @for (k of side.seen.changedKeys; track k.table + k.key) {
+                        <tr>
+                          <td>{{ k.table }}</td>
+                          <td>{{ operation(k.operation) }}</td>
+                          <td>{{ k.previousOwner ?? 'none' }} → {{ k.currentOwner ?? 'none' }}</td>
+                          <td><code class="key">{{ k.key }}</code></td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <p>No changes.</p>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    } @else {
+      <h1>No such step</h1>
+      <p>This run has no request called {{ request() }}. <a [routerLink]="['/runs', run(), 'steps']">Open its first step.</a></p>
+    }
+  </article>
+</div>
