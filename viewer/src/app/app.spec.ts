@@ -37,7 +37,7 @@ describe('App', () => {
     const dom = fixture.nativeElement as HTMLElement;
     const text = (element: Element | null) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     expect(dom.querySelector('.start a')!.getAttribute('href')).toBe('/runs/sample-100-mispost');
-    expect([...dom.querySelectorAll('.group h2')].map(text)).toEqual(['100 generated orders sample-100', 'Two orders and a retry checkout']);
+    expect([...dom.querySelectorAll('.group h2')].map(text)).toEqual(['100 generated orders after a cutover sample-100', 'Two orders and a retry checkout']);
     const rows = [...dom.querySelectorAll('.runs li')];
     expect(rows.map((row) => [text(row.querySelector('a')), text(row.querySelector('p')), text(row.querySelector('.verdict-word'))])).toEqual([
       [

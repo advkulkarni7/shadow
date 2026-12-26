@@ -18,7 +18,7 @@
              [attr.aria-current]="i === index() ? 'page' : null">
             <span class="mark" [attr.data-verdict]="listed.check.verdict" aria-hidden="true">{{ mark(listed.check.verdict) }}</span>
             <span class="req">{{ listed.request.requestId }}</span>
-            <small>{{ classLabel(listed.check.classification) }}@if (newCount(listed); as n) { · {{ n }} new}</small>
+            <small>{{ classLabel(listed.check.classification) }}@if (listed.check.kind !== 'New') { · {{ kindName(listed.check.kind) }}}@if (newCount(listed); as n) { · {{ n }} new}</small>
           </a>
         </li>
       } @empty {
@@ -32,8 +32,11 @@
       <header class="step-head">
         <h1>
           {{ s.request.requestId }}
-          <small>step {{ index() + 1 }} of {{ r.steps.length }} · {{ s.request.orderId }}, {{ s.request.paymentId }}@if (isRetry()) { · a repeated request}</small>
+          <small>step {{ stepNumber() }} of {{ lastStepNumber() }} · {{ kindName(s.check.kind) }}@if (s.request.orderId) { · {{ s.request.orderId }}, {{ s.request.paymentId }}}</small>
         </h1>
+        @if (s.request.fault; as fault) {
+          <p class="fault"><strong>Fault injected.</strong> {{ faultName(fault) }}, on both sides, for this request only.</p>
+        }
         <p class="headline"><span class="stamp" [attr.data-verdict]="s.check.verdict">{{ s.check.verdict }}</span>&ngsp;{{ headline() }}</p>
         <p class="detail">{{ classLabel(s.check.classification) }}: {{ classMeaning(s.check.classification) }}</p>
         <nav class="pager" aria-label="Step navigation">
@@ -62,6 +65,75 @@
         <p class="notice" role="note"><strong>The run stopped after this step.</strong> {{ r.stopped }}</p>
       }
 
+      @if (s.check.kind === 'Migration') {
+      <section aria-labelledby="migration-heading">
+        <h2 id="migration-heading">What the migration did
+          <small>{{ counts().copied }} copied, {{ counts().listed }} listed as exceptions@if (counts().missing) {, {{ counts().missing }} missing}@if (counts().both) {, {{ counts().both }} both copied and listed}@if (counts().extra) {, {{ counts().extra }} extra}</small>
+        </h2>
+        <div class="scroll">
+          <table class="migration">
+            <thead>
+              <tr>
+                <th scope="col">Legacy ticket</th>
+                <th scope="col" class="num">Legacy holds</th>
+                <th scope="col">What the migration did</th>
+                <th scope="col" class="num">Modern holds</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of migration(); track row.key + row.outcome) {
+                <tr [attr.data-outcome]="row.outcome" [class.differs]="row.problems.length > 0">
+                  <th scope="row">{{ row.key }}</th>
+                  <td class="num figure">
+                    @if (row.legacy; as l) { {{ dollars(l.order.subtotalCents) }} − {{ dollars(l.order.discountCents) }} = {{ dollars(l.paid) }} }
+                  </td>
+                  <td>
+                    @if (row.problems.length) { <span class="cross" aria-hidden="true">✗</span> }
+                    @else { <span class="tick" aria-hidden="true">✓</span> }
+                    {{ outcomeText(row) }}
+                    @for (v of row.problems; track $index) {
+                      <span class="aside">{{ explain(v) }}</span>
+                      @if (isNameFinding(v)) { <app-name-diff [expected]="v.expected!" [actual]="v.actual!" /> }
+                    }
+                  </td>
+                  <td class="num figure">
+                    @if (row.modern; as m) { {{ dollars(m.order.subtotalCents) }} − {{ dollars(m.order.discountCents) }} = {{ dollars(m.captured ?? 0) }} }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="aside">
+          Legacy's amounts are as written, to the fraction of a cent. A clean ticket must be copied with its discount
+          rounded half up and its payment the subtotal minus that discount; a dirty one must be listed instead.
+        </p>
+      </section>
+      } @else if (reply().length) {
+      <section aria-labelledby="reply-heading">
+        <h2 id="reply-heading">This step's reply <small>{{ kindName(s.check.kind) }}: the contract expects {{ expectedReply(s.check.kind) }}</small></h2>
+        <div class="scroll">
+          <table class="evidence">
+            <thead>
+              <tr>
+                <th scope="col"><span class="sr-only">Side</span></th>
+                <th scope="col">Status</th>
+                <th scope="col">Rows written</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of reply(); track line.side) {
+                <tr>
+                  <th scope="row">{{ line.side }}</th>
+                  <td><app-entry [cell]="line.status" /></td>
+                  <td><app-entry [cell]="line.writes" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      } @else {
       <section aria-labelledby="payment-heading">
         <h2 id="payment-heading">This step's payment <small>{{ s.request.paymentId }} for {{ s.request.orderId }}</small></h2>
         <div class="scroll">
@@ -97,6 +169,7 @@
           with what the contract expects beside it.
         </p>
       </section>
+      }
 
       <section aria-labelledby="found-heading">
         <h2 id="found-heading">What Shadow found</h2>
@@ -108,6 +181,7 @@
             @for (v of fresh(); track $index) {
               <li [class.focus]="v.fingerprint === issue()">
                 <span class="fresh">New</span> {{ explain(v) }}
+                @if (isNameFinding(v)) { <app-name-diff [expected]="v.expected!" [actual]="v.actual!" /> }
                 <span class="aside"><code>{{ v.fingerprint }}</code></span>
               </li>
             }
@@ -122,6 +196,7 @@
               @for (v of persisting(); track $index) {
                 <li [class.focus]="v.fingerprint === issue()">
                   <span class="carried">Earlier</span> {{ explain(v) }}
+                  @if (isNameFinding(v)) { <app-name-diff [expected]="v.expected!" [actual]="v.actual!" /> }
                   <span class="aside"><code>{{ v.fingerprint }}</code></span>
                 </li>
               }
@@ -135,11 +210,13 @@
         <summary>Request <small>what Shadow sent to both systems</small></summary>
         <div class="fold-body">
           <dl class="request">
-            <div><dt>Order</dt><dd>{{ s.request.orderId }} @if (isRetry()) { <span class="tag">exact retry</span> }</dd></div>
-            <div><dt>Payment</dt><dd>{{ s.request.paymentId }}</dd></div>
-            <div><dt>Customer</dt><dd>{{ s.request.customerId }}</dd></div>
-            <div><dt>Tier</dt><dd>{{ s.request.tier }}</dd></div>
-            <div><dt>Subtotal</dt><dd class="figure">{{ dollars(s.request.subtotalCents) }}</dd></div>
+            <div><dt>Order</dt><dd>{{ s.request.orderId ?? '(missing)' }} @if (isRetry()) { <span class="tag">exact retry</span> }</dd></div>
+            <div><dt>Payment</dt><dd>{{ s.request.paymentId ?? '(missing)' }}</dd></div>
+            <div><dt>Customer</dt><dd>{{ s.request.customerId ?? '(missing)' }}</dd></div>
+            <div><dt>Name</dt><dd>{{ s.request.customerName ?? '(missing)' }}</dd></div>
+            <div><dt>Tier</dt><dd>{{ s.request.tier ?? '(missing)' }}</dd></div>
+            <div><dt>Subtotal</dt><dd class="figure">{{ s.request.subtotalCents === null ? '(missing)' : dollars(s.request.subtotalCents) }}</dd></div>
+            @if (s.request.fault; as fault) { <div><dt>Fault</dt><dd>{{ fault }}</dd></div> }
           </dl>
         </div>
       </details>

@@ -31,7 +31,7 @@ export interface Ledgers {
 }
 
 const ORDER_FIELDS = ['customerId', 'paymentReference', 'tier', 'subtotalCents', 'discountCents'] as const;
-const EMPTY: LedgerState = { orders: [], captures: [], totalCents: 0 };
+const EMPTY: LedgerState = { orders: [], captures: [], exceptions: [], totalCents: 0 };
 
 const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 

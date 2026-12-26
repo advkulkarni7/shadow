@@ -2,23 +2,71 @@
   "scenario": "checkout",
   "variant": "clean",
   "verdict": "Blocked",
-  "ignoredReceiptFields": ["receiptId", "processedAtUtc"],
+  "ignoredReceiptFields": [
+    "receiptId",
+    "processedAtUtc"
+  ],
   "steps": [
     {
-      "request": { "requestId": "REQ-1", "orderId": "ORD-A", "customerId": "CUS-A", "paymentId": "PAY-A", "tier": "Standard", "subtotalCents": 12500 },
+      "request": {
+        "requestId": "REQ-1",
+        "orderId": "ORD-A",
+        "customerId": "CUS-A",
+        "paymentId": "PAY-A",
+        "tier": "Standard",
+        "subtotalCents": 12500,
+        "customerName": "Ada Okafor",
+        "fault": null
+      },
       "legacy": {
         "status": 200,
-        "body": "{\"orderId\":\"ORD-A\",\"paymentId\":\"PAY-A\",\"customerId\":\"CUS-A\",\"subtotalCents\":12500,\"discountCents\":0,\"totalCents\":12500,\"receiptId\":\"5b0b6c1e-8a51-4f0e-9d33-2f8a4c1f7a10\",\"processedAtUtc\":\"2026-12-26T09:00:00.000Z\"}",
-        "receipt": { "orderId": "ORD-A", "paymentId": "PAY-A", "customerId": "CUS-A", "subtotalCents": 12500, "discountCents": 0, "totalCents": 12500, "receiptId": "5b0b6c1e-8a51-4f0e-9d33-2f8a4c1f7a10", "processedAtUtc": "2026-12-26T09:00:00.000Z" },
+        "body": "{\"orderId\":\"ORD-A\",\"paymentId\":\"PAY-A\",\"customerId\":\"CUS-A\",\"customerName\":\"Ada Okafor\",\"subtotalCents\":12500,\"discountCents\":0,\"totalCents\":12500,\"receiptId\":\"5b0b6c1e-8a51-4f0e-9d33-2f8a4c1f7a10\",\"processedAtUtc\":\"2026-12-26T09:00:00.000Z\"}",
+        "receipt": {
+          "orderId": "ORD-A",
+          "paymentId": "PAY-A",
+          "customerId": "CUS-A",
+          "customerName": "Ada Okafor",
+          "subtotalCents": 12500,
+          "discountCents": 0,
+          "totalCents": 12500,
+          "receiptId": "5b0b6c1e-8a51-4f0e-9d33-2f8a4c1f7a10",
+          "processedAtUtc": "2026-12-26T09:00:00.000Z"
+        },
         "transportError": null,
         "state": {
-          "orders": [{ "orderId": "ORD-A", "customerId": "CUS-A", "paymentReference": "PAY-A", "tier": "Standard", "subtotalCents": 12500, "discountCents": 0 }],
-          "captures": [{ "paymentId": "PAY-A", "orderId": "ORD-A", "cents": 12500 }],
+          "orders": [
+            {
+              "orderId": "ORD-A",
+              "customerId": "CUS-A",
+              "paymentReference": "PAY-A",
+              "tier": "Standard",
+              "subtotalCents": 12500,
+              "discountCents": 0,
+              "customerName": "Ada Okafor"
+            }
+          ],
+          "captures": [
+            {
+              "paymentId": "PAY-A",
+              "orderId": "ORD-A",
+              "cents": 12500
+            }
+          ],
+          "exceptions": [],
           "totalCents": 12500
         },
         "startVersion": 0,
         "endVersion": 1,
-        "changedKeys": [{ "table": "Tickets", "key": "1", "operation": "I", "version": 1, "previousOwner": null, "currentOwner": "ORD-A" }]
+        "changedKeys": [
+          {
+            "table": "Tickets",
+            "key": "1",
+            "operation": "I",
+            "version": 1,
+            "previousOwner": null,
+            "currentOwner": "ORD-A"
+          }
+        ]
       },
       "modern": {
         "status": 200,
@@ -26,29 +74,78 @@
         "receipt": null,
         "transportError": null,
         "state": {
-          "orders": [{ "orderId": "ORD-A", "customerId": "CUS-A", "paymentReference": "PAY-A", "tier": "Standard", "subtotalCents": 12500, "discountCents": 0 }],
-          "captures": [{ "paymentId": "PAY-A", "orderId": "ORD-A", "cents": 12500 }],
+          "orders": [
+            {
+              "orderId": "ORD-A",
+              "customerId": "CUS-A",
+              "paymentReference": "PAY-A",
+              "tier": "Standard",
+              "subtotalCents": 12500,
+              "discountCents": 0,
+              "customerName": "Ada Okafor"
+            }
+          ],
+          "captures": [
+            {
+              "paymentId": "PAY-A",
+              "orderId": "ORD-A",
+              "cents": 12500
+            }
+          ],
+          "exceptions": [],
           "totalCents": 12500
         },
         "startVersion": 0,
         "endVersion": 2,
         "changedKeys": [
-          { "table": "Purchases", "key": "0F0E4C52-4D3B-4C1A-9E77-1B2C3D4E5F60", "operation": "I", "version": 2, "previousOwner": null, "currentOwner": "ORD-A" },
-          { "table": "Captures", "key": "7A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D", "operation": "I", "version": 2, "previousOwner": null, "currentOwner": "ORD-A" }
+          {
+            "table": "Purchases",
+            "key": "0F0E4C52-4D3B-4C1A-9E77-1B2C3D4E5F60",
+            "operation": "I",
+            "version": 2,
+            "previousOwner": null,
+            "currentOwner": "ORD-A"
+          },
+          {
+            "table": "Captures",
+            "key": "7A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D",
+            "operation": "I",
+            "version": 2,
+            "previousOwner": null,
+            "currentOwner": "ORD-A"
+          }
         ]
       },
       "check": {
+        "kind": "New",
         "receiptsMatch": false,
         "stateMatches": true,
-        "byOrder": [{ "orderId": "ORD-A", "expected": 12500, "legacy": 12500, "modern": 12500 }],
+        "byOrder": [
+          {
+            "orderId": "ORD-A",
+            "legacyExpected": 12500,
+            "legacy": 12500,
+            "modernExpected": 12500,
+            "modern": 12500
+          }
+        ],
         "legacyReplied": true,
         "modernReplied": true,
         "legacyViolations": [],
         "modernViolations": [
           {
-            "side": "Modern", "rule": "RECEIPT_CONTRACT", "key": "ORD-A", "field": "body",
-            "expected": "JSON receipt", "actual": "invalid JSON", "message": "Response body is not valid JSON.",
-            "orders": ["ORD-A"], "fingerprint": "Modern|RECEIPT_CONTRACT|ORD-A|body", "persistence": "New"
+            "side": "Modern",
+            "rule": "RECEIPT_CONTRACT",
+            "key": "ORD-A",
+            "field": "body",
+            "expected": "JSON receipt",
+            "actual": "invalid JSON",
+            "message": "Response body is not valid JSON.",
+            "orders": [
+              "ORD-A"
+            ],
+            "fingerprint": "Modern|RECEIPT_CONTRACT|ORD-A|body",
+            "persistence": "New"
           }
         ],
         "legacyMissingRows": [],
@@ -58,26 +155,79 @@
       }
     },
     {
-      "request": { "requestId": "REQ-2", "orderId": "ORD-B", "customerId": "CUS-B", "paymentId": "PAY-B", "tier": "Standard", "subtotalCents": 12500 },
+      "request": {
+        "requestId": "REQ-2",
+        "orderId": "ORD-B",
+        "customerId": "CUS-B",
+        "paymentId": "PAY-B",
+        "tier": "Standard",
+        "subtotalCents": 12500,
+        "customerName": "Ben Smith",
+        "fault": null
+      },
       "legacy": {
         "status": 200,
-        "body": "{\"orderId\":\"ORD-B\",\"paymentId\":\"PAY-B\",\"customerId\":\"CUS-B\",\"subtotalCents\":12500,\"discountCents\":0,\"totalCents\":12500,\"receiptId\":\"c3f1d2e4-1b2a-4c3d-8e9f-0a1b2c3d4e5f\",\"processedAtUtc\":\"2026-12-26T09:00:01.000Z\"}",
-        "receipt": { "orderId": "ORD-B", "paymentId": "PAY-B", "customerId": "CUS-B", "subtotalCents": 12500, "discountCents": 0, "totalCents": 12500, "receiptId": "c3f1d2e4-1b2a-4c3d-8e9f-0a1b2c3d4e5f", "processedAtUtc": "2026-12-26T09:00:01.000Z" },
+        "body": "{\"orderId\":\"ORD-B\",\"paymentId\":\"PAY-B\",\"customerId\":\"CUS-B\",\"customerName\":\"Ben Smith\",\"subtotalCents\":12500,\"discountCents\":0,\"totalCents\":12500,\"receiptId\":\"c3f1d2e4-1b2a-4c3d-8e9f-0a1b2c3d4e5f\",\"processedAtUtc\":\"2026-12-26T09:00:01.000Z\"}",
+        "receipt": {
+          "orderId": "ORD-B",
+          "paymentId": "PAY-B",
+          "customerId": "CUS-B",
+          "customerName": "Ben Smith",
+          "subtotalCents": 12500,
+          "discountCents": 0,
+          "totalCents": 12500,
+          "receiptId": "c3f1d2e4-1b2a-4c3d-8e9f-0a1b2c3d4e5f",
+          "processedAtUtc": "2026-12-26T09:00:01.000Z"
+        },
         "transportError": null,
         "state": {
           "orders": [
-            { "orderId": "ORD-A", "customerId": "CUS-A", "paymentReference": "PAY-A", "tier": "Standard", "subtotalCents": 12500, "discountCents": 0 },
-            { "orderId": "ORD-B", "customerId": "CUS-B", "paymentReference": "PAY-B", "tier": "Standard", "subtotalCents": 12500, "discountCents": 0 }
+            {
+              "orderId": "ORD-A",
+              "customerId": "CUS-A",
+              "paymentReference": "PAY-A",
+              "tier": "Standard",
+              "subtotalCents": 12500,
+              "discountCents": 0,
+              "customerName": "Ada Okafor"
+            },
+            {
+              "orderId": "ORD-B",
+              "customerId": "CUS-B",
+              "paymentReference": "PAY-B",
+              "tier": "Standard",
+              "subtotalCents": 12500,
+              "discountCents": 0,
+              "customerName": "Ben Smith"
+            }
           ],
           "captures": [
-            { "paymentId": "PAY-A", "orderId": "ORD-A", "cents": 12500 },
-            { "paymentId": "PAY-B", "orderId": "ORD-B", "cents": 12500 }
+            {
+              "paymentId": "PAY-A",
+              "orderId": "ORD-A",
+              "cents": 12500
+            },
+            {
+              "paymentId": "PAY-B",
+              "orderId": "ORD-B",
+              "cents": 12500
+            }
           ],
+          "exceptions": [],
           "totalCents": 25000
         },
         "startVersion": 1,
         "endVersion": 2,
-        "changedKeys": [{ "table": "Tickets", "key": "2", "operation": "I", "version": 2, "previousOwner": null, "currentOwner": "ORD-B" }]
+        "changedKeys": [
+          {
+            "table": "Tickets",
+            "key": "2",
+            "operation": "I",
+            "version": 2,
+            "previousOwner": null,
+            "currentOwner": "ORD-B"
+          }
+        ]
       },
       "modern": {
         "status": 0,
@@ -85,8 +235,25 @@
         "receipt": null,
         "transportError": "TaskCanceledException: The request was canceled due to the configured HttpClient.Timeout of 20 seconds elapsing.",
         "state": {
-          "orders": [{ "orderId": "ORD-A", "customerId": "CUS-A", "paymentReference": "PAY-A", "tier": "Standard", "subtotalCents": 12500, "discountCents": 0 }],
-          "captures": [{ "paymentId": "PAY-A", "orderId": "ORD-A", "cents": 12500 }],
+          "orders": [
+            {
+              "orderId": "ORD-A",
+              "customerId": "CUS-A",
+              "paymentReference": "PAY-A",
+              "tier": "Standard",
+              "subtotalCents": 12500,
+              "discountCents": 0,
+              "customerName": "Ada Okafor"
+            }
+          ],
+          "captures": [
+            {
+              "paymentId": "PAY-A",
+              "orderId": "ORD-A",
+              "cents": 12500
+            }
+          ],
+          "exceptions": [],
           "totalCents": 12500
         },
         "startVersion": 2,
@@ -94,44 +261,107 @@
         "changedKeys": []
       },
       "check": {
+        "kind": "New",
         "receiptsMatch": null,
         "stateMatches": false,
         "byOrder": [
-          { "orderId": "ORD-A", "expected": 12500, "legacy": 12500, "modern": 12500 },
-          { "orderId": "ORD-B", "expected": 12500, "legacy": 12500, "modern": 0 }
+          {
+            "orderId": "ORD-A",
+            "legacyExpected": 12500,
+            "legacy": 12500,
+            "modernExpected": 12500,
+            "modern": 12500
+          },
+          {
+            "orderId": "ORD-B",
+            "legacyExpected": 12500,
+            "legacy": 12500,
+            "modernExpected": 12500,
+            "modern": 0
+          }
         ],
         "legacyReplied": true,
         "modernReplied": false,
         "legacyViolations": [],
         "modernViolations": [],
         "legacyMissingRows": [],
-        "modernMissingRows": ["ORD-B: order not recorded.", "PAY-B: capture not recorded."],
+        "modernMissingRows": [
+          "ORD-B: order not recorded.",
+          "PAY-B: capture not recorded."
+        ],
         "classification": "Inconclusive",
         "verdict": "Inconclusive"
       }
     }
   ],
   "summary": {
-    "stepsByClassification": { "Passed": 0, "MigrationRegression": 1, "LegacyDefectFixed": 0, "SharedViolation": 0, "NeedsReview": 0, "Inconclusive": 1 },
+    "stepsByClassification": {
+      "Passed": 0,
+      "MigrationRegression": 1,
+      "LegacyDefectFixed": 0,
+      "SharedViolation": 0,
+      "NeedsReview": 0,
+      "Inconclusive": 1
+    },
     "groups": [
       {
-        "id": "Modern|RECEIPT_CONTRACT|body", "side": "Modern", "rule": "RECEIPT_CONTRACT", "field": "body",
-        "keys": ["ORD-A"], "issueCount": 1, "firstStep": "REQ-1", "example": "Response body is not valid JSON."
+        "id": "Modern|RECEIPT_CONTRACT|body",
+        "side": "Modern",
+        "rule": "RECEIPT_CONTRACT",
+        "field": "body",
+        "keys": [
+          "ORD-A"
+        ],
+        "issueCount": 1,
+        "firstStep": "REQ-1",
+        "example": "Response body is not valid JSON."
       }
     ],
     "issues": [
       {
-        "fingerprint": "Modern|RECEIPT_CONTRACT|ORD-A|body", "side": "Modern", "rule": "RECEIPT_CONTRACT", "key": "ORD-A", "field": "body",
-        "expected": "JSON receipt", "actual": "invalid JSON", "message": "Response body is not valid JSON.",
-        "firstStep": "REQ-1", "lastStep": "REQ-1", "stepCount": 1, "orders": ["ORD-A"], "group": "Modern|RECEIPT_CONTRACT|body"
+        "fingerprint": "Modern|RECEIPT_CONTRACT|ORD-A|body",
+        "side": "Modern",
+        "rule": "RECEIPT_CONTRACT",
+        "key": "ORD-A",
+        "field": "body",
+        "expected": "JSON receipt",
+        "actual": "invalid JSON",
+        "message": "Response body is not valid JSON.",
+        "firstStep": "REQ-1",
+        "lastStep": "REQ-1",
+        "stepCount": 1,
+        "orders": [
+          "ORD-A"
+        ],
+        "group": "Modern|RECEIPT_CONTRACT|body"
       }
     ],
-    "affectedOrders": ["ORD-A"],
-    "centsByOrder": [
-      { "orderId": "ORD-A", "expected": 12500, "legacy": 12500, "modern": 12500 },
-      { "orderId": "ORD-B", "expected": 12500, "legacy": 12500, "modern": 0 }
+    "affectedOrders": [
+      "ORD-A"
     ],
-    "legacyDefectsFixed": []
+    "centsByOrder": [
+      {
+        "orderId": "ORD-A",
+        "legacyExpected": 12500,
+        "legacy": 12500,
+        "modernExpected": 12500,
+        "modern": 12500
+      },
+      {
+        "orderId": "ORD-B",
+        "legacyExpected": 12500,
+        "legacy": 12500,
+        "modernExpected": 12500,
+        "modern": 0
+      }
+    ],
+    "legacyDefectsFixed": [],
+    "centsTotals": {
+      "legacyExpected": 25000,
+      "legacy": 25000,
+      "modernExpected": 25000,
+      "modern": 12500
+    }
   },
   "stopped": "Stopped after REQ-2: a reply was lost and the rows that request should have written are missing, so later steps cannot be judged.",
   "error": null

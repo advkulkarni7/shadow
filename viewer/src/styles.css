@@ -116,7 +116,8 @@ label { display: inline-flex; flex-direction: column; gap: 0.15rem; font-size: 0
 .allocation figcaption { font-size: 0.95rem; margin-top: 0.4rem; max-width: 52rem; }
 
 /* Tables: ruled ledger columns. */
-.scroll { overflow-x: auto; }
+/* position: relative keeps the absolutely positioned screen-reader text inside the scrolling box. */
+.scroll { overflow-x: auto; position: relative; }
 table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.95rem; }
 caption { text-align: left; color: var(--muted); padding: 0.25rem 0; font-size: 0.85rem; }
 th, td { text-align: left; vertical-align: top; padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--rule); }
@@ -221,3 +222,20 @@ details.fold[open] > summary { margin-bottom: 0.25rem; }
   .runs li { grid-template-columns: minmax(0, 1fr); }
   .verdict-word { text-align: left; }
 }
+
+/* A name as it should be and as found: removed characters struck through, added ones underlined. */
+.name-diff { display: block; margin: 0.25rem 0 0.1rem; font-size: 0.95rem; }
+.name-line { display: block; }
+.name-label { display: inline-block; min-width: 5.5rem; font-size: 0.8rem; font-variant: small-caps; letter-spacing: 0.05em; color: var(--muted); }
+.diff-removed { color: var(--red); text-decoration: line-through 2px var(--red); }
+.diff-added { color: var(--red); text-decoration: underline 2px var(--red); text-underline-offset: 3px; margin-left: 0; }
+
+/* A fault Shadow injected for one request. */
+.fault { font-size: 0.95rem; border-left: 3px solid var(--ink); padding-left: 0.6rem; max-width: 52rem; }
+
+/* Step 0: each legacy ticket and what the migration made of it. */
+table.migration td, table.migration th { vertical-align: top; }
+table.migration tr.differs th { box-shadow: inset 3px 0 var(--red); }
+table.migration .cross { color: var(--red); margin-right: 0.2rem; }
+table.migration .tick { margin: 0 0.2rem 0 0; }
+table.migration .aside { display: block; }

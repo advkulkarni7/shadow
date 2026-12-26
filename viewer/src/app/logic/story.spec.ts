@@ -1,5 +1,7 @@
 import { lostReply, recorded } from '../../testing/reports';
-import { classLabel, classMeaning, defectName, describeRun, explain, groupRuns, headline, paymentView, stepHeadline } from './story';
+import {
+  classLabel, classMeaning, defectName, describeRun, explain, groupRuns, headline, paymentView, replyView, stepHeadline,
+} from './story';
 
 const mispost = recorded['checkout-mispost'];
 const names = (key: string) =>
@@ -114,5 +116,44 @@ describe('step classes in words', () => {
     expect(classMeaning('MigrationRegression')).toBe('Modern broke the contract where legacy did not.');
     expect(classMeaning('LegacyDefectFixed')).toBe('Legacy broke the contract and modern does not, so this never blocks.');
     expect(classMeaning('Inconclusive')).toBe('A reply was lost, so the evidence is incomplete.');
+  });
+});
+
+describe('V2 findings in plain words', () => {
+  it('names the new defects', () => {
+    expect(names('rejects-zero-subtotal')).toEqual(['Invalid request accepted', 'Order recorded that was never requested',
+      'Capture for a payment nobody requested', 'Rejected request still wrote data']);
+    expect(names('names-garbled-name')).toContain('Customer name stored incorrectly');
+    expect(names('failures-split-save')).toEqual(['Order recorded that was never requested', 'Order saved without its payment',
+      'Payment not recorded']);
+    expect(names('cutover-silent-drop')).toEqual(['Row missing after migration']);
+    // The status group is named by its first issue, the retry at REQ-4; REQ-5's 409 is its second issue.
+    expect(names('cutover-no-backfill')).toEqual(['Request answered with an error instead of a receipt', 'Reply is not a valid receipt']);
+  });
+
+  it('says where a migration defect starts, and that a clean cutover reconciles', () => {
+    expect(headline(recorded['cutover-silent-drop']).detail).toContain('The main finding: row missing after migration, from the migration.');
+    expect(headline(recorded['cutover-clean']).sentence).toBe('Every order reconciles, and both systems agree at every step.');
+    expect(stepHeadline(recorded['cutover-clean'].steps[0])).toBe(
+      'The migration copied 5 orders and listed 5 dirty rows as exceptions, as the contract says.');
+  });
+
+  it('shows a refused request by its status and writes, and has no payment view for it', () => {
+    const accepted = recorded['rejects-zero-subtotal'].steps.find((s) => s.request.requestId === 'REQ-6')!;
+    expect(paymentView(accepted)).toEqual([]);
+    expect(replyView(accepted)).toEqual([
+      { side: 'Modern', status: { text: 'HTTP 200', state: 'wrong', expected: 'HTTP 400' }, writes: { text: '4 rows', state: 'wrong', expected: 'none' } },
+      { side: 'Legacy', status: { text: 'HTTP 400', state: 'ok' }, writes: { text: 'none', state: 'ok' } },
+    ]);
+    expect(stepHeadline(recorded['failures-split-save'].steps[1])).toBe(
+      'Modern recorded order ORD-B, which was never requested. 1 more finding below.');
+  });
+
+  it('explains a garbled name and describes the new runs', () => {
+    const garbled = recorded['names-garbled-name'].steps.find((s) => s.request.requestId === 'REQ-7')!;
+    expect(explain(garbled.check.modernViolations[0])).toBe(
+      'Modern stored the name on order ORD-G as “Lukasz Wisniewski” instead of “Łukasz Wiśniewski”.');
+    expect(describeRun({ scenario: 'cutover', variant: 'no-backfill', verdict: 'Blocked', file: 'cutover-no-backfill.json' }).title)
+      .toBe('Retries not recognized after the cutover');
   });
 });

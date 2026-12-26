@@ -1,8 +1,8 @@
 // Plain language for the screens: defect names, one-sentence explanations, the verdict line,
 // and the "receipt says / database says" view of a step's payment. Pure functions only.
-import { Issue, IssueGroup, Report, RunEntry, Side, Step, StepClass, Violation } from '../report';
+import { Issue, IssueGroup, MIGRATION, Report, RunEntry, Side, Step, StepClass, Violation } from '../report';
 import { newViolations, violationsOf } from './issues';
-import { allocationStory, dollars, ordersOff, totals } from './money';
+import { allocationStory, dollars, ordersOff } from './money';
 import { isObject, jsonText } from './receipts';
 
 /** The fields a violation and an issue share. */
@@ -11,6 +11,7 @@ export type Finding = Pick<Violation, 'side' | 'rule' | 'key' | 'field' | 'expec
 const LABELS: Record<string, string> = {
   orderId: 'order ID',
   customerId: 'customer ID',
+  customerName: 'customer name',
   paymentId: 'payment ID',
   paymentReference: 'payment reference',
   tier: 'tier',
@@ -31,8 +32,14 @@ export function shown(field: string, value: string | null): string {
 
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
+/** A step's name in a sentence: step 0 is "the migration", any other step its request ID. */
+export const stepName = (requestId: string) => (requestId === MIGRATION ? 'the migration' : requestId);
+
 /** The plain name of a defect. `first` is one of its issues, which settles the wording for some rules. */
-export function defectName(group: Pick<IssueGroup, 'rule' | 'field'>, first?: Pick<Issue, 'expected' | 'actual'>): string {
+export function defectName(
+  group: Pick<IssueGroup, 'rule' | 'field'> & { firstStep?: string },
+  first?: Pick<Issue, 'expected' | 'actual'>,
+): string {
   switch (group.rule) {
     case 'CAPTURE_OWNER':
       return 'Payment recorded on the wrong order';
@@ -43,8 +50,11 @@ export function defectName(group: Pick<IssueGroup, 'rule' | 'field'>, first?: Pi
     case 'UNEXPECTED_CAPTURE':
       return 'Capture for a payment nobody requested';
     case 'ORDER_STATE':
-      if (group.field === 'exists') return first?.expected === 'true' ? 'Order not recorded' : 'Order recorded that was never requested';
+      if (group.field === 'exists' && first?.expected === 'true')
+        return group.firstStep === MIGRATION ? 'Order not migrated' : 'Order not recorded';
+      if (group.field === 'exists') return 'Order recorded that was never requested';
       if (group.field === 'count') return 'Order recorded more than once';
+      if (group.field === 'customerName') return 'Customer name stored incorrectly';
       return `Wrong ${fieldLabel(group.field)} stored on the order`;
     case 'RECEIPT_CONTRACT':
       if (group.field === 'body') return 'Reply is not a valid receipt';
@@ -54,9 +64,20 @@ export function defectName(group: Pick<IssueGroup, 'rule' | 'field'>, first?: Pi
     case 'RECEIPT_METADATA':
       return group.field === 'receiptId' ? 'Receipt ID missing or malformed' : 'Receipt timestamp missing or not UTC';
     case 'HTTP_STATUS':
+      if (first?.expected === '400') return 'Invalid request accepted';
+      if (first?.expected === '409') return 'Conflicting request accepted';
+      if (first?.expected === '5xx') return 'Failed checkout answered as a success';
       return 'Request answered with an error instead of a receipt';
     case 'RETRY_WROTE':
       return 'Repeated request wrote to the ledger again';
+    case 'REJECTED_WROTE':
+      return 'Rejected request still wrote data';
+    case 'PARTIAL_WRITE':
+      return 'Order saved without its payment';
+    case 'EXCEPTION_MISSING':
+      return 'Row missing after migration';
+    case 'EXCEPTION_UNEXPECTED':
+      return 'Migration exception listed for the wrong row';
     case 'UNEXPECTED_CHANGE':
       return `Unexpected write to the ${group.field} table`;
     default:
@@ -87,6 +108,7 @@ export function explain(f: Finding): string {
       return `${side} recorded a capture for ${key}, a payment nobody requested.`;
     case 'ORDER_STATE':
       if (field === 'exists') return e === 'true' ? `${side} has no record of order ${key}.` : `${side} recorded order ${key}, which was never requested.`;
+      if (field === 'customerName') return `${side} stored the name on order ${key} as “${a}” instead of “${e}”.`;
       if (field === 'count') return `${side} recorded order ${key} ${a} times.`;
       return `${side} stored ${fieldLabel(field)} ${shown(field, a)} on order ${key} instead of ${shown(field, e)}.`;
     case 'RECEIPT_CONTRACT':
@@ -100,9 +122,20 @@ export function explain(f: Finding): string {
     case 'RECEIPT_METADATA':
       return `${side}'s receipt for ${key} has no valid ${field === 'receiptId' ? 'receipt ID' : 'UTC timestamp'}.`;
     case 'HTTP_STATUS':
+      if (e === '400') return `${side} answered ${key} with HTTP ${a}, though the request is invalid and must get 400.`;
+      if (e === '409') return `${side} answered ${key} with HTTP ${a}, though it conflicts with an earlier order and must get 409.`;
+      if (e === '5xx') return `${side} answered ${key} with HTTP ${a}, though its payment could not be written.`;
       return `${side} answered ${key} with HTTP ${a} instead of a receipt.`;
     case 'RETRY_WROTE':
       return `${side} wrote to the ledger again when order ${key} was repeated.`;
+    case 'REJECTED_WROTE':
+      return `${side} wrote ${a} ${a === '1' ? 'row' : 'rows'} for ${key}, a request it had to refuse.`;
+    case 'PARTIAL_WRITE':
+      return `${side} left ${a} ${a === '1' ? 'row' : 'rows'} behind for ${key} after its payment write failed.`;
+    case 'EXCEPTION_MISSING':
+      return `${side} left history row ${key} out of the migration without listing it as an exception.`;
+    case 'EXCEPTION_UNEXPECTED':
+      return f.message.replace(/^[^:]*: /, `${side} `).replace('listed as', 'lists it as');
     case 'UNEXPECTED_CHANGE':
       return `${side} made an unexpected ${operation(a)} in ${field}, under order ${key}.`;
     default:
@@ -128,8 +161,8 @@ const REPLY_RULES = ['RECEIPT_CONTRACT', 'RECEIPT_METADATA', 'HTTP_STATUS'];
 /** The run in one sentence, plus a second line with the receipts and the main finding. */
 export function headline(report: Report): Headline {
   const rows = report.summary.centsByOrder;
-  const sum = totals(rows);
-  const story = allocationStory(rows);
+  const sum = report.summary.centsTotals;
+  const story = allocationStory(sum, rows);
   const groups = report.summary.groups;
 
   let sentence: string;
@@ -137,16 +170,17 @@ export function headline(report: Report): Headline {
   else if (story === 'totals match, allocation differs')
     sentence = `Totals match, but ${ordersHolding(ordersOff(rows).length, rows.length)} the wrong amount.`;
   else if (story === 'totals differ')
-    sentence = sum.modern !== sum.expected
-      ? `The totals differ: modern holds ${dollars(sum.modern)} where ${dollars(sum.expected)} was expected.`
-      : `The totals differ: legacy holds ${dollars(sum.legacy)} where ${dollars(sum.expected)} was expected.`;
+    sentence = sum.modern !== sum.modernExpected
+      ? `The totals differ: modern holds ${dollars(sum.modern)} where ${dollars(sum.modernExpected)} was expected.`
+      : `The totals differ: legacy holds ${dollars(sum.legacy)} where ${dollars(sum.legacyExpected)} was expected.`;
   else if (report.verdict === 'Inconclusive') sentence = 'Shadow could not finish judging this run.';
   else if (groups.length && groups.every((g) => REPLY_RULES.includes(g.rule)))
     sentence = 'Every order holds the right amount, but the replies are wrong.';
   else sentence = `Every order holds the right amount, but ${groups.length} ${groups.length === 1 ? 'problem was' : 'problems were'} found.`;
 
   const parts: string[] = [];
-  const replies = report.steps.map((s) => s.check.receiptsMatch);
+  // Step 0 has no replies to compare.
+  const replies = report.steps.filter((s) => s.check.kind !== 'Migration').map((s) => s.check.receiptsMatch);
   const lost = replies.filter((m) => m === null).length;
   const differ = replies.filter((m) => m === false).length;
   if (differ === 0 && lost === 0)
@@ -159,7 +193,7 @@ export function headline(report: Report): Headline {
   if (lost > 0) parts.push(`${lost} ${lost === 1 ? 'reply was' : 'replies were'} lost.`);
   if (groups.length) {
     const first = report.summary.issues.find((i) => i.group === groups[0].id);
-    parts.push(`The main finding: ${lowerFirst(defectName(groups[0], first))}, from ${groups[0].firstStep}.`);
+    parts.push(`The main finding: ${lowerFirst(defectName(groups[0], first))}, from ${stepName(groups[0].firstStep)}.`);
   }
   return { sentence, detail: parts.join(' ') };
 }
@@ -196,6 +230,11 @@ const rank = (rule: string) => (PRIORITY.indexOf(rule) + PRIORITY.length + 1) % 
 /** What went wrong at one step, in one line. */
 export function stepHeadline(step: Step): string {
   const id = step.request.requestId;
+  if (step.check.kind === 'Migration' && !newViolations(step).length && !violationsOf(step).length) {
+    const modern = step.modern.state;
+    return `The migration copied ${modern.orders.length} ${modern.orders.length === 1 ? 'order' : 'orders'} and listed ` +
+      `${modern.exceptions.length} dirty ${modern.exceptions.length === 1 ? 'row' : 'rows'} as exceptions, as the contract says.`;
+  }
   const fresh = [...newViolations(step)].sort((a, b) => rank(a.rule) - rank(b.rule));
   if (fresh.length) {
     const more = fresh.length - 1;
@@ -208,8 +247,37 @@ export function stepHeadline(step: Step): string {
   }
   const carried = violationsOf(step).length;
   if (carried) return `Nothing new went wrong at ${id}. ${carried} earlier ${carried === 1 ? 'problem is' : 'problems are'} still in the ledger.`;
-  return `Both systems handled ${id} correctly.`;
+  return `Both systems handled ${id} correctly${KIND_ENDINGS[step.check.kind] ?? ''}.`;
 }
+
+// How a correctly handled step of each kind ends its one-line summary.
+const KIND_ENDINGS: Record<string, string> = {
+  Invalid: ': both refused the invalid request and wrote nothing',
+  Conflict: ': both refused the conflicting request and wrote nothing',
+  Failed: ': its payment write failed, and both answered with an error and wrote nothing',
+};
+
+/** A request kind in words. */
+export const KIND_NAMES: Record<string, string> = {
+  New: 'New order',
+  Retry: 'Exact retry',
+  Invalid: 'Invalid request',
+  Conflict: 'Conflict',
+  Failed: 'Failed checkout',
+  Migration: 'Migration',
+};
+
+/** What a request must get back, for the kinds that get no receipt. */
+export const EXPECTED_REPLY: Record<string, string> = {
+  Invalid: 'HTTP 400 and no writes',
+  Conflict: 'HTTP 409 and no writes',
+  Failed: 'any HTTP 5xx and no writes',
+};
+
+/** The faults Shadow can inject, in words. */
+export const FAULT_NAMES: Record<string, string> = {
+  'payment-write-fails': 'Shadow made writing this payment fail',
+};
 
 export type CellState = 'ok' | 'wrong' | 'unknown';
 
@@ -233,8 +301,9 @@ export interface PaymentView {
 }
 
 // Receipt fields that are also stored on the order, so both columns have something to show.
-const ORDER_FIELDS: Record<string, 'customerId' | 'paymentReference' | 'tier' | 'subtotalCents' | 'discountCents'> = {
+const ORDER_FIELDS: Record<string, 'customerId' | 'customerName' | 'paymentReference' | 'tier' | 'subtotalCents' | 'discountCents'> = {
   customerId: 'customerId',
+  customerName: 'customerName',
   paymentId: 'paymentReference',
   subtotalCents: 'subtotalCents',
   discountCents: 'discountCents',
@@ -246,6 +315,8 @@ const ORDER_FIELDS: Record<string, 'customerId' | 'paymentReference' | 'tier' | 
  * value from that violation. Modern comes first, because it is the system under test.
  */
 export function paymentView(step: Step): PaymentView[] {
+  // Only a new order or a retry expects a receipt and a payment. Other steps show their reply instead.
+  if (step.check.kind !== 'New' && step.check.kind !== 'Retry') return [];
   return (['Modern', 'Legacy'] as Side[]).map((side) => ({ side, lines: linesFor(step, side) }));
 }
 
@@ -253,7 +324,9 @@ function linesFor(step: Step, side: Side): PaymentLine[] {
   const seen = side === 'Modern' ? step.modern : step.legacy;
   const violations = side === 'Modern' ? step.check.modernViolations : step.check.legacyViolations;
   const missingRows = side === 'Modern' ? step.check.modernMissingRows : step.check.legacyMissingRows;
-  const { orderId, paymentId } = step.request;
+  // A new order or a retry is valid, so both IDs are there.
+  const orderId = step.request.orderId!;
+  const paymentId = step.request.paymentId!;
   const found = (rule: string, key: string, field: string) =>
     violations.find((v) => v.rule === rule && v.key === key && v.field === field);
   const captures = seen.state.captures.filter((c) => c.paymentId === paymentId);
@@ -309,6 +382,34 @@ function linesFor(step: Step, side: Side): PaymentLine[] {
   return lines;
 }
 
+/** One side's reply to a request that expects no receipt, next to what the contract expects. */
+export interface ReplyLine {
+  side: Side;
+  status: Cell;
+  writes: Cell;
+}
+
+/** For an invalid request, a conflict or a failed checkout: each side's status and the rows it wrote. */
+export function replyView(step: Step): ReplyLine[] {
+  const kind = step.check.kind;
+  if (kind !== 'Invalid' && kind !== 'Conflict' && kind !== 'Failed') return [];
+  const expected = kind === 'Invalid' ? 'HTTP 400' : kind === 'Conflict' ? 'HTTP 409' : 'any HTTP 5xx';
+  return (['Modern', 'Legacy'] as Side[]).map((side) => {
+    const seen = side === 'Modern' ? step.modern : step.legacy;
+    const violations = side === 'Modern' ? step.check.modernViolations : step.check.legacyViolations;
+    const status: Cell = seen.transportError
+      ? { text: 'no reply', state: 'unknown' }
+      : violations.some((v) => v.rule === 'HTTP_STATUS')
+        ? { text: `HTTP ${seen.status}`, state: 'wrong', expected }
+        : { text: `HTTP ${seen.status}`, state: 'ok' };
+    const rows = seen.changedKeys.length;
+    const writes: Cell = rows === 0
+      ? { text: 'none', state: 'ok' }
+      : { text: `${rows} ${rows === 1 ? 'row' : 'rows'}`, state: 'wrong', expected: 'none' };
+    return { side, status, writes };
+  });
+}
+
 const VARIANT_TITLES: Record<string, string> = {
   clean: 'Correct migration',
   mispost: 'Payment on the wrong order',
@@ -316,6 +417,12 @@ const VARIANT_TITLES: Record<string, string> = {
   rounding: 'Half-cent rounding',
   'no-gold': 'Missing Gold discount',
   'missing-field': 'Missing customer ID',
+  'zero-subtotal': 'A zero subtotal accepted',
+  'garbled-name': 'Names that lose characters',
+  'split-save': 'An order saved without its payment',
+  'truncate-cents': 'Sub-cent discounts cut off',
+  'silent-drop': 'Dirty rows dropped silently',
+  'no-backfill': 'Retries not recognized after the cutover',
 };
 
 const VARIANT_SENTENCES: Record<string, string> = {
@@ -325,16 +432,26 @@ const VARIANT_SENTENCES: Record<string, string> = {
   rounding: 'Modern rounds half-cent Gold discounts down instead of up.',
   'no-gold': 'Modern forgets the 10% Gold discount.',
   'missing-field': 'Modern leaves the customer ID out of every receipt, though the money is right.',
+  'zero-subtotal': 'Modern accepts an order with a subtotal of 0, an off-by-one in its validation.',
+  'garbled-name': 'Modern stores names in a column that loses every character outside Windows-1252.',
+  'split-save': 'Modern saves the order before the payment, so a failed payment leaves the order behind.',
+  'truncate-cents': 'The migration cuts sub-cent discounts off instead of rounding them half up.',
+  'silent-drop': 'The migration leaves dirty rows out without listing them as exceptions.',
+  'no-backfill': 'The migration skips modern’s idempotency table, so a retry of an old order goes wrong.',
 };
 
 const SCENARIO_NAMES: Record<string, string> = {
-  'sample-100': '100 generated orders',
+  'sample-100': '100 generated orders after a cutover',
   checkout: 'Two orders and a retry',
   gold: 'Two Gold orders',
+  rejects: 'Invalid and conflicting requests',
+  names: 'Customer names',
+  failures: 'A checkout that fails part way',
+  cutover: 'A small cutover',
 };
 
 /** The order scenarios are listed in: the larger demo first. */
-export const SCENARIO_ORDER = ['sample-100', 'checkout', 'gold'];
+export const SCENARIO_ORDER = ['sample-100', 'cutover', 'checkout', 'gold', 'rejects', 'names', 'failures'];
 
 export const scenarioName = (scenario: string) => SCENARIO_NAMES[scenario] ?? scenario;
 

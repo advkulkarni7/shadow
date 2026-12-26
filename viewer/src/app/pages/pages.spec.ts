@@ -138,6 +138,45 @@ describe('StepInspector', () => {
   });
 });
 
+describe('V2 steps', () => {
+  it('shows step 0 as each legacy ticket and what the migration made of it', async () => {
+    const { dom } = await render(StepInspector, { report: recorded['cutover-truncate-cents'], run: 'cutover-truncate-cents', request: 'MIGRATION' });
+    expect(text(dom.querySelector('.step-head h1'))).toContain('step 0 of 5 · Migration');
+    expect(text(dom.querySelector('#migration-heading'))).toContain('5 copied, 5 listed as exceptions');
+    const row = (key: string) => [...dom.querySelectorAll('table.migration tbody tr')].find((tr) => text(tr.querySelector('th')) === key)!;
+    expect(cells(row('ORD-H3'))).toContain('$100.05 − $10.005 = $90.045');
+    expect(row('ORD-H3').classList).toContain('differs');
+    expect(text(row('ORD-H3'))).toContain('Modern stored discount $10.00 on order ORD-H3 instead of $10.01.');
+    expect(text(row('ORD-D2'))).toContain('Listed as an exception: customer ID is missing or not in the current format.');
+    expect(row('ORD-H1').classList).not.toContain('differs');
+  });
+
+  it('shows a refused request by its reply, and an injected fault', async () => {
+    const zero = await render(StepInspector, { report: recorded['rejects-zero-subtotal'], run: 'rejects-zero-subtotal', request: 'REQ-6' });
+    expect(text(zero.dom.querySelector('#reply-heading'))).toContain('Invalid request: the contract expects HTTP 400 and no writes');
+    expect([...zero.dom.querySelectorAll('table.evidence tbody tr')].map(cells)).toEqual([
+      'Modern recorded HTTP 200 should be HTTP 400 recorded 4 rows should be none',
+      'Legacy HTTP 400 ✓ none ✓',
+    ]);
+    const failed = await render(StepInspector, { report: recorded['failures-split-save'], run: 'failures-split-save', request: 'REQ-2' });
+    expect(text(failed.dom.querySelector('.fault'))).toBe('Fault injected. Shadow made writing this payment fail, on both sides, for this request only.');
+    expect(text(failed.dom.querySelector('.step-head h1'))).toContain('Failed checkout');
+  });
+
+  it('marks exactly the characters of a name that changed', async () => {
+    const { dom } = await render(StepInspector, { report: recorded['names-garbled-name'], run: 'names-garbled-name', request: 'REQ-7' });
+    expect([...dom.querySelectorAll('.violations .diff-removed')].map(text)).toEqual(['removed Ł', 'removed ś']);
+    expect([...dom.querySelectorAll('.violations .diff-added')].map(text)).toEqual(['added L', 'added s']);
+  });
+
+  it('reads a clean cutover as reconciled, with each side checked against its own amounts', async () => {
+    const { dom } = await render(Overview, { report: recorded['cutover-clean'], run: 'cutover-clean' });
+    expect(text(dom.querySelector('.headline'))).toBe('Passed Every order reconciles, and both systems agree at every step.');
+    expect(text(dom.querySelector('table.money caption'))).toContain('Each side is checked against what it should hold itself');
+    expect(dom.querySelector('table.money del')).toBeNull();
+  });
+});
+
 describe('Issues', () => {
   it('searches by order ID while keeping the group as the headline', async () => {
     const { dom } = await render(Issues, { report: recorded['checkout-missing-field'], run: 'checkout-missing-field', q: 'ORD-B' });

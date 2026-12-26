@@ -3,8 +3,8 @@ import { RouterLink } from '@angular/router';
 import { Entry } from '../entry';
 import { StripSide, moneyNote, strip, stripScale } from '../logic/chart';
 import { newCounts } from '../logic/issues';
-import { dollars, ordersOff, signedDollars, totals } from '../logic/money';
-import { Cell, defectName, explain, headline, keyCount } from '../logic/story';
+import { centsApart, dollars, ordersOff, signedDollars } from '../logic/money';
+import { Cell, defectName, explain, headline, keyCount, stepName } from '../logic/story';
 import { Allocation, Report, STEP_CLASSES, StepClass, firstFingerprint } from '../report';
 
 const STEP_WORDS: Record<StepClass, [string, string]> = {
@@ -52,7 +52,10 @@ export class Overview {
   );
 
   protected readonly cents = computed(() => this.report().summary.centsByOrder);
-  protected readonly totals = computed(() => totals(this.cents()));
+  /** The runner's own sums, in exact decimals: nothing here adds money up. */
+  protected readonly totals = computed(() => this.report().summary.centsTotals);
+  /** Whether legacy is expected to hold some orders differently from modern, after a cutover. */
+  protected readonly legacyDiffers = computed(() => this.cents().some((r) => r.legacyExpected !== r.modernExpected));
   protected readonly off = computed(() => ordersOff(this.cents()));
   /** Large runs list only the orders that are off, unless asked for all of them. */
   protected readonly showAllOrders = signal(false);
@@ -60,30 +63,40 @@ export class Overview {
     this.showAllOrders() || this.off().length === 0 ? this.cents() : this.off(),
   );
 
-  /** The money as one bar per side, cut into a slice per order. Legacy appears only when it is off too. */
+  /**
+   * The money as one bar per side, cut into a slice per order: what modern should hold, then what
+   * each side holds. Legacy appears only when it is off what it should hold itself.
+   */
   protected readonly strips = computed(() => {
     const rows = this.cents();
-    const scale = stripScale(rows);
     const sum = this.totals();
-    const sides: [string, StripSide][] = [['Expected', 'expected']];
-    if (rows.some((r) => r.legacy !== r.expected)) sides.push(['Legacy', 'legacy']);
+    const scale = stripScale(sum);
+    const sides: [string, StripSide][] = [['Expected', 'modernExpected']];
+    if (rows.some((r) => r.legacy !== r.legacyExpected)) sides.push(['Legacy', 'legacy']);
     sides.push(['Modern', 'modern']);
+    const cell = (held: number, expected: number): Cell =>
+      ({ text: dollars(held), state: held === expected ? 'ok' : 'wrong', expected: dollars(expected) });
     return sides.map(([name, side]) => ({
       name,
       side,
       slices: strip(rows, side, scale),
-      total: side === 'expected'
-        ? null
-        : ({ text: dollars(sum[side]), state: sum[side] === sum.expected ? 'ok' : 'wrong', expected: dollars(sum.expected) } as Cell),
+      total: side === 'modernExpected' ? null
+        : side === 'legacy' ? cell(sum.legacy, sum.legacyExpected) : cell(sum.modern, sum.modernExpected),
     }));
   });
   protected readonly note = computed(() => moneyNote(this.cents()));
 
   protected readonly dollars = dollars;
+  protected readonly stepName = stepName;
 
-  /** How far a side is from the expected amount, in words. */
+  /** What a side should hold on an order: each side has its own expectation. */
+  protected expectedFor(row: Allocation, side: 'legacy' | 'modern'): number {
+    return side === 'legacy' ? row.legacyExpected : row.modernExpected;
+  }
+
+  /** How far a side is from what it should hold, in words. */
   protected offBy(row: Allocation, side: 'legacy' | 'modern'): string {
-    const difference = row[side] - row.expected;
+    const difference = centsApart(row[side], this.expectedFor(row, side));
     return difference === 0 ? '' : `${signedDollars(difference)} ${difference > 0 ? 'over' : 'under'}`;
   }
 

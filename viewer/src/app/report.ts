@@ -1,5 +1,5 @@
 // The report JSON the runner writes, in camelCase. These types mirror the C# records in
-// src/Shadow.Core/Model.cs, whose format was frozen at the backend-v1 tag.
+// src/Shadow.Core/Model.cs. Amounts are cents; legacy's history can hold fractions of a cent.
 
 export type Verdict = 'Passed' | 'Blocked' | 'Inconclusive';
 export type Side = 'Legacy' | 'Modern';
@@ -29,14 +29,21 @@ export interface RunEntry {
   file: string;
 }
 
+/** A request. A null field was left out of it. Step 0, the migration, has only its requestId, MIGRATION. */
 export interface Checkout {
   requestId: string;
-  orderId: string;
-  customerId: string;
-  paymentId: string;
-  tier: string;
-  subtotalCents: number;
+  orderId: string | null;
+  customerId: string | null;
+  paymentId: string | null;
+  tier: string | null;
+  subtotalCents: number | null;
+  customerName: string | null;
+  /** A fault Shadow injected for this request, such as payment-write-fails. Never sent to the apps. */
+  fault: string | null;
 }
+
+/** The name of step 0. */
+export const MIGRATION = 'MIGRATION';
 
 export interface Order {
   orderId: string;
@@ -45,6 +52,7 @@ export interface Order {
   tier: string;
   subtotalCents: number;
   discountCents: number;
+  customerName: string;
 }
 
 export interface Capture {
@@ -53,9 +61,17 @@ export interface Capture {
   cents: number;
 }
 
+/** A legacy ticket the migration left out of modern, as modern's MigrationExceptions table lists it. */
+export interface MigrationException {
+  legacyKey: string;
+  reason: string;
+}
+
 export interface LedgerState {
   orders: Order[];
   captures: Capture[];
+  /** Only in modern, after a migration. */
+  exceptions: MigrationException[];
   totalCents: number;
 }
 
@@ -81,12 +97,25 @@ export interface Observation {
   changedKeys: ChangedKey[];
 }
 
+/** Cents on one order: what each side should hold and what it holds. */
 export interface Allocation {
   orderId: string;
-  expected: number;
+  legacyExpected: number;
   legacy: number;
+  modernExpected: number;
   modern: number;
 }
+
+/** The same amounts summed by the runner in exact decimals. */
+export interface CentsTotals {
+  legacyExpected: number;
+  legacy: number;
+  modernExpected: number;
+  modern: number;
+}
+
+/** What the contract expects a request to be. */
+export type RequestKind = 'New' | 'Retry' | 'Invalid' | 'Conflict' | 'Failed' | 'Migration';
 
 export interface Violation {
   side: Side;
@@ -102,7 +131,8 @@ export interface Violation {
 }
 
 export interface Assessment {
-  /** Null when either reply was lost, so the receipts could not be compared. */
+  kind: RequestKind;
+  /** Null when either reply was lost, so the receipts could not be compared, and at step 0, which has no replies. */
   receiptsMatch: boolean | null;
   stateMatches: boolean;
   byOrder: Allocation[];
@@ -159,6 +189,7 @@ export interface Summary {
   affectedOrders: string[];
   centsByOrder: Allocation[];
   legacyDefectsFixed: string[];
+  centsTotals: CentsTotals;
 }
 
 export interface Report {

@@ -1,12 +1,16 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Entry } from '../entry';
+import { NameDiff } from '../name-diff';
 import { newViolations, nextNewStep, previousNewStep, stepIndex, stepsInClass, violationsOf } from '../logic/issues';
 import { compareLedgers, visibleRows } from '../logic/ledger';
+import { MigrationRow, migrationCounts, migrationRows } from '../logic/migration';
 import { dollars } from '../logic/money';
 import { compareReceipts, isObject, jsonText } from '../logic/receipts';
-import { classLabel, classMeaning, explain, paymentView, stepHeadline } from '../logic/story';
-import { Capture, Observation, Order, Report, STEP_CLASSES, Side, Step, StepClass, Verdict } from '../report';
+import {
+  EXPECTED_REPLY, FAULT_NAMES, KIND_NAMES, classLabel, classMeaning, explain, paymentView, replyView, stepHeadline,
+} from '../logic/story';
+import { Capture, MIGRATION, Observation, Order, Report, STEP_CLASSES, Side, Step, StepClass, Verdict, Violation } from '../report';
 
 interface SideView {
   name: 'Legacy' | 'Modern';
@@ -26,7 +30,7 @@ const MARKS: Record<Verdict, string> = { Passed: '✓', Blocked: '✗', Inconclu
  */
 @Component({
   selector: 'app-step',
-  imports: [RouterLink, Entry],
+  imports: [RouterLink, Entry, NameDiff],
   templateUrl: './step.html',
 })
 export class StepInspector {
@@ -67,6 +71,21 @@ export class StepInspector {
     return this.report().steps.slice(0, Math.max(this.index(), 0)).some((s) => s.request.orderId === orderId);
   });
   protected readonly isLast = computed(() => this.index() === this.report().steps.length - 1);
+
+  // With a history, step 0 is the migration and the requests count from 1.
+  private readonly hasMigration = computed(() => this.report().steps[0]?.request.requestId === MIGRATION);
+  protected readonly stepNumber = computed(() => this.index() + (this.hasMigration() ? 0 : 1));
+  protected readonly lastStepNumber = computed(() => this.report().steps.length - (this.hasMigration() ? 1 : 0));
+
+  protected readonly reply = computed(() => {
+    const s = this.step();
+    return s ? replyView(s) : [];
+  });
+  protected readonly migration = computed(() => {
+    const s = this.step();
+    return s?.check.kind === 'Migration' ? migrationRows(s) : [];
+  });
+  protected readonly counts = computed(() => migrationCounts(this.migration()));
 
   protected readonly headline = computed(() => {
     const s = this.step();
@@ -114,6 +133,33 @@ export class StepInspector {
   );
 
   protected readonly dollars = dollars;
+
+  protected kindName(kind: string): string {
+    return KIND_NAMES[kind] ?? kind;
+  }
+
+  protected expectedReply(kind: string): string {
+    return EXPECTED_REPLY[kind] ?? '';
+  }
+
+  protected faultName(fault: string): string {
+    return FAULT_NAMES[fault] ?? fault;
+  }
+
+  /** A finding about a customer name, shown with the characters that changed. */
+  protected isNameFinding(v: Violation): boolean {
+    return v.field === 'customerName' && v.expected !== null && v.actual !== null;
+  }
+
+  protected outcomeText(row: MigrationRow): string {
+    switch (row.outcome) {
+      case 'copied': return 'Copied.';
+      case 'listed': return `Listed as an exception: ${row.listed!.reason}.`;
+      case 'missing': return 'Missing: neither copied nor listed.';
+      case 'both': return 'Copied, and listed as an exception too.';
+      default: return 'Extra: legacy has no such ticket.';
+    }
+  }
   protected readonly isObject = isObject;
   protected readonly explain = explain;
   protected readonly classLabel = classLabel;

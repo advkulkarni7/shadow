@@ -20,7 +20,7 @@
           <h3>{{ f.name }}</h3>
           <p>
             {{ f.count }}, from
-            <a [routerLink]="['/runs', run(), 'steps', f.group.firstStep]" [queryParams]="{ issue: f.fingerprint }">{{ f.group.firstStep }}</a>.
+            <a [routerLink]="['/runs', run(), 'steps', f.group.firstStep]" [queryParams]="{ issue: f.fingerprint }">{{ stepName(f.group.firstStep) }}</a>.
             {{ f.example }}
           </p>
           <p class="aside">{{ f.group.side }} · <code>{{ f.group.rule }}</code> · <code>{{ f.group.field }}</code></p>
@@ -59,7 +59,7 @@
         </svg>
         <span class="strip-total">
           @if (row.total; as total) { <app-entry [cell]="total" /> }
-          @else { <span class="figure total">{{ dollars(totals().expected) }}</span> }
+          @else { <span class="figure total">{{ dollars(totals().modernExpected) }}</span> }
         </span>
       </div>
     }
@@ -74,6 +74,10 @@
       <caption>
         Cents by order.
         @if (off().length && !showAllOrders()) { Showing the {{ off().length }} orders that are off. }
+        @if (legacyDiffers()) {
+          Each side is checked against what it should hold itself: after the cutover legacy keeps its history
+          rows as written, sub-cent amounts included, and dirty rows stay only in legacy.
+        }
       </caption>
       <thead>
         <tr><th scope="col">Order</th><th scope="col" class="num">Expected</th><th scope="col" class="num">Legacy</th><th scope="col" class="num">Modern</th></tr>
@@ -82,11 +86,11 @@
         @for (row of rows(); track row.orderId) {
           <tr>
             <th scope="row">{{ row.orderId }}</th>
-            <td class="num figure">{{ dollars(row.expected) }}</td>
+            <td class="num figure">{{ dollars(row.modernExpected) }}</td>
             @for (side of ['legacy', 'modern']; track side) {
               @let value = side === 'legacy' ? row.legacy : row.modern;
               <td class="num">
-                @if (value === row.expected) {
+                @if (value === expectedFor(row, side === 'legacy' ? 'legacy' : 'modern')) {
                   <span class="figure">{{ dollars(value) }}</span>&ngsp;<span class="tick" role="img" aria-label="reconciled">✓</span>
                 } @else {
                   <del><span class="sr-only">recorded </span>{{ dollars(value) }}</del>&ngsp;<span class="off-by">{{ offBy(row, side === 'legacy' ? 'legacy' : 'modern') }}</span>
@@ -99,11 +103,11 @@
       <tfoot>
         <tr>
           <th scope="row">Total ({{ cents().length }} orders)</th>
-          <td class="num"><span class="figure total">{{ dollars(totals().expected) }}</span></td>
+          <td class="num"><span class="figure total">{{ dollars(totals().modernExpected) }}</span></td>
           @for (side of ['legacy', 'modern']; track side) {
             @let value = side === 'legacy' ? totals().legacy : totals().modern;
             <td class="num">
-              @if (value === totals().expected) {
+              @if (value === (side === 'legacy' ? totals().legacyExpected : totals().modernExpected)) {
                 <span class="figure total">{{ dollars(value) }}</span>&ngsp;<span class="tick" role="img" aria-label="reconciled">✓</span>
               } @else {
                 <del class="total"><span class="sr-only">recorded </span>{{ dollars(value) }}</del>
