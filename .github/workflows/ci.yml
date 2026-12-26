@@ -42,8 +42,9 @@ jobs:
           cache-dependency-path: viewer/package-lock.json
       - run: npm ci
       - run: npm test -- --watch=false
-      # Copies the runs listed in examples/index.json into public/runs/, then builds.
-      - run: npm run build
+      # Copies the runs listed in examples/index.json into public/runs/, then builds. Pages serves the
+      # site under /<repository name>/, so the base path matches it. The app fetches runs/ relative to it.
+      - run: npm run build -- --base-href "/${{ github.event.repository.name }}/"
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
