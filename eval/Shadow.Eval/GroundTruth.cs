@@ -3,7 +3,9 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Data.SqlClient;
+using Shadow.Core;
 using Shadow.Runner;
+using Shadow.Runner.Adapters;
 
 namespace Shadow.Eval;
 
@@ -27,18 +29,46 @@ public static class GroundTruth
     /// <summary>Receipt values each build generates. Their presence is compared, their values are not.</summary>
     public static readonly string[] GeneratedFields = ["receiptId", "processedAtUtc"];
 
-    public static async Task<Observed[]> ReplayAsync(Lab lab, string build, string scenarioFile)
+    /// <summary>
+    /// Replays a scenario against one build of the modern app and, when it has a history, one build
+    /// of the migrator. The history goes straight into a legacy database, as Shadow puts it there,
+    /// the migrator runs once, and modern's database after it is step 0. A request that carries a
+    /// payment fault gets the same temporary trigger Shadow uses. Nothing else of Shadow is used.
+    /// </summary>
+    public static async Task<Observed[]> ReplayAsync(Lab lab, string build, string scenarioFile, string? migrator = null)
     {
-        using var scenario = JsonDocument.Parse(await File.ReadAllTextAsync(scenarioFile));
+        var text = await File.ReadAllTextAsync(scenarioFile);
+        var parsed = Scenarios.Read(text);
+        using var scenario = JsonDocument.Parse(text);
+        var requests = scenario.RootElement.ValueKind == JsonValueKind.Array
+            ? scenario.RootElement.EnumerateArray().ToArray()
+            : scenario.RootElement.GetProperty("requests").EnumerateArray().ToArray();
         await using var app = await lab.CreateAsync(true, "clean", candidate: build);
         List<Observed> seen = [];
         var before = await DumpAsync(app.Connection);
-        foreach (var request in scenario.RootElement.EnumerateArray())
+        if (parsed.History.Length > 0)
         {
-            var reply = await SendAsync(app.Http, request.GetRawText());
+            // Legacy's own app creates its tables; the history goes straight into them.
+            await using var legacy = await lab.CreateAsync(false);
+            await LegacyHistory.SeedAsync(legacy.Connection, parsed.History);
+            var migrated = await lab.MigrateAsync(legacy.Connection, app.Connection, "clean", migrator);
             var after = await DumpAsync(app.Connection);
             var (added, removed) = Delta(before, after);
-            seen.Add(new Observed(request.GetProperty("requestId").GetString()!, reply, added, removed));
+            seen.Add(new Observed(Checkout.Migration.RequestId,
+                migrated.TransportError is null ? $"exit {migrated.Status}" : "no exit: " + migrated.TransportError, added, removed));
+            before = after;
+        }
+        for (var i = 0; i < requests.Length; i++)
+        {
+            // The fault is an instruction to the harness, never part of the request.
+            var request = JsonNode.Parse(requests[i].GetRawText())!.AsObject();
+            request.Remove("fault");
+            string reply;
+            await using (await Faults.InstallAsync(parsed.Requests[i], (app.Connection, new PaymentTable("Captures", "PaymentId"))))
+                reply = await SendAsync(app.Http, request.ToJsonString());
+            var after = await DumpAsync(app.Connection);
+            var (added, removed) = Delta(before, after);
+            seen.Add(new Observed(parsed.Requests[i].RequestId, reply, added, removed));
             before = after;
         }
         return seen.ToArray();

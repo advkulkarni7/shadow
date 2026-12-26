@@ -1,0 +1,51 @@
+[
+  {
+    "id": "B01",
+    "v1": "M01",
+    "file": "src/Northstar.Modern/Program.cs",
+    "before": [
+      "        .Where(k => (k.Kind == IdempotencyKey.Order && k.BusinessKey == x.OrderId) ||",
+      "                    (k.Kind == IdempotencyKey.Payment && k.BusinessKey == x.PaymentId))"
+    ],
+    "after": [
+      "        .Where(k => k.Kind == IdempotencyKey.Order && k.BusinessKey == x.OrderId)"
+    ],
+    "why": "M01 looked a request up by its order ID only, dropping the payment ID from the query. The lookup now goes through the idempotency table, so the port drops the payment ID half of that condition."
+  },
+  {
+    "id": "B02",
+    "v1": "M02",
+    "file": "src/Northstar.Modern/Program.cs",
+    "before": [
+      "        new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s => s is { Length: >= 1 and <= 48 }"
+    ],
+    "after": [
+      "        new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s => s is { Length: >= 1 and <= 47 }"
+    ],
+    "why": "M02 lowered the longest valid ID from 48 to 47 characters. The line is unchanged in V2."
+  },
+  {
+    "id": "B03",
+    "v1": "M03",
+    "file": "src/Northstar.Modern/Program.cs",
+    "before": [
+      "    if (prior.Count > 1) return Results.Conflict();"
+    ],
+    "after": [
+      "    if (prior.Count > 2) return Results.Conflict();"
+    ],
+    "why": "M03 let a request whose two IDs belong to two different orders through instead of answering 409. The line is unchanged in V2."
+  },
+  {
+    "id": "B04",
+    "v1": "M06",
+    "file": "src/Northstar.Modern/Program.cs",
+    "before": [
+      "        if (order.Code != x.OrderId || order.PaymentReference != x.PaymentId ||"
+    ],
+    "after": [
+      "        if (order.Code != x.OrderId ||"
+    ],
+    "why": "M06 dropped the payment ID from the payload comparison, so reusing an order ID with another payment counted as a retry. The line is unchanged in V2."
+  }
+]

@@ -38,4 +38,36 @@ public static class Scoring
             ? "Shadow blocked, but only at steps where the mutant did not differ."
             : "Shadow never blocked.");
     }
+
+    /// <summary>
+    /// The one-sided 95% lower bound on the detection rate after `detected` of `scored` mutants:
+    /// the rate at which seeing that many or more would happen only 5% of the time (Clopper-Pearson).
+    /// With every mutant detected it is 0.05 to the power 1/scored.
+    /// </summary>
+    public static double LowerBound(int detected, int scored)
+    {
+        if (detected == 0 || scored == 0) return 0;
+        double low = 0, high = 1;
+        for (var i = 0; i < 100; i++)
+        {
+            var p = (low + high) / 2;
+            if (AtLeast(detected, scored, p) < 0.05) low = p; else high = p;
+        }
+        return low;
+    }
+
+    // The chance of at least k successes in n tries with rate p.
+    private static double AtLeast(int k, int n, double p)
+    {
+        double sum = 0;
+        for (var i = k; i <= n; i++) sum += Choose(n, i) * Math.Pow(p, i) * Math.Pow(1 - p, n - i);
+        return sum;
+    }
+
+    private static double Choose(int n, int k)
+    {
+        double result = 1;
+        for (var i = 1; i <= k; i++) result = result * (n - k + i) / i;
+        return result;
+    }
 }

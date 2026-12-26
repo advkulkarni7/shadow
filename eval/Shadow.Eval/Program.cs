@@ -9,6 +9,20 @@ return args.FirstOrDefault() switch
     "mutants" => await MutantsAsync(root),
     "truth" => await TruthAsync(root),
     "score" => await ScoreAsync(root),
+    "v2" => await V2Async(root, args.Skip(1).FirstOrDefault()),
+    _ => Usage()
+};
+
+// The second evaluation. Its results go to eval/v2/; the first evaluation's stay where they are.
+static async Task<int> V2Async(string root, string? command) => command switch
+{
+    "list" => EvaluationV2.List(root),
+    "mutants" => await EvaluationV2.MutantsAsync(root),
+    "truth" => await EvaluationV2.TruthAsync(root, EvaluationV2.Kept(root), "truth.json"),
+    "score" => await EvaluationV2.ScoreAsync(root, "truth.json", "scores.json", withClean: true),
+    "ported" => await EvaluationV2.BuildPortedAsync(root),
+    "ported-truth" => await EvaluationV2.TruthAsync(root, EvaluationV2.Ported(root), "blind-spot-truth.json"),
+    "ported-score" => await EvaluationV2.ScoreAsync(root, "blind-spot-truth.json", "blind-spot-scores.json", withClean: false),
     _ => Usage()
 };
 
@@ -193,7 +207,11 @@ static async Task<string?> BuildAndStartAsync(string root, Lab lab, string name,
 
 static int Usage()
 {
-    Console.Error.WriteLine("Usage: dotnet run --project eval/Shadow.Eval -- list | mutants | truth | score");
+    Console.Error.WriteLine("""
+        Usage: dotnet run --project eval/Shadow.Eval -- list | mutants | truth | score
+               dotnet run --project eval/Shadow.Eval -- v2 list | mutants | truth | score | ported | ported-truth | ported-score
+        The first form is the first evaluation, which reproduces from the eval-v1 tag.
+        """);
     return 64;
 }
 

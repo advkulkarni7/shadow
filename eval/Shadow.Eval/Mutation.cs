@@ -103,7 +103,7 @@ public static class Mutation
     }
 
     /// <summary>The candidates in the seed's order: a Fisher-Yates shuffle driven by SplitMix64.</summary>
-    public static List<Candidate> InSeedOrder(IReadOnlyList<Candidate> candidates, ulong seed)
+    public static List<T> InSeedOrder<T>(IReadOnlyList<T> candidates, ulong seed)
     {
         var order = candidates.ToList();
         var random = new SplitMix64(seed);
