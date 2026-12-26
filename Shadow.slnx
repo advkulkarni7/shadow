@@ -5,6 +5,9 @@
     <Project Path="src/Shadow.Core/Shadow.Core.csproj" />
     <Project Path="src/Shadow.Runner/Shadow.Runner.csproj" />
   </Folder>
+  <Folder Name="/eval/">
+    <Project Path="eval/Shadow.Eval/Shadow.Eval.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Shadow.Tests/Shadow.Tests.csproj" />
   </Folder>

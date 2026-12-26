@@ -406,6 +406,12 @@
       "shadow.core": {
         "type": "Project"
       },
+      "shadow.eval": {
+        "type": "Project",
+        "dependencies": {
+          "Shadow.Runner": "[1.0.0, )"
+        }
+      },
       "shadow.runner": {
         "type": "Project",
         "dependencies": {

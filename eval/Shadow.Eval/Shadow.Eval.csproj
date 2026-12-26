@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <!-- Only for Lab, which starts the apps and their databases, and to run the frozen Shadow when scoring. -->
+    <ProjectReference Include="../../src/Shadow.Runner/Shadow.Runner.csproj" />
+  </ItemGroup>
+</Project>

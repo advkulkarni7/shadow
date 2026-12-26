@@ -1,0 +1,11 @@
+{
+  "seed": 20261226,
+  "keep": 12,
+  "file": "src/Northstar.Modern/Program.cs",
+  "scope": [
+    { "name": "checkout handler", "start": "app.MapPost(\"/checkout\"", "end": "});" },
+    { "name": "Receipt helper", "start": "static IResult Receipt(", "end": "}" },
+    { "name": "Checkout.Valid helper", "start": "record Checkout(", "end": "}" }
+  ],
+  "excludeLinesContaining": ["variant"]
+}
