@@ -62,12 +62,18 @@ public sealed record Observation(int Status, string Body, JsonElement Receipt, s
     State State, long StartVersion, long EndVersion, ChangedKey[] ChangedKeys);
 public sealed record Allocation(string OrderId, long Expected, long Legacy, long Modern);
 // ReceiptsMatch is null when either reply was lost, so the receipts could not be compared.
+// The MissingRows arrays list rows a new order should have written that are absent after a
+// lost reply. Their absence proves nothing, so they are not violations.
 public sealed record Assessment(bool? ReceiptsMatch, bool StateMatches, Allocation[] ByOrder,
-    string[] LegacyViolations, string[] ModernViolations)
+    string[] LegacyViolations, string[] ModernViolations, string[] LegacyMissingRows, string[] ModernMissingRows)
 {
     // A proven violation or difference blocks. Otherwise a lost reply leaves the step Inconclusive.
+    // When rows are missing, the ledgers differ only because of that missing evidence.
     public string Verdict =>
-        LegacyViolations.Length != 0 || ModernViolations.Length != 0 || ReceiptsMatch == false || !StateMatches
+        LegacyViolations.Length != 0 || ModernViolations.Length != 0 || ReceiptsMatch == false ||
+        (!StateMatches && !HasMissingRows())
             ? "Blocked"
             : ReceiptsMatch is null ? "Inconclusive" : "Passed";
+
+    public bool HasMissingRows() => LegacyMissingRows.Length != 0 || ModernMissingRows.Length != 0;
 }

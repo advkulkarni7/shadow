@@ -13,11 +13,12 @@ internal sealed class Canned(Func<HttpResponseMessage> answer) : DelegatingHandl
         Task.FromResult(answer());
 }
 
-internal enum Fault { EmptyOk, ConflictWithoutForwarding, ServerError, Timeout }
+internal enum Fault { EmptyOk, ConflictWithoutForwarding, DropWithoutForwarding, ServerError, Timeout }
 
 // Passes every request through, except the one with `requestId`, which gets `fault`.
-// ConflictWithoutForwarding answers 409 itself, so that request never reaches the app and
-// nothing is written. The other faults let the app run and commit, then replace or drop its reply.
+// ConflictWithoutForwarding answers 409 itself and DropWithoutForwarding fails the connection,
+// so that request never reaches the app and nothing is written. The other faults let the app
+// run and commit, then replace or drop its reply.
 internal sealed class Inject(string requestId, Fault fault) : DelegatingHandler
 {
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
@@ -28,6 +29,8 @@ internal sealed class Inject(string requestId, Fault fault) : DelegatingHandler
                 return await base.SendAsync(request, token);
         }
         if (fault == Fault.ConflictWithoutForwarding) return new HttpResponseMessage(HttpStatusCode.Conflict);
+        if (fault == Fault.DropWithoutForwarding)
+            throw new HttpRequestException("Simulated connection failure before the app saw the request.");
 
         using var real = await base.SendAsync(request, token);
         return fault switch

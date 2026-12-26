@@ -38,8 +38,8 @@ public sealed class Rules
             orderId = input.OrderId, paymentId = input.PaymentId, customerId = input.CustomerId,
             subtotalCents = input.SubtotalCents, discountCents = discount, totalCents = capture.Cents
         })!;
-        var left = Evaluate(legacy, expected, receipt, retry, input.OrderId);
-        var right = Evaluate(modern, expected, receipt, retry, input.OrderId);
+        var left = Evaluate(legacy, expected, receipt, input, retry);
+        var right = Evaluate(modern, expected, receipt, input, retry);
 
         var a = Totals(expected);
         var b = Totals(legacy.State);
@@ -53,7 +53,8 @@ public sealed class Rules
             ? legacy.Status == modern.Status &&
               JsonNode.DeepEquals(BusinessReceipt(legacy.Receipt), BusinessReceipt(modern.Receipt))
             : null;
-        return new Assessment(receiptsMatch, legacy.State.Equivalent(modern.State), allocations, left, right);
+        return new Assessment(receiptsMatch, legacy.State.Equivalent(modern.State), allocations,
+            left.Violations, right.Violations, left.MissingRows, right.MissingRows);
     }
 
     private static Dictionary<string,long> Totals(State state) => state.Captures
@@ -100,19 +101,43 @@ public sealed class Rules
         return failures;
     }
 
-    private static string[] Evaluate(Observation actual, State expected, JsonNode expectedReceipt,
-        bool retry, string orderId)
+    // Compares one side's evidence with the contract. Violations are proven by the evidence.
+    // MissingRows lists the rows this new order should have written that are absent after a
+    // lost reply. The request may never have arrived, or its write may still be in flight, so
+    // their absence proves nothing. Rows that are present but wrong are still violations.
+    private static (string[] Violations, string[] MissingRows) Evaluate(Observation actual, State expected,
+        JsonNode expectedReceipt, Checkout input, bool retry)
     {
+        var lost = actual.TransportError is not null;
         // A lost reply is missing evidence, not a violation. Skip the HTTP checks and judge only
         // the database. If the ledger is also correct, the step ends up Inconclusive.
-        List<string> failures = actual.TransportError is null ? ReplyFailures(actual, expectedReceipt) : [];
+        List<string> failures = lost ? [] : ReplyFailures(actual, expectedReceipt);
+        List<string> missing = [];
+        // A retry's rows were written earlier, so they can never be missing without proof.
+        bool unproven(string orderId) => lost && !retry && orderId == input.OrderId;
 
-        if (!actual.State.Orders.SequenceEqual(expected.Orders))
-            failures.Add("Order set, customer, payment reference, tier, subtotal or discount differs from the specification.");
+        var byOrder = actual.State.Orders.ToLookup(o => o.OrderId);
+        foreach (var want in expected.Orders)
+        {
+            var found = byOrder[want.OrderId].ToArray();
+            if (found.Length == 0 && unproven(want.OrderId)) missing.Add($"{want.OrderId}: order not recorded.");
+            else if (found.Length == 0) failures.Add($"{want.OrderId}: order missing.");
+            else if (found.Length > 1 || found[0] != want)
+                failures.Add($"{want.OrderId}: customer, payment reference, tier, subtotal or discount differs from the specification.");
+        }
+        var orderIds = expected.Orders.Select(o => o.OrderId).ToHashSet();
+        foreach (var extra in actual.State.Orders.Where(o => !orderIds.Contains(o.OrderId)))
+            failures.Add($"Unexpected order {extra.OrderId}.");
+
         var byPayment = actual.State.Captures.ToLookup(c => c.PaymentId);
         foreach (var want in expected.Captures)
         {
             var found = byPayment[want.PaymentId].ToArray();
+            if (found.Length == 0 && unproven(want.OrderId))
+            {
+                missing.Add($"{want.PaymentId}: capture not recorded.");
+                continue;
+            }
             if (found.Length != 1)
                 failures.Add($"{want.PaymentId}: expected 1 capture, found {found.Length}.");
             foreach (var row in found)
@@ -130,10 +155,10 @@ public sealed class Rules
             failures.Add("Retry wrote to the ledger.");
         foreach (var change in actual.ChangedKeys)
         {
-            if (change.Operation != "I" || change.CurrentOwner != orderId)
+            if (change.Operation != "I" || change.CurrentOwner != input.OrderId)
                 failures.Add($"Unexpected {change.Operation} on {change.Table}, " +
                     $"owner {change.PreviousOwner ?? "none"} -> {change.CurrentOwner ?? "none"}.");
         }
-        return failures.ToArray();
+        return (failures.ToArray(), missing.ToArray());
     }
 }

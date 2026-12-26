@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Shadow.Core;
+using Shadow.Runner;
 
 namespace Shadow.Tests;
 
@@ -80,5 +81,25 @@ public sealed partial class SqlTests
         Assert.Null(step.Check.ReceiptsMatch);
         Assert.Equal(new[] { "Passed", "Inconclusive", "Passed" }, result.Steps.Select(s => s.Check.Verdict));
         Assert.Equal("Inconclusive", result.Verdict);
+    }
+
+    [Fact]
+    public async Task A_request_dropped_before_the_app_is_inconclusive_and_stops_the_run()
+    {
+        var report = await Experiment.RunAsync(fixture.Value, "checkout", "clean",
+            new Inject("REQ-2", Fault.DropWithoutForwarding));
+        Assert.Null(report.Error);
+        // REQ-3 is not replayed: modern never saw REQ-2, so its retry would be judged against the wrong state.
+        Assert.Equal(new[] { "REQ-1", "REQ-2" }, report.Steps.Select(s => s.Request.RequestId));
+        Assert.StartsWith("Stopped after REQ-2", report.Stopped);
+        var step = report.Steps[1];
+        Assert.Equal(0, step.Modern.Status);
+        Assert.StartsWith("HttpRequestException: ", step.Modern.TransportError);
+        Assert.Empty(step.Modern.ChangedKeys);
+        Assert.Empty(step.Check.ModernViolations);
+        Assert.Equal(new[] { "ORD-B: order not recorded.", "PAY-B: capture not recorded." }, step.Check.ModernMissingRows);
+        Assert.Empty(step.Check.LegacyViolations);
+        Assert.Equal("Inconclusive", step.Check.Verdict);
+        Assert.Equal("Inconclusive", report.Verdict);
     }
 }

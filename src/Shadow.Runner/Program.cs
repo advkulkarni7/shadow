@@ -24,7 +24,10 @@ try
             Console.WriteLine($"  {row.OrderId} expected {row.Expected} | legacy {row.Legacy} | modern {row.Modern}");
         foreach (var issue in step.Check.LegacyViolations) Console.WriteLine("  Legacy: " + issue);
         foreach (var issue in step.Check.ModernViolations) Console.WriteLine("  Modern: " + issue);
+        foreach (var row in step.Check.LegacyMissingRows) Console.WriteLine("  Legacy, not proven: " + row);
+        foreach (var row in step.Check.ModernMissingRows) Console.WriteLine("  Modern, not proven: " + row);
     }
+    if (report.Stopped != null) Console.WriteLine(report.Stopped);
     if (report.Error != null) Console.Error.WriteLine(report.Error);
     var directory = Directory.CreateDirectory(Path.Combine(lab.Root, "results"));
     var file = Path.Combine(directory.FullName, $"{scenario}-{variant}-{Guid.NewGuid():N}.json");

@@ -30,7 +30,13 @@ dotnet run --project src/Shadow.Runner -- clean
 dotnet test
 ```
 
-A passed experiment exits with **0**. Every request gets a step, whatever the targets answer, and both databases are read after it. The JSON keeps each side's status, raw response body and any transport error. An empty or malformed body violates the contract. A reply that never arrives, because of a timeout or a dropped connection, is missing evidence. That step is **Inconclusive** unless the database already proves a violation, in which case it is Blocked. A run with no Blocked step and at least one Inconclusive step exits with **3**.
+A passed experiment exits with **0**. Every replayed request gets a step, whatever the targets answer, and both databases are read after it. The JSON keeps each side's status, raw response body and any transport error. An empty or malformed body violates the contract. A reply that never arrives, because of a timeout or a dropped connection, is missing evidence, so the database decides:
+
+- Rows that are present but wrong, such as a capture on the wrong order, block the step.
+- If rows that the new order should have written are missing, nothing is proven. The request may never have arrived, or its write may still be in flight. The step is **Inconclusive** and the run stops there, with the reason in `stopped`.
+- If the ledger is correct, the step is Inconclusive and the run continues.
+
+A run with no Blocked step and at least one Inconclusive step exits with **3**.
 
 If Shadow itself fails mid-run, for example on an unreadable database or an expired Change Tracking window, the run stops. The JSON keeps the earlier steps and records the error. The exit code is 3 unless a blocking violation was already established. A setup failure before the experiment starts is reported on the console. Run the tests that need no Docker or database with `dotnet test --filter "Category!=Integration"`.
 

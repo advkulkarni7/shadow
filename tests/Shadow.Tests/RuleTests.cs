@@ -97,6 +97,53 @@ public sealed class RuleTests
         Assert.Equal("Blocked", check.Verdict);
     }
 
+    [Fact]
+    public void A_lost_reply_with_its_rows_missing_proves_nothing()
+    {
+        var ok = Good();
+        var check = new Rules().Check(Input, ok, Lost(ok) with { State = State.Empty, ChangedKeys = [] });
+        Assert.Empty(check.ModernViolations);
+        Assert.Equal(new[] { "EXAMPLE: order not recorded.", "PAY: capture not recorded." }, check.ModernMissingRows);
+        Assert.False(check.StateMatches);
+        Assert.True(check.HasMissingRows());
+        Assert.Equal("Inconclusive", check.Verdict);
+    }
+
+    [Fact]
+    public void Wrong_rows_still_block_when_the_requested_rows_are_missing()
+    {
+        var ok = Good();
+        // The order never appeared, but its payment landed on another order.
+        var lost = Lost(ok) with { State = new State([], [new("PAY", "OTHER", 12500)]) };
+        var check = new Rules().Check(Input, ok, lost);
+        Assert.Equal(new[] { "EXAMPLE: order not recorded." }, check.ModernMissingRows);
+        Assert.Contains("PAY: expected owner EXAMPLE, found OTHER.", check.ModernViolations);
+        Assert.Equal("Blocked", check.Verdict);
+    }
+
+    [Fact]
+    public void Missing_rows_are_violations_when_the_reply_arrived()
+    {
+        var ok = Good();
+        var check = new Rules().Check(Input, ok, ok with { State = State.Empty, ChangedKeys = [] });
+        Assert.Empty(check.ModernMissingRows);
+        Assert.Equal(new[] { "EXAMPLE: order missing.", "PAY: expected 1 capture, found 0." }, check.ModernViolations);
+        Assert.Equal("Blocked", check.Verdict);
+    }
+
+    [Fact]
+    public void A_retry_rows_were_written_earlier_so_missing_ones_are_violations_even_after_a_lost_reply()
+    {
+        var ok = Good();
+        var rules = new Rules();
+        Assert.Equal("Passed", rules.Check(Input, ok, ok).Verdict);
+        var retry = Input with { RequestId = "REQ-2" };
+        var check = rules.Check(retry, ok, Lost(ok) with { State = State.Empty, ChangedKeys = [] });
+        Assert.Empty(check.ModernMissingRows);
+        Assert.Equal(new[] { "EXAMPLE: order missing.", "PAY: expected 1 capture, found 0." }, check.ModernViolations);
+        Assert.Equal("Blocked", check.Verdict);
+    }
+
     [Theory]
     [InlineData("", "Response body is empty.")]
     [InlineData("{\"orderId\":", "Response body is not valid JSON.")]
