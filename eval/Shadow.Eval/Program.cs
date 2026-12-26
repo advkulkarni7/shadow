@@ -7,8 +7,58 @@ return args.FirstOrDefault() switch
 {
     "list" => List(root),
     "mutants" => await MutantsAsync(root),
+    "truth" => await TruthAsync(root),
     _ => Usage()
 };
+
+// The ground truth, recorded before Shadow sees any mutant. Replays every scenario against the
+// unmutated build and against each kept mutant, and writes where each mutant's behaviour differs
+// to eval/results/truth.json. Shadow's adapters and rules are not involved.
+static async Task<int> TruthAsync(string root)
+{
+    var kept = Kept(root);
+    await using var lab = await Lab.OpenAsync();
+    var baseline = Builds.Folder(root, "baseline");
+
+    Dictionary<string, Observed[]> reference = [];
+    foreach (var scenario in Evaluation.Scenarios)
+    {
+        var file = Scenarios.PathOf(root, scenario);
+        reference[scenario] = await GroundTruth.ReplayAsync(lab, baseline, file);
+        // Two runs of the same build must match, or the comparison itself would be at fault.
+        var again = GroundTruth.Compare(reference[scenario], await GroundTruth.ReplayAsync(lab, baseline, file));
+        if (again.Count > 0)
+            throw new InvalidDataException($"Two runs of the unmutated build differ on {scenario}: {again[0].RequestId} {again[0].What}");
+        Console.WriteLine($"baseline {scenario}: {reference[scenario].Length} requests, a second run matches");
+    }
+
+    List<MutantTruth> results = [];
+    foreach (var mutant in kept)
+    {
+        List<TruthRun> runs = [];
+        foreach (var scenario in Evaluation.Scenarios)
+        {
+            var seen = await GroundTruth.ReplayAsync(lab, Builds.Folder(root, mutant.Build!), Scenarios.PathOf(root, scenario));
+            var differences = GroundTruth.Compare(reference[scenario], seen);
+            runs.Add(new TruthRun(scenario, differences.Select(d => d.RequestId).Distinct().ToArray(),
+                differences.Take(3).Select(d => $"{d.RequestId}: {d.What}").ToArray()));
+        }
+        results.Add(new MutantTruth(mutant.Status, mutant.Operator, mutant.Line, mutant.Before, mutant.After, runs.ToArray()));
+        Console.WriteLine($"{mutant.Status}: " + string.Join(", ", runs.Select(r => $"{r.Scenario} differs at {r.DifferingSteps.Length}")));
+    }
+    await Evaluation.WriteAsync(root, "truth.json", new
+    {
+        method = "Each scenario replayed against the unmutated build and each mutant, comparing every reply " +
+                 "(receiptId and processedAtUtc masked) and every request's database change (primary keys dropped, " +
+                 "foreign keys translated to the referenced row's business key). Two runs of the unmutated build matched.",
+        mutants = results,
+    });
+    return 0;
+}
+
+static List<Tried> Kept(string root) =>
+    JsonSerializer.Deserialize<List<Tried>>(File.ReadAllText(Path.Combine(root, "eval", "mutants", "candidates.json")), Evaluation.Json)!
+        .Where(t => t.Build != null).ToList();
 
 // Prints every candidate in the seed's order without building anything.
 static int List(string root)
@@ -86,8 +136,24 @@ static async Task<string?> BuildAndStartAsync(string root, Lab lab, string name,
 
 static int Usage()
 {
-    Console.Error.WriteLine("Usage: dotnet run --project eval/Shadow.Eval -- list | mutants");
+    Console.Error.WriteLine("Usage: dotnet run --project eval/Shadow.Eval -- list | mutants | truth");
     return 64;
+}
+
+/// <summary>The ground truth for one kept mutant.</summary>
+public sealed record MutantTruth(string Id, string Operator, int Line, string Before, string After, TruthRun[] Scenarios);
+
+public static class Evaluation
+{
+    public static readonly string[] Scenarios = ["checkout", "gold", "sample-100"];
+
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, NewLine = "\n" };
+
+    public static async Task WriteAsync(string root, string name, object value)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(root, "eval", "results")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(folder, name), JsonSerializer.Serialize(value, Json) + "\n");
+    }
 }
 
 /// <summary>What happened to one candidate, in the seed's order. Build names a kept mutant's folder in eval/builds.</summary>
