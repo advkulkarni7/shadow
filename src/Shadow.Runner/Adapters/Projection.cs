@@ -6,16 +6,21 @@ namespace Shadow.Runner.Adapters;
 // Raw physical keys are kept on their own side. They permit recovery of a deleted row's prior owner.
 public sealed record Projection(State State, Dictionary<(string Table, string Key),string> Owners);
 public sealed record TrackedTable(string Name, string PrimaryKey);
+// The table and column that hold a payment, where a payment-write fault is injected.
+public sealed record PaymentTable(string Name, string PaymentIdColumn);
 
 public interface IProjection
 {
     TrackedTable[] Tables { get; }
+    PaymentTable Payments { get; }
     Task<Projection> ReadAsync(SqlConnection db, SqlTransaction transaction);
 }
 
 public sealed class LegacyProjection : IProjection
 {
     public TrackedTable[] Tables => [new("Tickets", "RowNo")];
+    // Legacy holds the payment on the ticket itself, so its payment write is the Tickets row.
+    public PaymentTable Payments => new("Tickets", "Remittance");
 
     public async Task<Projection> ReadAsync(SqlConnection db, SqlTransaction tx)
     {
@@ -45,6 +50,7 @@ public sealed class LegacyProjection : IProjection
 public sealed class ModernProjection : IProjection
 {
     public TrackedTable[] Tables => [new("Purchases", "Id"), new("Captures", "Id")];
+    public PaymentTable Payments => new("Captures", "PaymentId");
 
     public async Task<Projection> ReadAsync(SqlConnection db, SqlTransaction tx)
     {

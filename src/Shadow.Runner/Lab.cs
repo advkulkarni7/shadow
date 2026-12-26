@@ -140,7 +140,8 @@ public sealed class Sandbox(string connection, Func<Task> drop, DelegatingHandle
     {
         try
         {
-            using var response = await Http.PostAsJsonAsync("/checkout", request, RequestJson);
+            // The fault is Shadow's instruction to itself, never part of the request.
+            using var response = await Http.PostAsJsonAsync("/checkout", request with { Fault = null }, RequestJson);
             return Reply.Received((int)response.StatusCode, await response.Content.ReadAsStringAsync());
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)

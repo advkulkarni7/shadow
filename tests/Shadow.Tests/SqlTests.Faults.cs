@@ -12,7 +12,7 @@ public sealed partial class SqlTests
     [Fact]
     public async Task An_empty_200_cannot_hide_a_misposted_payment()
     {
-        var result = await Run("mispost", modernFault: new Inject("REQ-2", Fault.EmptyOk));
+        var result = await Run("mispost", modernFault: new Inject("REQ-2", ReplyFault.EmptyOk));
         var step = result.Steps[1];
         Assert.Equal((200, ""), (step.Modern.Status, step.Modern.Body));
         Assert.Equal(JsonValueKind.Object, step.Legacy.Receipt.ValueKind);
@@ -26,7 +26,7 @@ public sealed partial class SqlTests
     [Fact]
     public async Task A_valid_new_order_answered_409_without_writing_is_blocked()
     {
-        var result = await Run("clean", modernFault: new Inject("REQ-2", Fault.ConflictWithoutForwarding));
+        var result = await Run("clean", modernFault: new Inject("REQ-2", ReplyFault.ConflictWithoutForwarding));
         var step = result.Steps[1];
         Assert.Equal((409, ""), (step.Modern.Status, step.Modern.Body));
         Assert.Empty(step.Modern.ChangedKeys);
@@ -40,7 +40,7 @@ public sealed partial class SqlTests
     [Fact]
     public async Task A_500_after_commit_keeps_the_database_evidence()
     {
-        var result = await Run("mispost", modernFault: new Inject("REQ-2", Fault.ServerError));
+        var result = await Run("mispost", modernFault: new Inject("REQ-2", ReplyFault.ServerError));
         var step = result.Steps[1];
         Assert.Equal((500, ""), (step.Modern.Status, step.Modern.Body));
         Assert.Contains("Expected HTTP 200, got 500.", step.Check.ModernViolations.Messages());
@@ -54,7 +54,7 @@ public sealed partial class SqlTests
     [Fact]
     public async Task A_timeout_after_commit_is_blocked_on_database_evidence_alone()
     {
-        var result = await Run("mispost", modernFault: new Inject("REQ-2", Fault.Timeout));
+        var result = await Run("mispost", modernFault: new Inject("REQ-2", ReplyFault.Timeout));
         var step = result.Steps[1];
         Assert.Equal((0, ""), (step.Modern.Status, step.Modern.Body));
         Assert.StartsWith("TaskCanceledException: ", step.Modern.TransportError);
@@ -72,7 +72,7 @@ public sealed partial class SqlTests
     [Fact]
     public async Task A_timeout_after_a_correct_commit_is_inconclusive()
     {
-        var result = await Run("clean", modernFault: new Inject("REQ-2", Fault.Timeout));
+        var result = await Run("clean", modernFault: new Inject("REQ-2", ReplyFault.Timeout));
         var step = result.Steps[1];
         Assert.Equal(0, step.Modern.Status);
         Assert.StartsWith("TaskCanceledException: ", step.Modern.TransportError);
@@ -87,7 +87,7 @@ public sealed partial class SqlTests
     public async Task A_request_dropped_before_the_app_is_inconclusive_and_stops_the_run()
     {
         var report = await Experiment.RunAsync(fixture.Value, "checkout", "clean",
-            new Inject("REQ-2", Fault.DropWithoutForwarding));
+            new Inject("REQ-2", ReplyFault.DropWithoutForwarding));
         Assert.Null(report.Error);
         // REQ-3 is not replayed: modern never saw REQ-2, so its retry would be judged against the wrong state.
         Assert.Equal(new[] { "REQ-1", "REQ-2" }, report.Steps.Select(s => s.Request.RequestId));

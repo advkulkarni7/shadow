@@ -28,6 +28,8 @@ public static class Scenarios
         if (requests.Any(r => string.IsNullOrEmpty(r.RequestId)) ||
             requests.Select(r => r.RequestId).Distinct(StringComparer.Ordinal).Count() != requests.Length)
             throw new InvalidDataException("Every request in a scenario needs its own requestId.");
+        if (requests.FirstOrDefault(r => r.Fault is not null && !Fault.All.Contains(r.Fault)) is { } unknown)
+            throw new InvalidDataException($"Unknown fault '{unknown.Fault}' on {unknown.RequestId}.");
         return requests;
     }
 }

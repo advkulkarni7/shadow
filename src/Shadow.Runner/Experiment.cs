@@ -8,7 +8,7 @@ public static class Experiment
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, NewLine = "\n" };
     public static readonly string[] Variants =
-        ["clean", "mispost", "duplicate", "rounding", "no-gold", "missing-field", "zero-subtotal", "garbled-name"];
+        ["clean", "mispost", "duplicate", "rounding", "no-gold", "missing-field", "zero-subtotal", "garbled-name", "split-save"];
 
     // `modernIntercept` is for tests: it injects faults between Shadow and the modern app.
     // `candidate` runs the modern app from another build folder, such as a mutant under evaluation.
@@ -24,8 +24,9 @@ public static class Experiment
         {
             await using var legacy = await lab.CreateAsync(false);
             await using var modern = await lab.CreateAsync(true, variant, modernIntercept, candidate);
-            var left = new TrackingReader(legacy.Connection, new LegacyProjection());
-            var right = new TrackingReader(modern.Connection, new ModernProjection());
+            IProjection legacyTables = new LegacyProjection(), modernTables = new ModernProjection();
+            var left = new TrackingReader(legacy.Connection, legacyTables);
+            var right = new TrackingReader(modern.Connection, modernTables);
             var initial = await left.StartAsync();
             var modernStart = await right.StartAsync();
             if (!initial.Equivalent(modernStart) || !initial.Equivalent(State.Empty))
@@ -38,8 +39,15 @@ public static class Experiment
             var rules = new Rules();
             foreach (var input in inputs)
             {
-                var old = await left.AfterAsync(await legacy.CheckoutAsync(input));
-                var next = await right.AfterAsync(await modern.CheckoutAsync(input));
+                Observation old, next;
+                // A fault is set up on both sides before the request and taken down once its
+                // evidence has been read, so it never reaches another request.
+                await using (await Faults.InstallAsync(input,
+                    (legacy.Connection, legacyTables.Payments), (modern.Connection, modernTables.Payments)))
+                {
+                    old = await left.AfterAsync(await legacy.CheckoutAsync(input));
+                    next = await right.AfterAsync(await modern.CheckoutAsync(input));
+                }
                 var check = Classifier.Track(rules.Check(input, old, next), steps.Count == 0 ? null : steps[^1].Check);
                 steps.Add(new Step(input, old, next, check));
                 // The request may never have arrived, or its write may land later. Either way the

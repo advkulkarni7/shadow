@@ -7,7 +7,7 @@ builder.Services.AddDbContext<Store>(options => options.UseSqlServer(
 // One known teaching variant per process. A request can never toggle the variant.
 var variant = builder.Configuration["NORTHSTAR_VARIANT"] ?? "clean";
 if (variant is not ("clean" or "mispost" or "duplicate" or "rounding" or "no-gold" or "missing-field" or "zero-subtotal"
-    or "garbled-name"))
+    or "garbled-name" or "split-save"))
     throw new InvalidOperationException("Unknown teaching variant.");
 // The zero-subtotal variant's off-by-one: validation lets a subtotal of 0 through.
 if (variant == "zero-subtotal") Checkout.LowestSubtotalCents = 0;
@@ -44,6 +44,9 @@ app.MapPost("/checkout", async Task<IResult> (Checkout x, Store db) =>
             PaymentReference = x.PaymentId, SavingCents = saving
         };
         db.Purchases.Add(order);
+        // The split-save variant commits the order in its own transaction, before the payment, so a
+        // payment write that fails afterwards leaves the order behind.
+        if (variant == "split-save") await db.SaveChangesAsync();
     }
 
     var owner = order.Id;

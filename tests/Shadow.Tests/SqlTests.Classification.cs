@@ -65,6 +65,22 @@ public sealed partial class SqlTests
     [InlineData("garbled-name", "rejects", null, null)]
     [InlineData("clean", "names", null, null)]
     [InlineData("garbled-name", "names", "REQ-7", RuleId.OrderState)]
+    // On failures.json: REQ-1 is a new order, REQ-2 a new order whose payment write fails, REQ-3
+    // the same order again without the fault, and REQ-4 its exact retry. It has no Gold order, no
+    // zero subtotal and only ASCII names. split-save matters only where a payment write fails.
+    [InlineData("clean", "failures", null, null)]
+    [InlineData("mispost", "failures", "REQ-3", RuleId.CaptureOwner)]
+    [InlineData("duplicate", "failures", "REQ-4", RuleId.CaptureCount)]
+    [InlineData("rounding", "failures", null, null)]
+    [InlineData("no-gold", "failures", null, null)]
+    [InlineData("missing-field", "failures", "REQ-1", RuleId.ReceiptContract)]
+    [InlineData("zero-subtotal", "failures", null, null)]
+    [InlineData("garbled-name", "failures", null, null)]
+    [InlineData("split-save", "failures", "REQ-2", RuleId.PartialWrite)]
+    [InlineData("split-save", "checkout", null, null)]
+    [InlineData("split-save", "gold", null, null)]
+    [InlineData("split-save", "rejects", null, null)]
+    [InlineData("split-save", "names", null, null)]
     public async Task Each_variant_is_first_flagged_at_the_request_that_triggers_it(
         string variant, string scenario, string? first, string? rule)
     {
@@ -103,6 +119,7 @@ public sealed partial class SqlTests
                 "missing-field" => true,                           // Every receipt lacks customerId.
                 "zero-subtotal" => r.SubtotalCents == 0,           // Modern accepts a zero subtotal.
                 "garbled-name" => isNew && !Windows1252.Fits(r.CustomerName!), // Its varchar column loses the name.
+                "split-save" => isNew && r.Fault == Fault.PaymentWriteFails,  // The order is saved before the payment fails.
                 _ => false
             };
             if (triggers) return r.RequestId;
@@ -119,6 +136,7 @@ public sealed partial class SqlTests
     [InlineData("missing-field")]
     [InlineData("zero-subtotal")]
     [InlineData("garbled-name")]
+    [InlineData("split-save")]
     public async Task On_sample_100_clean_passes_and_each_variant_is_first_flagged_at_its_trigger(string variant)
     {
         var requests = Requests("sample-100");

@@ -2,10 +2,11 @@
 
 These are the rules for the synthetic Northstar store. Each HTTP request is a single synchronous operation. All writes are local to the target's database. There are no real payment providers, taxes, shipping, stock movements or background tasks in this slice.
 
-Version 2.0 replaces [1.0](northstar-v1.md), which is kept because the V1 evaluation was judged against it. 2.0 keeps every 1.0 rule and adds two things:
+Version 2.0 replaces [1.0](northstar-v1.md), which is kept because the V1 evaluation was judged against it. 2.0 keeps every 1.0 rule and adds three things:
 
-- **Request kinds.** Every request is a new order, an exact retry, an invalid request or a conflict, and the contract says what each one must return and write. 1.0 judged only new orders and exact retries.
+- **Request kinds.** Every request is a new order, an exact retry, an invalid request, a conflict or a failed checkout, and the contract says what each one must return and write. 1.0 judged only new orders and exact retries.
 - **Customer names.** Each request carries the customer's name, which must be stored and returned exactly as sent.
+- **Failed checkouts.** A checkout the store cannot complete must leave nothing behind.
 
 ## Request
 
@@ -34,9 +35,10 @@ Each request has exactly one expected kind. It is worked out from the request an
 1. **Invalid:** a field is missing or breaks a rule in the table above. Validation comes first, so an invalid request is invalid even when it reuses a known ID.
 2. **Exact retry:** its `orderId` belongs to an accepted order, and its `paymentId`, `customerId`, `customerName`, `tier` and `subtotalCents` all equal that order's. Only `requestId` may differ.
 3. **Conflict:** its `orderId` or its `paymentId` belongs to an accepted order, but it is not an exact retry of that order.
-4. **New order:** anything else.
+4. **Failed:** it would be a new order, but the store cannot write its payment (see "Failed checkouts" below).
+5. **New order:** anything else.
 
-An accepted order is one placed by a new order. A rejected request is an invalid request or a conflict. It never accepts anything, so an ID first seen in a rejected request is still free.
+An accepted order is one placed by a new order. A rejected request is an invalid request or a conflict. Neither a rejected request nor a failed one accepts anything, so an ID first seen in one is still free, and the same order sent again later is a new order.
 
 | Kind | Reply | Writes |
 |---|---|---|
@@ -44,8 +46,15 @@ An accepted order is one placed by a new order. A rejected request is an invalid
 | Exact retry | HTTP 200 with the original business receipt | Nothing |
 | Invalid | HTTP 400 | Nothing |
 | Conflict | HTTP 409 | Nothing |
+| Failed | Any HTTP 5xx status | Nothing |
 
-A rejected request is judged on its status code and on writing nothing. Its body is neither judged nor compared between the two sides: it may be empty or describe the error, so for a rejected request the two replies match when their status codes do.
+A rejected or failed request is judged on its status code and on writing nothing. Its body is neither judged nor compared between the two sides: it may be empty or describe the error. So for a rejected request the two replies match when their status codes do, and for a failed request when both are 5xx, because any 5xx status is right.
+
+## Failed checkouts
+
+A new order writes an order and its payment. When the store cannot complete a checkout, for example because writing the payment fails, it replies with a 5xx status and writes nothing: no order without its payment, and no payment without its order. Whatever it had written for that checkout must be undone.
+
+A scenario can mark a request with a fault. The only fault is `payment-write-fails`: writing that request's payment fails on both sides. Shadow sets it up itself, without changing either app. Before the request it installs a temporary trigger on each side's payment table that refuses an insert for that payment ID, and it removes the trigger after reading that step's evidence. Each side's payment write is the row that holds the payment: legacy's `Tickets` row and modern's `Captures` row. A fault matters only to a request that would write a payment, a new order. An exact retry or a rejected request writes no payment, so a fault on it changes nothing.
 
 ## Price and payment rules
 
@@ -74,7 +83,7 @@ Read both databases after every request, whatever the HTTP outcome, and keep a s
 
 - Rows that are present but wrong prove a violation: a wrong owner or amount, an extra or duplicate capture, or an unexpected change. The step is classified like any other violation.
 - If rows that a new order should have written are missing, nothing is proven. The request may never have arrived, or its write may still be in flight. The step is Inconclusive and the run stops there, because later steps would be judged against the wrong state.
-- If the ledger matches the contract, the step is Inconclusive and the run continues. This is always the case for a correct ledger after an exact retry or a rejected request, because they expect no new rows.
+- If the ledger matches the contract, the step is Inconclusive and the run continues. This is always the case for a correct ledger after an exact retry, a rejected request or a failed one, because they expect no new rows.
 
 A retry's rows were written by an earlier request, so a missing one is always a violation. Apart from the case above, stop a run early only when Shadow itself cannot gather evidence: a failed setup, an unreadable database or an invalid Change Tracking window.
 
@@ -84,7 +93,7 @@ Each violation records its side (Legacy or Modern), a rule ID, the business key 
 
 | Rule | Violated when |
 |---|---|
-| HTTP_STATUS | The reply's status is not the one the request's kind requires: 200, 400 or 409. |
+| HTTP_STATUS | The reply's status is not the one the request's kind requires: 200, 400, 409 or any 5xx. |
 | RECEIPT_CONTRACT | A receipt is expected, and the body is empty, not valid JSON or not an object, or a business field is missing, wrong or extra. |
 | RECEIPT_METADATA | A receipt is expected, and `receiptId` is not a UUID string or `processedAtUtc` is not a UTC timestamp. |
 | ORDER_STATE | An order is missing, unexpected or has a wrong field, including a customer name that differs in any code unit. |
@@ -94,11 +103,12 @@ Each violation records its side (Legacy or Modern), a rule ID, the business key 
 | UNEXPECTED_CAPTURE | A capture exists for a payment that was never accepted. |
 | RETRY_WROTE | An exact retry changed the ledger. |
 | REJECTED_WROTE | An invalid request or a conflict changed the ledger. |
+| PARTIAL_WRITE | A failed request changed the ledger: it left some or all of its rows behind. |
 | UNEXPECTED_CHANGE | A row changed in any way other than an insert for the requested order. |
 
 The rows a wrongly accepted request leaves behind are judged by the ledger rules as well. For example, an invalid request that writes an order and a capture breaks HTTP_STATUS and REJECTED_WROTE at its own step, and ORDER_STATE and UNEXPECTED_CAPTURE for as long as the rows stay.
 
-A violation's fingerprint is its side, rule, key and field. It leaves out the values, so a defect whose amount changes from step to step stays one issue. Every step compares the full ledger, so a defect at one step shows up again at every later step. A violation is New when the previous step on the same side lacked its fingerprint, and Persisting when it had it. The exception is event rules, which describe what happened at one step: its reply (HTTP_STATUS, RECEIPT_CONTRACT, RECEIPT_METADATA) or its writes (RETRY_WROTE, REJECTED_WROTE, UNEXPECTED_CHANGE). A match at the next step is a new occurrence, so these are always New. Only rules about ledger state can persist.
+A violation's fingerprint is its side, rule, key and field. It leaves out the values, so a defect whose amount changes from step to step stays one issue. Every step compares the full ledger, so a defect at one step shows up again at every later step. A violation is New when the previous step on the same side lacked its fingerprint, and Persisting when it had it. The exception is event rules, which describe what happened at one step: its reply (HTTP_STATUS, RECEIPT_CONTRACT, RECEIPT_METADATA) or its writes (RETRY_WROTE, REJECTED_WROTE, PARTIAL_WRITE, UNEXPECTED_CHANGE). A match at the next step is a new occurrence, so these are always New. Only rules about ledger state can persist.
 
 Each step gets one classification:
 
@@ -111,7 +121,7 @@ Each step gets one classification:
 | NeedsReview | Both sides satisfy the contract but differ, so the rules do not cover the difference. | Blocks |
 | Inconclusive | Evidence is missing and nothing is proven. | The run cannot pass |
 
-A proven modern violation is a regression even when legacy's reply was lost. Every other classification needs the evidence it claims, so it is Inconclusive while that evidence is missing. With this contract, every field and status has exactly one correct value, and rejection bodies are not compared, so NeedsReview cannot occur yet. It guards against a future rule that allows more than one correct answer.
+A proven modern violation is a regression even when legacy's reply was lost. Every other classification needs the evidence it claims, so it is Inconclusive while that evidence is missing. With this contract, every receipt field has exactly one correct value, and a reply without a receipt is compared only on what the contract fixes, its status code or, for a failed request, its status class. So NeedsReview cannot occur yet. It guards against a future rule that allows more than one correct answer.
 
 The run is Blocked if any step is a migration regression, a shared violation or needs review. Otherwise it is Inconclusive if any step is. Otherwise it passes. Legacy defects that modern fixes are listed separately. The runner exits with 0 for Passed, 2 for Blocked and 3 for Inconclusive.
 

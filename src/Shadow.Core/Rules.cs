@@ -41,11 +41,14 @@ public sealed class Rules
             .Select(id => new Allocation(id, a.GetValueOrDefault(id),
                 b.GetValueOrDefault(id), c.GetValueOrDefault(id))).ToArray();
 
-        // Receipts can only be compared when both replies arrived. A rejection's body is not
-        // judged, so for a rejected request only the status codes are compared.
+        // Receipts can only be compared when both replies arrived. Without an expected receipt only
+        // the statuses are compared, and for a failed request any two 5xx statuses agree.
         bool? receiptsMatch = legacy.TransportError is null && modern.TransportError is null
-            ? legacy.Status == modern.Status && (receipt is null ||
-              JsonNode.DeepEquals(BusinessReceipt(legacy.Receipt), BusinessReceipt(modern.Receipt)))
+            ? receipt is not null
+                ? legacy.Status == modern.Status &&
+                  JsonNode.DeepEquals(BusinessReceipt(legacy.Receipt), BusinessReceipt(modern.Receipt))
+                : legacy.Status == modern.Status ||
+                  (kind == RequestKind.Failed && IsServerError(legacy.Status) && IsServerError(modern.Status))
             : null;
         return new Assessment(kind, receiptsMatch, legacy.State.Equivalent(modern.State), allocations,
             legacy.TransportError is null, modern.TransportError is null,
@@ -54,11 +57,13 @@ public sealed class Rules
 
     // The request's kind under the contract, from the request and the orders accepted before it:
     // invalid first, then an exact retry of an accepted order, then a conflict over a known ID.
+    // A new order whose payment write is made to fail is a failed checkout, and accepts nothing.
     private string KindOf(Checkout input)
     {
         if (Validation.Problem(input) != null) return RequestKind.Invalid;
         var known = orders.GetValueOrDefault(input.OrderId!);
-        if (known is null && !payments.ContainsKey(input.PaymentId!)) return RequestKind.New;
+        if (known is null && !payments.ContainsKey(input.PaymentId!))
+            return input.Fault == Fault.PaymentWriteFails ? RequestKind.Failed : RequestKind.New;
         // Orders are equal when every business field is, and the discount follows from them.
         return known == OrderFor(input) ? RequestKind.Retry : RequestKind.Conflict;
     }
@@ -78,6 +83,8 @@ public sealed class Rules
         customerName = order.CustomerName, subtotalCents = order.SubtotalCents, discountCents = order.DiscountCents,
         totalCents = order.SubtotalCents - order.DiscountCents
     })!.AsObject();
+
+    private static bool IsServerError(int status) => status is >= 500 and <= 599;
 
     private static Dictionary<string,long> Totals(State state) => state.Captures
         .GroupBy(x => x.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Cents));
@@ -105,7 +112,7 @@ public sealed class Rules
     // MissingRows lists the rows this new order should have written that are absent after a
     // lost reply. The request may never have arrived, or its write may still be in flight, so
     // their absence proves nothing. Rows that are present but wrong are still violations.
-    // `receipt` is the expected receipt, or null for a rejected request.
+    // `receipt` is the expected receipt, or null for a rejected or failed request.
     private static (Violation[] Violations, string[] MissingRows) Evaluate(string side, Observation actual,
         State expected, JsonObject? receipt, Checkout input, string kind)
     {
@@ -116,16 +123,24 @@ public sealed class Rules
         // the database. If the ledger is also correct, the step ends up Inconclusive.
         if (actual.TransportError is null)
         {
-            if (receipt is null) CheckRejection(found, actual, input, kind, key);
+            if (receipt is null) CheckStatusOnly(found, actual, input, kind, key);
             else CheckReply(found, actual, receipt, key);
         }
         var missing = CheckLedger(found, actual, expected, input, kind, key);
         return (found.All.ToArray(), missing.ToArray());
     }
 
-    // A rejected request is judged on its status alone: its body may be empty or describe the error.
-    private static void CheckRejection(Findings f, Observation actual, Checkout input, string kind, string key)
+    // A rejected or failed request is judged on its status alone: its body may be empty or
+    // describe the error. A failed checkout may answer with any 5xx status.
+    private static void CheckStatusOnly(Findings f, Observation actual, Checkout input, string kind, string key)
     {
+        if (kind == RequestKind.Failed)
+        {
+            if (!IsServerError(actual.Status))
+                f.Add(RuleId.HttpStatus, key, "status", "5xx", actual.Status,
+                    $"Expected an HTTP 5xx status for a checkout whose payment write failed, got {actual.Status}.", input.OrderId);
+            return;
+        }
         var (status, why) = kind == RequestKind.Invalid
             ? (400, $"an invalid request ({Validation.Problem(input)})")
             : (409, "a conflict with an earlier order");
@@ -242,12 +257,16 @@ public sealed class Rules
         if (kind == RequestKind.Retry && actual.ChangedKeys.Length > 0)
             f.Add(RuleId.RetryWrote, key, "changedKeys", 0, actual.ChangedKeys.Length,
                 "Retry wrote to the ledger.", input.OrderId);
+        if (kind == RequestKind.Failed && actual.ChangedKeys.Length > 0)
+            f.Add(RuleId.PartialWrite, key, "changedKeys", 0, actual.ChangedKeys.Length,
+                $"Failed checkout left {actual.ChangedKeys.Length} changed {(actual.ChangedKeys.Length == 1 ? "row" : "rows")} behind.",
+                input.OrderId);
         if (RequestKind.IsRejected(kind) && actual.ChangedKeys.Length > 0)
             f.Add(RuleId.RejectedWrote, key, "changedKeys", 0, actual.ChangedKeys.Length,
                 $"{(kind == RequestKind.Invalid ? "Invalid request" : "Conflicting request")} wrote to the ledger.",
                 input.OrderId);
-        // Inserts under the requested order are what a new order writes. After a retry or a
-        // rejected request they are reported once, by RETRY_WROTE or REJECTED_WROTE.
+        // Inserts under the requested order are what a new order writes. After a retry, a rejected
+        // request or a failed one they are reported once, by RETRY_WROTE, REJECTED_WROTE or PARTIAL_WRITE.
         foreach (var change in actual.ChangedKeys)
         {
             if (change.Operation == "I" && change.CurrentOwner == input.OrderId) continue;

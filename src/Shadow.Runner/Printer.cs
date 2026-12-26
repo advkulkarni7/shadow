@@ -18,7 +18,8 @@ public static class Printer
     private static void PrintStep(Step step)
     {
         var check = step.Check;
-        Console.WriteLine($"{step.Request.RequestId}  {check.Kind}  {check.Classification}  " +
+        var fault = step.Request.Fault is null ? "" : $" ({step.Request.Fault})";
+        Console.WriteLine($"{step.Request.RequestId}  {check.Kind}{fault}  {check.Classification}  " +
             $"receipts equal: {check.ReceiptsMatch?.ToString() ?? "unknown"}, state equal: {check.StateMatches}, " +
             $"ledger cents: {step.Legacy.State.TotalCents} vs {step.Modern.State.TotalCents}");
         if (step.Legacy.TransportError != null) Console.WriteLine("  Legacy: no response. " + step.Legacy.TransportError);
