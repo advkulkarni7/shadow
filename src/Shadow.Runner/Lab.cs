@@ -1,0 +1,132 @@
+using System.Diagnostics;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.Data.SqlClient;
+using Shadow.Core;
+using Testcontainers.MsSql;
+
+namespace Shadow.Runner;
+
+// Runs only the two compiled local programs. This is a developer harness for disposable data.
+public sealed class Lab : IAsyncDisposable
+{
+    private readonly MsSqlContainer? container;
+    private readonly string master;
+    public string Root { get; }
+
+    private Lab(MsSqlContainer? container, string server)
+    {
+        this.container = container;
+        master = new SqlConnectionStringBuilder(server) { InitialCatalog = "master", Pooling = false }.ConnectionString;
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "Shadow.slnx"))) dir = dir.Parent;
+        Root = dir?.FullName ?? throw new DirectoryNotFoundException("Run from a built Shadow source tree.");
+    }
+
+    public static async Task<Lab> OpenAsync()
+    {
+        var supplied = Environment.GetEnvironmentVariable("SHADOW_SQL");
+        if (!string.IsNullOrWhiteSpace(supplied)) return new Lab(null, supplied);
+        var instance = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+        try
+        {
+            await instance.StartAsync();
+            return new Lab(instance, instance.GetConnectionString());
+        }
+        catch
+        {
+            await instance.DisposeAsync();
+            throw;
+        }
+    }
+
+    public async Task<Sandbox> CreateAsync(bool modern, string variant = "clean")
+    {
+        string name = "ShadowWeek1_" + (modern ? "Modern_" : "Legacy_") + Guid.NewGuid().ToString("N");
+        await ExecuteAsync(master, $"CREATE DATABASE [{name}]");
+        var store = new SqlConnectionStringBuilder(master) { InitialCatalog = name }.ConnectionString;
+        var sandbox = new Sandbox(store, () => ExecuteAsync(master, $"DROP DATABASE [{name}]"));
+        try
+        {
+            await ExecuteAsync(master, $"ALTER DATABASE [{name}] SET ALLOW_SNAPSHOT_ISOLATION ON");
+            await ExecuteAsync(master, $"ALTER DATABASE [{name}] SET CHANGE_TRACKING = ON (CHANGE_RETENTION = 1 DAYS, AUTO_CLEANUP = ON)");
+            var app = modern ? "Northstar.Modern" : "Northstar.Legacy";
+#if DEBUG
+            const string configuration = "Debug";
+#else
+            const string configuration = "Release";
+#endif
+            var folder = Path.Combine(Root, "src", app, "bin", configuration, "net10.0");
+            await sandbox.StartAsync(folder, app, modern ? variant : "clean");
+            return sandbox;
+        }
+        catch
+        {
+            await sandbox.DisposeAsync();
+            throw;
+        }
+    }
+
+    internal static async Task ExecuteAsync(string connection, string sql)
+    {
+        await using var db = new SqlConnection(connection);
+        await db.OpenAsync();
+        await using var command = new SqlCommand(sql, db) { CommandTimeout = 60 };
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public ValueTask DisposeAsync() => container?.DisposeAsync() ?? ValueTask.CompletedTask;
+}
+
+public sealed class Sandbox(string connection, Func<Task> drop) : IAsyncDisposable
+{
+    private Process? process;
+    public HttpClient Http { get; } = new(new HttpClientHandler { UseProxy = false })
+        { Timeout = TimeSpan.FromSeconds(20) };
+    public string Connection => connection;
+
+    internal async Task StartAsync(string folder, string app, string variant)
+    {
+        var command = new ProcessStartInfo("dotnet")
+        {
+            WorkingDirectory = folder, UseShellExecute = false, RedirectStandardOutput = true
+        };
+        command.ArgumentList.Add(app + ".dll");
+        command.ArgumentList.Add("--urls");
+        command.ArgumentList.Add("http://127.0.0.1:0");
+        command.Environment.Remove("SHADOW_SQL");
+        command.Environment["ConnectionStrings__Store"] = connection;
+        command.Environment["NORTHSTAR_VARIANT"] = variant;
+        command.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
+        process = Process.Start(command) ?? throw new Exception("Failed to start " + app);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        while (await process.StandardOutput.ReadLineAsync(timeout.Token) is { } line)
+        {
+            if (!line.StartsWith("READY ", StringComparison.Ordinal)) continue;
+            Http.BaseAddress = new Uri(line[6..]);
+            _ = process.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
+            return;
+        }
+        throw new InvalidOperationException(app + " failed during startup.");
+    }
+
+    public async Task<(int Status, JsonElement Receipt)> CheckoutAsync(Checkout request)
+    {
+        using var response = await Http.PostAsJsonAsync("/checkout", request);
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        return ((int)response.StatusCode, JsonSerializer.Deserialize<JsonElement>(bytes));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Http.Dispose();
+        if (process != null)
+        {
+            if (!process.HasExited) process.Kill(entireProcessTree: true);
+            await process.WaitForExitAsync();
+            process.Dispose();
+        }
+        // The name in drop() was generated here and CREATE DATABASE succeeded.
+        await drop();
+    }
+}

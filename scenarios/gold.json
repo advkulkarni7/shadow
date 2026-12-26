@@ -1,0 +1,4 @@
+[
+  { "requestId":"REQ-4", "orderId":"ORD-C", "customerId":"CUS-C", "paymentId":"PAY-C", "tier":"Gold", "subtotalCents":1005 },
+  { "requestId":"REQ-5", "orderId":"ORD-D", "customerId":"CUS-D", "paymentId":"PAY-D", "tier":"Gold", "subtotalCents":10000 }
+]

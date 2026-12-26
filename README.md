@@ -1,0 +1,70 @@
+# Shadow · Northstar checkout
+
+**A $250 ledger can hide a payment on the wrong order.** This Week 1 project runs two independent ASP.NET Core APIs against separate SQL Server databases, compares their receipts and checks where each payment actually landed.
+
+## See the evidence in one minute
+
+Open [the recorded misposting run](examples/mispost.json) and find `REQ-2`. Both APIs confirm a $125 payment for order B. The modern database writes the capture to order A. Inspect the modern `changedKeys` entry for the Captures table and the `check.byOrder` breakdown.
+
+| Final state after two orders and one retry | A | B | Total | Decision |
+|---|---:|---:|---:|---|
+| [Clean](examples/clean.json) | $125 | $125 | $250 | Passed |
+| [Payment on wrong order](examples/mispost.json) | $250 | $0 | $250 | Blocked |
+| [Retry captured twice](examples/duplicate.json) | $125 | $250 | $375 | Blocked |
+
+The receipts match on all three runs after normalizing the two generated metadata fields. The figures above are simulated postings to local tables. No money moves.
+
+## Run it locally
+
+Use the .NET 10 SDK and Docker with Linux containers on a supported x64 machine. Run from the extracted folder containing `Shadow.slnx`. With no `SHADOW_SQL` variable, Testcontainers starts a disposable SQL Server 2022 instance under the SQL Server Developer license for development and testing. The first run downloads dependencies and the database image.
+
+```sh
+dotnet restore --locked-mode
+dotnet run --project src/Shadow.Runner -- mispost
+```
+
+A blocked experiment intentionally exits with code **2**. Inspect the JSON under `results/` and try the clean build.
+
+```sh
+dotnet run --project src/Shadow.Runner -- clean
+dotnet test
+```
+
+A passed experiment exits with **0**. Incomplete evidence returns **3** unless a blocking violation was already established. The JSON retains any earlier steps and records the error. A setup failure before the experiment starts is reported on the console. Run just the comparison tests without Docker or a database with `dotnet test --filter "Category!=Integration"`.
+
+### Existing local SQL Server
+
+To skip Docker, set `SHADOW_SQL` in the current process to a connection string for **a dedicated, disposable SQL Server development instance** with permission to create, configure and drop databases. Keep credentials outside the project. The runner supplies the same development credentials to the two trusted child programs and assigns separate catalogs. Do not use a shared or production server. The named databases that it creates start with `ShadowWeek1_` and a target name followed by a random suffix. Under normal shutdown they are dropped automatically. An interrupted run on an existing server may leave its scratch databases behind.
+
+The release build and full tests were verified on the existing-instance path with SQL Server 2022 Developer. The Docker path was not exercised in the build environment.
+
+## Experiments
+
+Use `dotnet run --project src/Shadow.Runner -- VARIANT [SCENARIO]`. The table shows the default scenario and expected first failure. The CLI selects a known variant of the modern API when it starts. The control stays clean.
+
+| Variant | Fixture | First failing request | What to inspect |
+|---|---|---|---|
+| clean | checkout | None | Two captures and a retry with zero writes |
+| mispost | checkout | REQ-2 | PAY-B belongs to ORD-A in the candidate |
+| duplicate | checkout | REQ-3 | Retry creates a second capture for PAY-B |
+| rounding | gold | REQ-4 | Discount of 100 cents instead of 101 cents |
+| no-gold | gold | REQ-4 | Gold discount missing |
+| missing-field | checkout | REQ-1 | Missing customerId, correct ledger |
+
+Run `clean gold` to verify the clean price calculation. A mismatched fixture may never activate the selected defect. A pass applies only to the actual inputs. Each step shows the current state, so a discrepancy that persists after the next step is still the original discrepancy.
+
+## Architecture and boundaries
+
+- **Northstar.Legacy** stores one ticket with a numeric identity, business keys, a Gold flag and decimal dollar amounts.
+- **Northstar.Modern** stores purchases and captures in separate tables. A GUID foreign key defines the owner. Money uses integer cents. The order's payment reference and the actual capture relationship are checked separately.
+- **Shadow.Runner** owns both API processes, loads ordered requests from `scenarios/` and writes evidence. Its two adapters translate physical rows and preserve the owners of deleted rows. The processes use dynamically allocated loopback ports.
+- **Shadow.Core** has no dependencies on the applications, SQL Server or EF Core. It compares normalized receipts and both ledgers, and evaluates each against [the written contract](docs/northstar-v1.md).
+- **Shadow.Tests** covers the rules in isolation and the real HTTP and SQL boundaries. Integration tests include conflict rejection, moving a payment, deleting it, and disabling tracking.
+
+Each run gets two fresh databases. Both must be empty and equivalent before replay. The runner processes one request at a time and waits for the target to commit. Each reader uses its own synchronization version and a snapshot transaction, checks every user table against the adapter, validates the retention window and reads changed keys. It also projects the full small ledger. This catches writes outside the current request. A missing table, tracking configuration or invalid synchronization window interrupts the comparison.
+
+SQL Server Change Tracking can collapse several writes to the same row into a single entry. It supplies keys and metadata. The previous and current projections supply ownership. The harness relies on isolated databases, one writer and synchronous commits. It does not reconstruct intermediate operations or attribute overlapping requests. See [Microsoft's CHANGETABLE reference](https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/changetable-transact-sql?view=sql-server-ver17) and [snapshot guidance](https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/work-with-change-tracking-sql-server?view=sql-server-ver17).
+
+## Scope
+
+This is the first backend milestone. The fixtures are intentionally small. Full before/after state per request grows quadratically with the number of orders in the stored run. Before scaling, store an initial checkpoint and change sets keyed by business identity. The Angular screens, 1,000-order benchmark and independent evaluation are future work. See [the validation plan](docs/evaluation.md).

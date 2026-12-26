@@ -1,0 +1,79 @@
+using Microsoft.Data.SqlClient;
+using Shadow.Core;
+
+namespace Shadow.Runner.Adapters;
+
+// Raw physical keys are kept on their own side. They permit recovery of a deleted row's prior owner.
+public sealed record Projection(State State, Dictionary<(string Table, string Key),string> Owners);
+public sealed record TrackedTable(string Name, string PrimaryKey);
+
+public interface IProjection
+{
+    TrackedTable[] Tables { get; }
+    Task<Projection> ReadAsync(SqlConnection db, SqlTransaction transaction);
+}
+
+public sealed class LegacyProjection : IProjection
+{
+    public TrackedTable[] Tables => [new("Tickets", "RowNo")];
+
+    public async Task<Projection> ReadAsync(SqlConnection db, SqlTransaction tx)
+    {
+        List<Order> orders = [];
+        List<Capture> captures = [];
+        Dictionary<(string, string),string> owners = [];
+        const string sql = """
+            SELECT CONVERT(varchar(64),RowNo), TicketNo, Buyer, Remittance, IsGold,
+                   Gross, Discount, Paid FROM dbo.Tickets
+            """;
+        await using var query = new SqlCommand(sql, db, tx);
+        await using var rows = await query.ExecuteReaderAsync();
+        while (await rows.ReadAsync())
+        {
+            var id = rows.GetString(1);
+            orders.Add(new Order(id, rows.GetString(2), rows.GetString(3), rows.GetBoolean(4) ? "Gold" : "Standard",
+                Cents(rows.GetDecimal(5)), Cents(rows.GetDecimal(6))));
+            captures.Add(new Capture(rows.GetString(3), id, Cents(rows.GetDecimal(7))));
+            owners.Add(("Tickets", rows.GetString(0)), id);
+        }
+        return new Projection(State.From(orders, captures), owners);
+    }
+
+    private static long Cents(decimal dollars) => checked((long)(dollars * 100m));
+}
+
+public sealed class ModernProjection : IProjection
+{
+    public TrackedTable[] Tables => [new("Purchases", "Id"), new("Captures", "Id")];
+
+    public async Task<Projection> ReadAsync(SqlConnection db, SqlTransaction tx)
+    {
+        List<Order> orders = [];
+        List<Capture> captures = [];
+        Dictionary<(string, string),string> owners = [];
+        const string sql = """
+            SELECT CONVERT(varchar(64),Id), Code, Account, Tier, GrossCents, SavingCents, PaymentReference
+            FROM dbo.Purchases;
+            SELECT CONVERT(varchar(64),c.Id), c.PaymentId, p.Code, c.AmountCents
+            FROM dbo.Captures c LEFT JOIN dbo.Purchases p ON c.PurchaseId = p.Id;
+            """;
+        await using var query = new SqlCommand(sql, db, tx);
+        await using var rows = await query.ExecuteReaderAsync();
+        while (await rows.ReadAsync())
+        {
+            var id = rows.GetString(1);
+            orders.Add(new Order(id, rows.GetString(2), rows.GetString(6), rows.GetString(3),
+                rows.GetInt64(4), rows.GetInt64(5)));
+            owners.Add(("Purchases", rows.GetString(0)), id);
+        }
+
+        await rows.NextResultAsync();
+        while (await rows.ReadAsync())
+        {
+            var owner = rows.IsDBNull(2) ? "<unassigned>" : rows.GetString(2);
+            captures.Add(new Capture(rows.GetString(1), owner, rows.GetInt64(3)));
+            owners.Add(("Captures", rows.GetString(0)), owner);
+        }
+        return new Projection(State.From(orders, captures), owners);
+    }
+}

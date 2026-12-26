@@ -1,0 +1,19 @@
+Release build · .NET SDK 10.0.405 · SQL Server 2022 Developer 16.0.4205.1
+Verified using a dedicated instance through SHADOW_SQL.
+
+Passed Shadow.Tests.RuleTests.A_balanced_same_order_split_is_still_a_violation
+Passed Shadow.Tests.RuleTests.A_legacy_only_error_is_attributed_to_the_legacy_side
+Passed Shadow.Tests.RuleTests.Ignore_only_two_well_formed_metadata_values
+Passed Shadow.Tests.RuleTests.Two_identically_wrong_ledgers_match_but_cannot_pass
+Passed Shadow.Tests.SqlTests.Invalid_input_and_conflicting_reuse_never_write(modern: False)
+Passed Shadow.Tests.SqlTests.Invalid_input_and_conflicting_reuse_never_write(modern: True)
+Passed Shadow.Tests.SqlTests.Half_cent_and_whole_dollar_gold_orders(variant: "no-gold", first: 1005, second: 10000, verdict: "Blocked")
+Passed Shadow.Tests.SqlTests.Half_cent_and_whole_dollar_gold_orders(variant: "clean", first: 904, second: 9000, verdict: "Passed")
+Passed Shadow.Tests.SqlTests.Half_cent_and_whole_dollar_gold_orders(variant: "rounding", first: 905, second: 9000, verdict: "Blocked")
+Passed Shadow.Tests.SqlTests.Misposted_payment_exposes_the_unrequested_recipient_despite_equal_totals
+Passed Shadow.Tests.SqlTests.Ownership_and_deleted_keys_survive_snapshot_changes_and_coverage_loss_fails_closed
+Passed Shadow.Tests.SqlTests.Clean_has_two_distinct_physical_models_and_an_idempotent_retry
+Passed Shadow.Tests.SqlTests.Duplicate_is_a_separate_regression_first_seen_on_the_retry
+Passed Shadow.Tests.SqlTests.Missing_field_fails_even_when_balances_are_correct
+
+14 passed, 0 failed.

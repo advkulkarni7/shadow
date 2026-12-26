@@ -1,0 +1,415 @@
+{
+  "scenario": "checkout",
+  "variant": "clean",
+  "verdict": "Passed",
+  "steps": [
+    {
+      "request": {
+        "requestId": "REQ-1",
+        "orderId": "ORD-A",
+        "customerId": "CUS-A",
+        "paymentId": "PAY-A",
+        "tier": "Standard",
+        "subtotalCents": 12500
+      },
+      "legacy": {
+        "status": 200,
+        "receipt": {
+          "orderId": "ORD-A",
+          "paymentId": "PAY-A",
+          "customerId": "CUS-A",
+          "subtotalCents": 12500,
+          "discountCents": 0,
+          "totalCents": 12500,
+          "receiptId": "bda888a5-ec76-4887-8343-d34590881816",
+          "processedAtUtc": "2026-12-25T20:18:05.9361553Z"
+        },
+        "state": {
+          "orders": [
+            {
+              "orderId": "ORD-A",
+              "customerId": "CUS-A",
+              "paymentReference": "PAY-A",
+              "tier": "Standard",
+              "subtotalCents": 12500,
+              "discountCents": 0
+            }
+          ],
+          "captures": [
+            {
+              "paymentId": "PAY-A",
+              "orderId": "ORD-A",
+              "cents": 12500
+            }
+          ],
+          "totalCents": 12500
+        },
+        "startVersion": 0,
+        "endVersion": 1,
+        "changedKeys": [
+          {
+            "table": "Tickets",
+            "key": "1",
+            "operation": "I",
+            "version": 1,
+            "previousOwner": null,
+            "currentOwner": "ORD-A"
+          }
+        ]
+      },
+      "modern": {
+        "status": 200,
+        "receipt": {
+          "orderId": "ORD-A",
+          "customerId": "CUS-A",
+          "paymentId": "PAY-A",
+          "subtotalCents": 12500,
+          "discountCents": 0,
+          "totalCents": 12500,
+          "receiptId": "ea9dfdfb-ecdd-47ba-8960-ccc907e36ac2",
+          "processedAtUtc": "2026-12-25T20:18:06.7553085Z"
+        },
+        "state": {
+          "orders": [
+            {
+              "orderId": "ORD-A",
+              "customerId": "CUS-A",
+              "paymentReference": "PAY-A",
+              "tier": "Standard",
+              "subtotalCents": 12500,
+              "discountCents": 0
+            }
+          ],
+          "captures": [
+            {
+              "paymentId": "PAY-A",
+              "orderId": "ORD-A",
+              "cents": 12500
+            }
+          ],
+          "totalCents": 12500
+        },
+        "startVersion": 0,
+        "endVersion": 1,
+        "changedKeys": [
+          {
+            "table": "Purchases",
+            "key": "C19950E1-9DD6-4C3E-9ECA-5902D8996FBA",
+            "operation": "I",
+            "version": 1,
+            "previousOwner": null,
+            "currentOwner": "ORD-A"
+          },
+          {
+            "table": "Captures",
+            "key": "57EB3B82-26C9-4051-A7F9-01D9E316CACC",
+            "operation": "I",
+            "version": 1,
+            "previousOwner": null,
+            "currentOwner": "ORD-A"
+          }
+        ]
+      },
+      "check": {
+        "receiptsMatch": true,
+        "stateMatches": true,
+        "byOrder": [
+          {
+            "orderId": "ORD-A",
+            "expected": 12500,
+            "legacy": 12500,
+            "modern": 12500
+          }
+        ],
+        "legacyViolations": [],
+        "modernViolations": [],
+        "verdict": "Passed"
+      }
+    },
+    {
+      "request": {
+        "requestId": "REQ-2",
+        "orderId": "ORD-B",
+        "customerId": "CUS-B",
+        "paymentId": "PAY-B",
+        "tier": "Standard",
+        "subtotalCents": 12500
+      },
+      "legacy": {
+        "status": 200,
+        "receipt": {
+          "orderId": "ORD-B",
+          "paymentId": "PAY-B",
+          "customerId": "CUS-B",
+          "subtotalCents": 12500,
+          "discountCents": 0,
+          "totalCents": 12500,
+          "receiptId": "a8b23fd4-939d-474b-b9fa-6aa22cbd049e",
+          "processedAtUtc": "2026-12-25T20:18:06.9482722Z"
+        },
+        "state": {
+          "orders": [
+            {
+              "orderId": "ORD-A",
+              "customerId": "CUS-A",
+              "paymentReference": "PAY-A",
+              "tier": "Standard",
+              "subtotalCents": 12500,
+              "discountCents": 0
+            },
+            {
+              "orderId": "ORD-B",
+              "customerId": "CUS-B",
+              "paymentReference": "PAY-B",
+              "tier": "Standard",
+              "subtotalCents": 12500,
+              "discountCents": 0
+            }
+          ],
+          "captures": [
+            {
+              "paymentId": "PAY-A",
+              "orderId": "ORD-A",
+              "cents": 12500
+            },
+            {
+              "paymentId": "PAY-B",
+              "orderId": "ORD-B",
+              "cents": 12500
+            }
+          ],
+          "totalCents": 25000
+        },
+        "startVersion": 1,
+        "endVersion": 2,
+        "changedKeys": [
+          {
+            "table": "Tickets",
+            "key": "2",
+            "operation": "I",
+            "version": 2,
+            "previousOwner": null,
+            "currentOwner": "ORD-B"
+          }
+        ]
+      },
+      "modern": {
+        "status": 200,
+        "receipt": {
+          "orderId": "ORD-B",
+          "customerId": "CUS-B",
+          "paymentId": "PAY-B",
+          "subtotalCents": 12500,
+          "discountCents": 0,
+          "totalCents": 12500,
+          "receiptId": "e4ba834a-533a-4d83-b0ab-99f6166804e7",
+          "processedAtUtc": "2026-12-25T20:18:07.0539976Z"
+        },
+        "state": {
+          "orders": [
+            {
+              "orderId": "ORD-A",
+              "customerId": "CUS-A",
+              "paymentReference": "PAY-A",
+              "tier": "Standard",
+              "subtotalCents": 12500,
+              "discountCents": 0
+            },
+            {
+              "orderId": "ORD-B",
+              "customerId": "CUS-B",
+              "paymentReference": "PAY-B",
+              "tier": "Standard",
+              "subtotalCents": 12500,
+              "discountCents": 0
+            }
+          ],
+          "captures": [
+            {
+              "paymentId": "PAY-A",
+              "orderId": "ORD-A",
+              "cents": 12500
+            },
+            {
+              "paymentId": "PAY-B",
+              "orderId": "ORD-B",
+              "cents": 12500
+            }
+          ],
+          "totalCents": 25000
+        },
+        "startVersion": 1,
+        "endVersion": 2,
+        "changedKeys": [
+          {
+            "table": "Purchases",
+            "key": "3AFEAB3C-9A14-4BB0-9691-CBC1D57904E5",
+            "operation": "I",
+            "version": 2,
+            "previousOwner": null,
+            "currentOwner": "ORD-B"
+          },
+          {
+            "table": "Captures",
+            "key": "5739BDC8-D83F-4A8A-A771-DAADA8E5ACE9",
+            "operation": "I",
+            "version": 2,
+            "previousOwner": null,
+            "currentOwner": "ORD-B"
+          }
+        ]
+      },
+      "check": {
+        "receiptsMatch": true,
+        "stateMatches": true,
+        "byOrder": [
+          {
+            "orderId": "ORD-A",
+            "expected": 12500,
+            "legacy": 12500,
+            "modern": 12500
+          },
+          {
+            "orderId": "ORD-B",
+            "expected": 12500,
+            "legacy": 12500,
+            "modern": 12500
+          }
+        ],
+        "legacyViolations": [],
+        "modernViolations": [],
+        "verdict": "Passed"
+      }
+    },
+    {
+      "request": {
+        "requestId": "REQ-3",
+        "orderId": "ORD-B",
+        "customerId": "CUS-B",
+        "paymentId": "PAY-B",
+        "tier": "Standard",
+        "subtotalCents": 12500
+      },
+      "legacy": {
+        "status": 200,
+        "receipt": {
+          "orderId": "ORD-B",
+          "paymentId": "PAY-B",
+          "customerId": "CUS-B",
+          "subtotalCents": 12500,
+          "discountCents": 0,
+          "totalCents": 12500,
+          "receiptId": "327a5c71-f54e-4767-ba59-21e782d770c2",
+          "processedAtUtc": "2026-12-25T20:18:07.1146425Z"
+        },
+        "state": {
+          "orders": [
+            {
+              "orderId": "ORD-A",
+              "customerId": "CUS-A",
+              "paymentReference": "PAY-A",
+              "tier": "Standard",
+              "subtotalCents": 12500,
+              "discountCents": 0
+            },
+            {
+              "orderId": "ORD-B",
+              "customerId": "CUS-B",
+              "paymentReference": "PAY-B",
+              "tier": "Standard",
+              "subtotalCents": 12500,
+              "discountCents": 0
+            }
+          ],
+          "captures": [
+            {
+              "paymentId": "PAY-A",
+              "orderId": "ORD-A",
+              "cents": 12500
+            },
+            {
+              "paymentId": "PAY-B",
+              "orderId": "ORD-B",
+              "cents": 12500
+            }
+          ],
+          "totalCents": 25000
+        },
+        "startVersion": 2,
+        "endVersion": 2,
+        "changedKeys": []
+      },
+      "modern": {
+        "status": 200,
+        "receipt": {
+          "orderId": "ORD-B",
+          "customerId": "CUS-B",
+          "paymentId": "PAY-B",
+          "subtotalCents": 12500,
+          "discountCents": 0,
+          "totalCents": 12500,
+          "receiptId": "cc84af9e-92d1-4105-9c4e-65652bc7daad",
+          "processedAtUtc": "2026-12-25T20:18:07.1545394Z"
+        },
+        "state": {
+          "orders": [
+            {
+              "orderId": "ORD-A",
+              "customerId": "CUS-A",
+              "paymentReference": "PAY-A",
+              "tier": "Standard",
+              "subtotalCents": 12500,
+              "discountCents": 0
+            },
+            {
+              "orderId": "ORD-B",
+              "customerId": "CUS-B",
+              "paymentReference": "PAY-B",
+              "tier": "Standard",
+              "subtotalCents": 12500,
+              "discountCents": 0
+            }
+          ],
+          "captures": [
+            {
+              "paymentId": "PAY-A",
+              "orderId": "ORD-A",
+              "cents": 12500
+            },
+            {
+              "paymentId": "PAY-B",
+              "orderId": "ORD-B",
+              "cents": 12500
+            }
+          ],
+          "totalCents": 25000
+        },
+        "startVersion": 2,
+        "endVersion": 2,
+        "changedKeys": []
+      },
+      "check": {
+        "receiptsMatch": true,
+        "stateMatches": true,
+        "byOrder": [
+          {
+            "orderId": "ORD-A",
+            "expected": 12500,
+            "legacy": 12500,
+            "modern": 12500
+          },
+          {
+            "orderId": "ORD-B",
+            "expected": 12500,
+            "legacy": 12500,
+            "modern": 12500
+          }
+        ],
+        "legacyViolations": [],
+        "modernViolations": [],
+        "verdict": "Passed"
+      }
+    }
+  ],
+  "error": null
+}

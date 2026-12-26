@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Northstar.Legacy/Northstar.Legacy.csproj" />
+    <Project Path="src/Northstar.Modern/Northstar.Modern.csproj" />
+    <Project Path="src/Shadow.Core/Shadow.Core.csproj" />
+    <Project Path="src/Shadow.Runner/Shadow.Runner.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Shadow.Tests/Shadow.Tests.csproj" />
+  </Folder>
+</Solution>
