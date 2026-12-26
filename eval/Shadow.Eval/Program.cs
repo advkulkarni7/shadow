@@ -8,8 +8,65 @@ return args.FirstOrDefault() switch
     "list" => List(root),
     "mutants" => await MutantsAsync(root),
     "truth" => await TruthAsync(root),
+    "score" => await ScoreAsync(root),
     _ => Usage()
 };
+
+// Runs the frozen Shadow against every mutant on every scenario and scores each one against the
+// recorded ground truth. First it reruns clean, from this tree's own build and from the unmutated
+// twin build, to count false alarms. Full reports go to eval/reports/, which is not committed.
+static async Task<int> ScoreAsync(string root)
+{
+    var truth = JsonSerializer.Deserialize<TruthFile>(
+        File.ReadAllText(Path.Combine(root, "eval", "results", "truth.json")), Evaluation.Json)!;
+    var tried = JsonSerializer.Deserialize<List<Tried>>(
+        File.ReadAllText(Path.Combine(root, "eval", "mutants", "candidates.json")), Evaluation.Json)!;
+    var builds = tried.Where(t => t.Build != null).ToDictionary(t => t.Status, t => Builds.Folder(root, t.Build!));
+    var reports = Directory.CreateDirectory(Path.Combine(root, "eval", "reports")).FullName;
+    var compact = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    await using var lab = await Lab.OpenAsync();
+
+    List<CleanRun> clean = [];
+    foreach (var scenario in Evaluation.Scenarios)
+    {
+        foreach (var (name, build) in new[] { ("source tree", (string?)null), ("unmutated twin build", Builds.Folder(root, "baseline")) })
+        {
+            var report = await Experiment.RunAsync(lab, scenario, "clean", candidate: build);
+            clean.Add(new CleanRun(scenario, name, report.Verdict, report.Error));
+            Console.WriteLine($"clean {scenario} from the {name}: {report.Verdict}");
+        }
+    }
+
+    List<MutantScore> scores = [];
+    foreach (var mutant in truth.Mutants)
+    {
+        List<ShadowRun> runs = [];
+        foreach (var scenario in Evaluation.Scenarios)
+        {
+            var report = await Experiment.RunAsync(lab, scenario, "clean", candidate: builds[mutant.Id]);
+            await File.WriteAllTextAsync(Path.Combine(reports, $"{mutant.Id}-{scenario}.json"), JsonSerializer.Serialize(report, compact));
+            runs.Add(new ShadowRun(scenario, report.Verdict,
+                report.Steps.Where(s => s.Check.Verdict == "Blocked").Select(s => s.Request.RequestId).ToArray(),
+                report.Summary.Groups.Select(g => g.Id).ToArray(), report.Stopped, report.Error));
+        }
+        var outcome = Scoring.Classify(mutant.Id, mutant.Scenarios, runs);
+        scores.Add(new MutantScore(mutant.Id, mutant.Operator, mutant.Line, mutant.After, outcome, runs.ToArray()));
+        Console.WriteLine($"{mutant.Id}: {outcome.Result} {outcome.DetectedAt} {outcome.Note}");
+    }
+
+    var counts = new Dictionary<string, int>
+    {
+        [Scoring.Detected] = scores.Count(s => s.Outcome.Result == Scoring.Detected),
+        [Scoring.Missed] = scores.Count(s => s.Outcome.Result == Scoring.Missed),
+        [Scoring.Inconclusive] = scores.Count(s => s.Outcome.Result == Scoring.Inconclusive),
+        [Scoring.Equivalent] = scores.Count(s => s.Outcome.Result == Scoring.Equivalent),
+        ["invalid"] = tried.Count(t => t.Status == "invalid"),
+        ["falseAlarmsOnClean"] = clean.Count(c => c.Verdict != "Passed"),
+    };
+    Console.WriteLine(string.Join(", ", counts.Select(kv => $"{kv.Key} {kv.Value}")));
+    await Evaluation.WriteAsync(root, "scores.json", new { counts, clean, mutants = scores });
+    return 0;
+}
 
 // The ground truth, recorded before Shadow sees any mutant. Replays every scenario against the
 // unmutated build and against each kept mutant, and writes where each mutant's behaviour differs
@@ -136,12 +193,15 @@ static async Task<string?> BuildAndStartAsync(string root, Lab lab, string name,
 
 static int Usage()
 {
-    Console.Error.WriteLine("Usage: dotnet run --project eval/Shadow.Eval -- list | mutants | truth");
+    Console.Error.WriteLine("Usage: dotnet run --project eval/Shadow.Eval -- list | mutants | truth | score");
     return 64;
 }
 
 /// <summary>The ground truth for one kept mutant.</summary>
 public sealed record MutantTruth(string Id, string Operator, int Line, string Before, string After, TruthRun[] Scenarios);
+public sealed record TruthFile(string Method, MutantTruth[] Mutants);
+public sealed record CleanRun(string Scenario, string Build, string Verdict, string? Error);
+public sealed record MutantScore(string Id, string Operator, int Line, string After, Outcome Outcome, ShadowRun[] Runs);
 
 public static class Evaluation
 {
