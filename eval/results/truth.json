@@ -1,0 +1,810 @@
+{
+  "method": "Each scenario replayed against the unmutated build and each mutant, comparing every reply (receiptId and processedAtUtc masked) and every request\u0027s database change (primary keys dropped, foreign keys translated to the referenced row\u0027s business key). Two runs of the unmutated build matched.",
+  "mutants": [
+    {
+      "id": "M01",
+      "operator": "CONDITION",
+      "line": 19,
+      "before": "var prior = await db.Purchases.Where(p =\u003E p.Code == x.OrderId || p.PaymentReference == x.PaymentId)",
+      "after": "var prior = await db.Purchases.Where(p =\u003E p.Code == x.OrderId)",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [],
+          "examples": []
+        }
+      ]
+    },
+    {
+      "id": "M02",
+      "operator": "CONST",
+      "line": 81,
+      "before": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 1 and \u003C= 48 }",
+      "after": "new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s =\u003E s is { Length: \u003E= 1 and \u003C= 47 }",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [],
+          "examples": []
+        }
+      ]
+    },
+    {
+      "id": "M03",
+      "operator": "CONST",
+      "line": 21,
+      "before": "if (prior.Count \u003E 1) return Results.Conflict();",
+      "after": "if (prior.Count \u003E 2) return Results.Conflict();",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [],
+          "examples": []
+        }
+      ]
+    },
+    {
+      "id": "M04",
+      "operator": "SWAP",
+      "line": 37,
+      "before": "Code = x.OrderId, Account = x.CustomerId, Tier = x.Tier, GrossCents = x.SubtotalCents,",
+      "after": "Code = x.OrderId, Account = x.Tier, Tier = x.CustomerId, GrossCents = x.SubtotalCents,",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3"
+          ],
+          "examples": [
+            "REQ-1: reply was 200 {\u0022customerId\u0022:\u0022Standard\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-A\u0022,\u0022paymentId\u0022:\u0022PAY-A\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}, not 200 {\u0022customerId\u0022:\u0022CUS-A\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-A\u0022,\u0022paymentId\u0022:\u0022PAY-A\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}",
+            "REQ-1: database change was \u002B[Captures(AmountCents=12500, PaymentId=PAY-A, PurchaseId-\u003ECode=ORD-A); Purchases(Account=Standard, Code=ORD-A, GrossCents=12500, PaymentReference=PAY-A, SavingCents=0, Tier=CUS-A)] -[], not \u002B[Captures(AmountCents=12500, PaymentId=PAY-A, PurchaseId-\u003ECode=ORD-A); Purchases(Account=CUS-A, Code=ORD-A, GrossCents=12500, PaymentReference=PAY-A, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-2: reply was 200 {\u0022customerId\u0022:\u0022Standard\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}, not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}"
+          ]
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [
+            "REQ-4",
+            "REQ-5"
+          ],
+          "examples": [
+            "REQ-4: reply was 200 {\u0022customerId\u0022:\u0022Gold\u0022,\u0022discountCents\u0022:101,\u0022orderId\u0022:\u0022ORD-C\u0022,\u0022paymentId\u0022:\u0022PAY-C\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:1005,\u0022totalCents\u0022:904}, not 200 {\u0022customerId\u0022:\u0022CUS-C\u0022,\u0022discountCents\u0022:101,\u0022orderId\u0022:\u0022ORD-C\u0022,\u0022paymentId\u0022:\u0022PAY-C\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:1005,\u0022totalCents\u0022:904}",
+            "REQ-4: database change was \u002B[Captures(AmountCents=904, PaymentId=PAY-C, PurchaseId-\u003ECode=ORD-C); Purchases(Account=Gold, Code=ORD-C, GrossCents=1005, PaymentReference=PAY-C, SavingCents=101, Tier=CUS-C)] -[], not \u002B[Captures(AmountCents=904, PaymentId=PAY-C, PurchaseId-\u003ECode=ORD-C); Purchases(Account=CUS-C, Code=ORD-C, GrossCents=1005, PaymentReference=PAY-C, SavingCents=101, Tier=Gold)] -[]",
+            "REQ-5: reply was 200 {\u0022customerId\u0022:\u0022Gold\u0022,\u0022discountCents\u0022:1000,\u0022orderId\u0022:\u0022ORD-D\u0022,\u0022paymentId\u0022:\u0022PAY-D\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9000}, not 200 {\u0022customerId\u0022:\u0022CUS-D\u0022,\u0022discountCents\u0022:1000,\u0022orderId\u0022:\u0022ORD-D\u0022,\u0022paymentId\u0022:\u0022PAY-D\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9000}"
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0001",
+            "REQ-0002",
+            "REQ-0003",
+            "REQ-0004",
+            "REQ-0005",
+            "REQ-0006",
+            "REQ-0007",
+            "REQ-0008",
+            "REQ-0009",
+            "REQ-0010",
+            "REQ-0011",
+            "REQ-0012",
+            "REQ-0013",
+            "REQ-0014",
+            "REQ-0015",
+            "REQ-0016",
+            "REQ-0017",
+            "REQ-0018",
+            "REQ-0019",
+            "REQ-0020",
+            "REQ-0021",
+            "REQ-0022",
+            "REQ-0023",
+            "REQ-0024",
+            "REQ-0025",
+            "REQ-0026",
+            "REQ-0027",
+            "REQ-0028",
+            "REQ-0029",
+            "REQ-0030",
+            "REQ-0031",
+            "REQ-0032",
+            "REQ-0033",
+            "REQ-0034",
+            "REQ-0035",
+            "REQ-0036",
+            "REQ-0037",
+            "REQ-0038",
+            "REQ-0039",
+            "REQ-0040",
+            "REQ-0041",
+            "REQ-0042",
+            "REQ-0043",
+            "REQ-0044",
+            "REQ-0045",
+            "REQ-0046",
+            "REQ-0047",
+            "REQ-0048",
+            "REQ-0049",
+            "REQ-0050",
+            "REQ-0051",
+            "REQ-0052",
+            "REQ-0053",
+            "REQ-0054",
+            "REQ-0055",
+            "REQ-0056",
+            "REQ-0057",
+            "REQ-0058",
+            "REQ-0059",
+            "REQ-0060",
+            "REQ-0061",
+            "REQ-0062",
+            "REQ-0063",
+            "REQ-0064",
+            "REQ-0065",
+            "REQ-0066",
+            "REQ-0067",
+            "REQ-0068",
+            "REQ-0069",
+            "REQ-0070",
+            "REQ-0071",
+            "REQ-0072",
+            "REQ-0073",
+            "REQ-0074",
+            "REQ-0075",
+            "REQ-0076",
+            "REQ-0077",
+            "REQ-0078",
+            "REQ-0079",
+            "REQ-0080",
+            "REQ-0081",
+            "REQ-0082",
+            "REQ-0083",
+            "REQ-0084",
+            "REQ-0085",
+            "REQ-0086",
+            "REQ-0087",
+            "REQ-0088",
+            "REQ-0089",
+            "REQ-0090",
+            "REQ-0091",
+            "REQ-0092",
+            "REQ-0093",
+            "REQ-0094",
+            "REQ-0095",
+            "REQ-0096",
+            "REQ-0097",
+            "REQ-0098",
+            "REQ-0099",
+            "REQ-0100",
+            "REQ-0101",
+            "REQ-0102",
+            "REQ-0103",
+            "REQ-0104",
+            "REQ-0105",
+            "REQ-0106",
+            "REQ-0107"
+          ],
+          "examples": [
+            "REQ-0001: reply was 200 {\u0022customerId\u0022:\u0022Standard\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0001\u0022,\u0022paymentId\u0022:\u0022PAY-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:614,\u0022totalCents\u0022:614}, not 200 {\u0022customerId\u0022:\u0022CUS-0009\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0001\u0022,\u0022paymentId\u0022:\u0022PAY-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:614,\u0022totalCents\u0022:614}",
+            "REQ-0001: database change was \u002B[Captures(AmountCents=614, PaymentId=PAY-0001, PurchaseId-\u003ECode=ORD-0001); Purchases(Account=Standard, Code=ORD-0001, GrossCents=614, PaymentReference=PAY-0001, SavingCents=0, Tier=CUS-0009)] -[], not \u002B[Captures(AmountCents=614, PaymentId=PAY-0001, PurchaseId-\u003ECode=ORD-0001); Purchases(Account=CUS-0009, Code=ORD-0001, GrossCents=614, PaymentReference=PAY-0001, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-0002: reply was 200 {\u0022customerId\u0022:\u0022Gold\u0022,\u0022discountCents\u0022:1715,\u0022orderId\u0022:\u0022ORD-0002\u0022,\u0022paymentId\u0022:\u0022PAY-0002\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:17145,\u0022totalCents\u0022:15430}, not 200 {\u0022customerId\u0022:\u0022CUS-0001\u0022,\u0022discountCents\u0022:1715,\u0022orderId\u0022:\u0022ORD-0002\u0022,\u0022paymentId\u0022:\u0022PAY-0002\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:17145,\u0022totalCents\u0022:15430}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M05",
+      "operator": "CONST",
+      "line": 34,
+      "before": "? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 0L;",
+      "after": "? (long)Math.Round(x.SubtotalCents / 9m, rounding) : 0L;",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [
+            "REQ-4",
+            "REQ-5"
+          ],
+          "examples": [
+            "REQ-4: reply was 200 {\u0022customerId\u0022:\u0022CUS-C\u0022,\u0022discountCents\u0022:112,\u0022orderId\u0022:\u0022ORD-C\u0022,\u0022paymentId\u0022:\u0022PAY-C\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:1005,\u0022totalCents\u0022:893}, not 200 {\u0022customerId\u0022:\u0022CUS-C\u0022,\u0022discountCents\u0022:101,\u0022orderId\u0022:\u0022ORD-C\u0022,\u0022paymentId\u0022:\u0022PAY-C\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:1005,\u0022totalCents\u0022:904}",
+            "REQ-4: database change was \u002B[Captures(AmountCents=893, PaymentId=PAY-C, PurchaseId-\u003ECode=ORD-C); Purchases(Account=CUS-C, Code=ORD-C, GrossCents=1005, PaymentReference=PAY-C, SavingCents=112, Tier=Gold)] -[], not \u002B[Captures(AmountCents=904, PaymentId=PAY-C, PurchaseId-\u003ECode=ORD-C); Purchases(Account=CUS-C, Code=ORD-C, GrossCents=1005, PaymentReference=PAY-C, SavingCents=101, Tier=Gold)] -[]",
+            "REQ-5: reply was 200 {\u0022customerId\u0022:\u0022CUS-D\u0022,\u0022discountCents\u0022:1111,\u0022orderId\u0022:\u0022ORD-D\u0022,\u0022paymentId\u0022:\u0022PAY-D\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:8889}, not 200 {\u0022customerId\u0022:\u0022CUS-D\u0022,\u0022discountCents\u0022:1000,\u0022orderId\u0022:\u0022ORD-D\u0022,\u0022paymentId\u0022:\u0022PAY-D\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9000}"
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0002",
+            "REQ-0006",
+            "REQ-0007",
+            "REQ-0015",
+            "REQ-0016",
+            "REQ-0017",
+            "REQ-0022",
+            "REQ-0025",
+            "REQ-0031",
+            "REQ-0035",
+            "REQ-0037",
+            "REQ-0038",
+            "REQ-0039",
+            "REQ-0040",
+            "REQ-0042",
+            "REQ-0043",
+            "REQ-0049",
+            "REQ-0053",
+            "REQ-0054",
+            "REQ-0056",
+            "REQ-0059",
+            "REQ-0064",
+            "REQ-0070",
+            "REQ-0072",
+            "REQ-0073",
+            "REQ-0076",
+            "REQ-0079",
+            "REQ-0080",
+            "REQ-0081",
+            "REQ-0083",
+            "REQ-0084",
+            "REQ-0091",
+            "REQ-0093",
+            "REQ-0096",
+            "REQ-0099",
+            "REQ-0101",
+            "REQ-0103",
+            "REQ-0104",
+            "REQ-0105"
+          ],
+          "examples": [
+            "REQ-0002: reply was 200 {\u0022customerId\u0022:\u0022CUS-0001\u0022,\u0022discountCents\u0022:1905,\u0022orderId\u0022:\u0022ORD-0002\u0022,\u0022paymentId\u0022:\u0022PAY-0002\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:17145,\u0022totalCents\u0022:15240}, not 200 {\u0022customerId\u0022:\u0022CUS-0001\u0022,\u0022discountCents\u0022:1715,\u0022orderId\u0022:\u0022ORD-0002\u0022,\u0022paymentId\u0022:\u0022PAY-0002\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:17145,\u0022totalCents\u0022:15430}",
+            "REQ-0002: database change was \u002B[Captures(AmountCents=15240, PaymentId=PAY-0002, PurchaseId-\u003ECode=ORD-0002); Purchases(Account=CUS-0001, Code=ORD-0002, GrossCents=17145, PaymentReference=PAY-0002, SavingCents=1905, Tier=Gold)] -[], not \u002B[Captures(AmountCents=15430, PaymentId=PAY-0002, PurchaseId-\u003ECode=ORD-0002); Purchases(Account=CUS-0001, Code=ORD-0002, GrossCents=17145, PaymentReference=PAY-0002, SavingCents=1715, Tier=Gold)] -[]",
+            "REQ-0006: reply was 200 {\u0022customerId\u0022:\u0022CUS-0023\u0022,\u0022discountCents\u0022:6575,\u0022orderId\u0022:\u0022ORD-0005\u0022,\u0022paymentId\u0022:\u0022PAY-0005\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:59178,\u0022totalCents\u0022:52603}, not 200 {\u0022customerId\u0022:\u0022CUS-0023\u0022,\u0022discountCents\u0022:5918,\u0022orderId\u0022:\u0022ORD-0005\u0022,\u0022paymentId\u0022:\u0022PAY-0005\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:59178,\u0022totalCents\u0022:53260}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M06",
+      "operator": "CONDITION",
+      "line": 25,
+      "before": "if (order.Code != x.OrderId || order.PaymentReference != x.PaymentId ||",
+      "after": "if (order.Code != x.OrderId ||",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [],
+          "examples": []
+        }
+      ]
+    },
+    {
+      "id": "M07",
+      "operator": "ARITH",
+      "line": 54,
+      "before": "PurchaseId = owner, PaymentId = x.PaymentId, AmountCents = order.GrossCents - order.SavingCents",
+      "after": "PurchaseId = owner, PaymentId = x.PaymentId, AmountCents = order.GrossCents \u002B order.SavingCents",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [
+            "REQ-4",
+            "REQ-5"
+          ],
+          "examples": [
+            "REQ-4: database change was \u002B[Captures(AmountCents=1106, PaymentId=PAY-C, PurchaseId-\u003ECode=ORD-C); Purchases(Account=CUS-C, Code=ORD-C, GrossCents=1005, PaymentReference=PAY-C, SavingCents=101, Tier=Gold)] -[], not \u002B[Captures(AmountCents=904, PaymentId=PAY-C, PurchaseId-\u003ECode=ORD-C); Purchases(Account=CUS-C, Code=ORD-C, GrossCents=1005, PaymentReference=PAY-C, SavingCents=101, Tier=Gold)] -[]",
+            "REQ-5: database change was \u002B[Captures(AmountCents=11000, PaymentId=PAY-D, PurchaseId-\u003ECode=ORD-D); Purchases(Account=CUS-D, Code=ORD-D, GrossCents=10000, PaymentReference=PAY-D, SavingCents=1000, Tier=Gold)] -[], not \u002B[Captures(AmountCents=9000, PaymentId=PAY-D, PurchaseId-\u003ECode=ORD-D); Purchases(Account=CUS-D, Code=ORD-D, GrossCents=10000, PaymentReference=PAY-D, SavingCents=1000, Tier=Gold)] -[]"
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0002",
+            "REQ-0006",
+            "REQ-0007",
+            "REQ-0015",
+            "REQ-0016",
+            "REQ-0017",
+            "REQ-0022",
+            "REQ-0025",
+            "REQ-0035",
+            "REQ-0037",
+            "REQ-0038",
+            "REQ-0039",
+            "REQ-0040",
+            "REQ-0042",
+            "REQ-0043",
+            "REQ-0049",
+            "REQ-0053",
+            "REQ-0054",
+            "REQ-0056",
+            "REQ-0059",
+            "REQ-0064",
+            "REQ-0070",
+            "REQ-0072",
+            "REQ-0073",
+            "REQ-0076",
+            "REQ-0079",
+            "REQ-0080",
+            "REQ-0081",
+            "REQ-0083",
+            "REQ-0084",
+            "REQ-0091",
+            "REQ-0093",
+            "REQ-0096",
+            "REQ-0099",
+            "REQ-0101",
+            "REQ-0103",
+            "REQ-0104",
+            "REQ-0105"
+          ],
+          "examples": [
+            "REQ-0002: database change was \u002B[Captures(AmountCents=18860, PaymentId=PAY-0002, PurchaseId-\u003ECode=ORD-0002); Purchases(Account=CUS-0001, Code=ORD-0002, GrossCents=17145, PaymentReference=PAY-0002, SavingCents=1715, Tier=Gold)] -[], not \u002B[Captures(AmountCents=15430, PaymentId=PAY-0002, PurchaseId-\u003ECode=ORD-0002); Purchases(Account=CUS-0001, Code=ORD-0002, GrossCents=17145, PaymentReference=PAY-0002, SavingCents=1715, Tier=Gold)] -[]",
+            "REQ-0006: database change was \u002B[Captures(AmountCents=65096, PaymentId=PAY-0005, PurchaseId-\u003ECode=ORD-0005); Purchases(Account=CUS-0023, Code=ORD-0005, GrossCents=59178, PaymentReference=PAY-0005, SavingCents=5918, Tier=Gold)] -[], not \u002B[Captures(AmountCents=53260, PaymentId=PAY-0005, PurchaseId-\u003ECode=ORD-0005); Purchases(Account=CUS-0023, Code=ORD-0005, GrossCents=59178, PaymentReference=PAY-0005, SavingCents=5918, Tier=Gold)] -[]",
+            "REQ-0007: database change was \u002B[Captures(AmountCents=76329, PaymentId=PAY-0006, PurchaseId-\u003ECode=ORD-0006); Purchases(Account=CUS-0011, Code=ORD-0006, GrossCents=69390, PaymentReference=PAY-0006, SavingCents=6939, Tier=Gold)] -[], not \u002B[Captures(AmountCents=62451, PaymentId=PAY-0006, PurchaseId-\u003ECode=ORD-0006); Purchases(Account=CUS-0011, Code=ORD-0006, GrossCents=69390, PaymentReference=PAY-0006, SavingCents=6939, Tier=Gold)] -[]"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M08",
+      "operator": "CONST",
+      "line": 34,
+      "before": "? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 0L;",
+      "after": "? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 1L;",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3"
+          ],
+          "examples": [
+            "REQ-1: reply was 200 {\u0022customerId\u0022:\u0022CUS-A\u0022,\u0022discountCents\u0022:1,\u0022orderId\u0022:\u0022ORD-A\u0022,\u0022paymentId\u0022:\u0022PAY-A\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12499}, not 200 {\u0022customerId\u0022:\u0022CUS-A\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-A\u0022,\u0022paymentId\u0022:\u0022PAY-A\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}",
+            "REQ-1: database change was \u002B[Captures(AmountCents=12499, PaymentId=PAY-A, PurchaseId-\u003ECode=ORD-A); Purchases(Account=CUS-A, Code=ORD-A, GrossCents=12500, PaymentReference=PAY-A, SavingCents=1, Tier=Standard)] -[], not \u002B[Captures(AmountCents=12500, PaymentId=PAY-A, PurchaseId-\u003ECode=ORD-A); Purchases(Account=CUS-A, Code=ORD-A, GrossCents=12500, PaymentReference=PAY-A, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-2: reply was 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022discountCents\u0022:1,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12499}, not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}"
+          ]
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0001",
+            "REQ-0003",
+            "REQ-0004",
+            "REQ-0005",
+            "REQ-0008",
+            "REQ-0009",
+            "REQ-0010",
+            "REQ-0011",
+            "REQ-0012",
+            "REQ-0013",
+            "REQ-0014",
+            "REQ-0018",
+            "REQ-0019",
+            "REQ-0020",
+            "REQ-0021",
+            "REQ-0023",
+            "REQ-0024",
+            "REQ-0026",
+            "REQ-0027",
+            "REQ-0028",
+            "REQ-0029",
+            "REQ-0030",
+            "REQ-0032",
+            "REQ-0033",
+            "REQ-0034",
+            "REQ-0036",
+            "REQ-0041",
+            "REQ-0044",
+            "REQ-0045",
+            "REQ-0046",
+            "REQ-0047",
+            "REQ-0048",
+            "REQ-0050",
+            "REQ-0051",
+            "REQ-0052",
+            "REQ-0055",
+            "REQ-0057",
+            "REQ-0058",
+            "REQ-0060",
+            "REQ-0061",
+            "REQ-0062",
+            "REQ-0063",
+            "REQ-0065",
+            "REQ-0066",
+            "REQ-0067",
+            "REQ-0068",
+            "REQ-0069",
+            "REQ-0071",
+            "REQ-0074",
+            "REQ-0075",
+            "REQ-0077",
+            "REQ-0078",
+            "REQ-0082",
+            "REQ-0085",
+            "REQ-0086",
+            "REQ-0087",
+            "REQ-0088",
+            "REQ-0089",
+            "REQ-0090",
+            "REQ-0092",
+            "REQ-0094",
+            "REQ-0095",
+            "REQ-0097",
+            "REQ-0098",
+            "REQ-0100",
+            "REQ-0102",
+            "REQ-0106",
+            "REQ-0107"
+          ],
+          "examples": [
+            "REQ-0001: reply was 200 {\u0022customerId\u0022:\u0022CUS-0009\u0022,\u0022discountCents\u0022:1,\u0022orderId\u0022:\u0022ORD-0001\u0022,\u0022paymentId\u0022:\u0022PAY-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:614,\u0022totalCents\u0022:613}, not 200 {\u0022customerId\u0022:\u0022CUS-0009\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0001\u0022,\u0022paymentId\u0022:\u0022PAY-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:614,\u0022totalCents\u0022:614}",
+            "REQ-0001: database change was \u002B[Captures(AmountCents=613, PaymentId=PAY-0001, PurchaseId-\u003ECode=ORD-0001); Purchases(Account=CUS-0009, Code=ORD-0001, GrossCents=614, PaymentReference=PAY-0001, SavingCents=1, Tier=Standard)] -[], not \u002B[Captures(AmountCents=614, PaymentId=PAY-0001, PurchaseId-\u003ECode=ORD-0001); Purchases(Account=CUS-0009, Code=ORD-0001, GrossCents=614, PaymentReference=PAY-0001, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-0003: reply was 200 {\u0022customerId\u0022:\u0022CUS-0008\u0022,\u0022discountCents\u0022:1,\u0022orderId\u0022:\u0022ORD-0003\u0022,\u0022paymentId\u0022:\u0022PAY-0003\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:72157,\u0022totalCents\u0022:72156}, not 200 {\u0022customerId\u0022:\u0022CUS-0008\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0003\u0022,\u0022paymentId\u0022:\u0022PAY-0003\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:72157,\u0022totalCents\u0022:72157}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M09",
+      "operator": "CONDITION",
+      "line": 25,
+      "before": "if (order.Code != x.OrderId || order.PaymentReference != x.PaymentId ||\norder.Account != x.CustomerId || order.GrossCents != x.SubtotalCents || order.Tier != x.Tier)",
+      "after": "if (true)",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [
+            "REQ-3"
+          ],
+          "examples": [
+            "REQ-3: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}"
+          ]
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0004",
+            "REQ-0031",
+            "REQ-0058",
+            "REQ-0082",
+            "REQ-0095",
+            "REQ-0098",
+            "REQ-0107"
+          ],
+          "examples": [
+            "REQ-0004: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-0008\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0003\u0022,\u0022paymentId\u0022:\u0022PAY-0003\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:72157,\u0022totalCents\u0022:72157}",
+            "REQ-0031: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-0023\u0022,\u0022discountCents\u0022:4299,\u0022orderId\u0022:\u0022ORD-0016\u0022,\u0022paymentId\u0022:\u0022PAY-0016\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:42985,\u0022totalCents\u0022:38686}",
+            "REQ-0058: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-0016\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0043\u0022,\u0022paymentId\u0022:\u0022PAY-0043\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:23321,\u0022totalCents\u0022:23321}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M10",
+      "operator": "SWAP",
+      "line": 69,
+      "before": "[\u0022subtotalCents\u0022] = p.GrossCents, [\u0022discountCents\u0022] = p.SavingCents,",
+      "after": "[\u0022subtotalCents\u0022] = p.SavingCents, [\u0022discountCents\u0022] = p.GrossCents,",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3"
+          ],
+          "examples": [
+            "REQ-1: reply was 200 {\u0022customerId\u0022:\u0022CUS-A\u0022,\u0022discountCents\u0022:12500,\u0022orderId\u0022:\u0022ORD-A\u0022,\u0022paymentId\u0022:\u0022PAY-A\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:0,\u0022totalCents\u0022:12500}, not 200 {\u0022customerId\u0022:\u0022CUS-A\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-A\u0022,\u0022paymentId\u0022:\u0022PAY-A\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}",
+            "REQ-2: reply was 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022discountCents\u0022:12500,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:0,\u0022totalCents\u0022:12500}, not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}",
+            "REQ-3: reply was 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022discountCents\u0022:12500,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:0,\u0022totalCents\u0022:12500}, not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}"
+          ]
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [
+            "REQ-4",
+            "REQ-5"
+          ],
+          "examples": [
+            "REQ-4: reply was 200 {\u0022customerId\u0022:\u0022CUS-C\u0022,\u0022discountCents\u0022:1005,\u0022orderId\u0022:\u0022ORD-C\u0022,\u0022paymentId\u0022:\u0022PAY-C\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:101,\u0022totalCents\u0022:904}, not 200 {\u0022customerId\u0022:\u0022CUS-C\u0022,\u0022discountCents\u0022:101,\u0022orderId\u0022:\u0022ORD-C\u0022,\u0022paymentId\u0022:\u0022PAY-C\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:1005,\u0022totalCents\u0022:904}",
+            "REQ-5: reply was 200 {\u0022customerId\u0022:\u0022CUS-D\u0022,\u0022discountCents\u0022:10000,\u0022orderId\u0022:\u0022ORD-D\u0022,\u0022paymentId\u0022:\u0022PAY-D\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:1000,\u0022totalCents\u0022:9000}, not 200 {\u0022customerId\u0022:\u0022CUS-D\u0022,\u0022discountCents\u0022:1000,\u0022orderId\u0022:\u0022ORD-D\u0022,\u0022paymentId\u0022:\u0022PAY-D\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9000}"
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0001",
+            "REQ-0002",
+            "REQ-0003",
+            "REQ-0004",
+            "REQ-0005",
+            "REQ-0006",
+            "REQ-0007",
+            "REQ-0008",
+            "REQ-0009",
+            "REQ-0010",
+            "REQ-0011",
+            "REQ-0012",
+            "REQ-0013",
+            "REQ-0014",
+            "REQ-0015",
+            "REQ-0016",
+            "REQ-0017",
+            "REQ-0018",
+            "REQ-0019",
+            "REQ-0020",
+            "REQ-0021",
+            "REQ-0022",
+            "REQ-0023",
+            "REQ-0024",
+            "REQ-0025",
+            "REQ-0026",
+            "REQ-0027",
+            "REQ-0028",
+            "REQ-0029",
+            "REQ-0030",
+            "REQ-0031",
+            "REQ-0032",
+            "REQ-0033",
+            "REQ-0034",
+            "REQ-0035",
+            "REQ-0036",
+            "REQ-0037",
+            "REQ-0038",
+            "REQ-0039",
+            "REQ-0040",
+            "REQ-0041",
+            "REQ-0042",
+            "REQ-0043",
+            "REQ-0044",
+            "REQ-0045",
+            "REQ-0046",
+            "REQ-0047",
+            "REQ-0048",
+            "REQ-0049",
+            "REQ-0050",
+            "REQ-0051",
+            "REQ-0052",
+            "REQ-0053",
+            "REQ-0054",
+            "REQ-0055",
+            "REQ-0056",
+            "REQ-0057",
+            "REQ-0058",
+            "REQ-0059",
+            "REQ-0060",
+            "REQ-0061",
+            "REQ-0062",
+            "REQ-0063",
+            "REQ-0064",
+            "REQ-0065",
+            "REQ-0066",
+            "REQ-0067",
+            "REQ-0068",
+            "REQ-0069",
+            "REQ-0070",
+            "REQ-0071",
+            "REQ-0072",
+            "REQ-0073",
+            "REQ-0074",
+            "REQ-0075",
+            "REQ-0076",
+            "REQ-0077",
+            "REQ-0078",
+            "REQ-0079",
+            "REQ-0080",
+            "REQ-0081",
+            "REQ-0082",
+            "REQ-0083",
+            "REQ-0084",
+            "REQ-0085",
+            "REQ-0086",
+            "REQ-0087",
+            "REQ-0088",
+            "REQ-0089",
+            "REQ-0090",
+            "REQ-0091",
+            "REQ-0092",
+            "REQ-0093",
+            "REQ-0094",
+            "REQ-0095",
+            "REQ-0096",
+            "REQ-0097",
+            "REQ-0098",
+            "REQ-0099",
+            "REQ-0100",
+            "REQ-0101",
+            "REQ-0102",
+            "REQ-0103",
+            "REQ-0104",
+            "REQ-0105",
+            "REQ-0106",
+            "REQ-0107"
+          ],
+          "examples": [
+            "REQ-0001: reply was 200 {\u0022customerId\u0022:\u0022CUS-0009\u0022,\u0022discountCents\u0022:614,\u0022orderId\u0022:\u0022ORD-0001\u0022,\u0022paymentId\u0022:\u0022PAY-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:0,\u0022totalCents\u0022:614}, not 200 {\u0022customerId\u0022:\u0022CUS-0009\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0001\u0022,\u0022paymentId\u0022:\u0022PAY-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:614,\u0022totalCents\u0022:614}",
+            "REQ-0002: reply was 200 {\u0022customerId\u0022:\u0022CUS-0001\u0022,\u0022discountCents\u0022:17145,\u0022orderId\u0022:\u0022ORD-0002\u0022,\u0022paymentId\u0022:\u0022PAY-0002\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:1715,\u0022totalCents\u0022:15430}, not 200 {\u0022customerId\u0022:\u0022CUS-0001\u0022,\u0022discountCents\u0022:1715,\u0022orderId\u0022:\u0022ORD-0002\u0022,\u0022paymentId\u0022:\u0022PAY-0002\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:17145,\u0022totalCents\u0022:15430}",
+            "REQ-0003: reply was 200 {\u0022customerId\u0022:\u0022CUS-0008\u0022,\u0022discountCents\u0022:72157,\u0022orderId\u0022:\u0022ORD-0003\u0022,\u0022paymentId\u0022:\u0022PAY-0003\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:0,\u0022totalCents\u0022:72157}, not 200 {\u0022customerId\u0022:\u0022CUS-0008\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0003\u0022,\u0022paymentId\u0022:\u0022PAY-0003\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:72157,\u0022totalCents\u0022:72157}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M11",
+      "operator": "ARITH",
+      "line": 34,
+      "before": "? (long)Math.Round(x.SubtotalCents / 10m, rounding) : 0L;",
+      "after": "? (long)Math.Round(x.SubtotalCents * 10m, rounding) : 0L;",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [
+            "REQ-4",
+            "REQ-5"
+          ],
+          "examples": [
+            "REQ-4: reply was 200 {\u0022customerId\u0022:\u0022CUS-C\u0022,\u0022discountCents\u0022:10050,\u0022orderId\u0022:\u0022ORD-C\u0022,\u0022paymentId\u0022:\u0022PAY-C\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:1005,\u0022totalCents\u0022:-9045}, not 200 {\u0022customerId\u0022:\u0022CUS-C\u0022,\u0022discountCents\u0022:101,\u0022orderId\u0022:\u0022ORD-C\u0022,\u0022paymentId\u0022:\u0022PAY-C\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:1005,\u0022totalCents\u0022:904}",
+            "REQ-4: database change was \u002B[Captures(AmountCents=-9045, PaymentId=PAY-C, PurchaseId-\u003ECode=ORD-C); Purchases(Account=CUS-C, Code=ORD-C, GrossCents=1005, PaymentReference=PAY-C, SavingCents=10050, Tier=Gold)] -[], not \u002B[Captures(AmountCents=904, PaymentId=PAY-C, PurchaseId-\u003ECode=ORD-C); Purchases(Account=CUS-C, Code=ORD-C, GrossCents=1005, PaymentReference=PAY-C, SavingCents=101, Tier=Gold)] -[]",
+            "REQ-5: reply was 200 {\u0022customerId\u0022:\u0022CUS-D\u0022,\u0022discountCents\u0022:100000,\u0022orderId\u0022:\u0022ORD-D\u0022,\u0022paymentId\u0022:\u0022PAY-D\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:-90000}, not 200 {\u0022customerId\u0022:\u0022CUS-D\u0022,\u0022discountCents\u0022:1000,\u0022orderId\u0022:\u0022ORD-D\u0022,\u0022paymentId\u0022:\u0022PAY-D\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9000}"
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0002",
+            "REQ-0006",
+            "REQ-0007",
+            "REQ-0015",
+            "REQ-0016",
+            "REQ-0017",
+            "REQ-0022",
+            "REQ-0025",
+            "REQ-0031",
+            "REQ-0035",
+            "REQ-0037",
+            "REQ-0038",
+            "REQ-0039",
+            "REQ-0040",
+            "REQ-0042",
+            "REQ-0043",
+            "REQ-0049",
+            "REQ-0053",
+            "REQ-0054",
+            "REQ-0056",
+            "REQ-0059",
+            "REQ-0064",
+            "REQ-0070",
+            "REQ-0072",
+            "REQ-0073",
+            "REQ-0076",
+            "REQ-0079",
+            "REQ-0080",
+            "REQ-0081",
+            "REQ-0083",
+            "REQ-0084",
+            "REQ-0091",
+            "REQ-0093",
+            "REQ-0096",
+            "REQ-0099",
+            "REQ-0101",
+            "REQ-0103",
+            "REQ-0104",
+            "REQ-0105"
+          ],
+          "examples": [
+            "REQ-0002: reply was 200 {\u0022customerId\u0022:\u0022CUS-0001\u0022,\u0022discountCents\u0022:171450,\u0022orderId\u0022:\u0022ORD-0002\u0022,\u0022paymentId\u0022:\u0022PAY-0002\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:17145,\u0022totalCents\u0022:-154305}, not 200 {\u0022customerId\u0022:\u0022CUS-0001\u0022,\u0022discountCents\u0022:1715,\u0022orderId\u0022:\u0022ORD-0002\u0022,\u0022paymentId\u0022:\u0022PAY-0002\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:17145,\u0022totalCents\u0022:15430}",
+            "REQ-0002: database change was \u002B[Captures(AmountCents=-154305, PaymentId=PAY-0002, PurchaseId-\u003ECode=ORD-0002); Purchases(Account=CUS-0001, Code=ORD-0002, GrossCents=17145, PaymentReference=PAY-0002, SavingCents=171450, Tier=Gold)] -[], not \u002B[Captures(AmountCents=15430, PaymentId=PAY-0002, PurchaseId-\u003ECode=ORD-0002); Purchases(Account=CUS-0001, Code=ORD-0002, GrossCents=17145, PaymentReference=PAY-0002, SavingCents=1715, Tier=Gold)] -[]",
+            "REQ-0006: reply was 200 {\u0022customerId\u0022:\u0022CUS-0023\u0022,\u0022discountCents\u0022:591780,\u0022orderId\u0022:\u0022ORD-0005\u0022,\u0022paymentId\u0022:\u0022PAY-0005\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:59178,\u0022totalCents\u0022:-532602}, not 200 {\u0022customerId\u0022:\u0022CUS-0023\u0022,\u0022discountCents\u0022:5918,\u0022orderId\u0022:\u0022ORD-0005\u0022,\u0022paymentId\u0022:\u0022PAY-0005\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:59178,\u0022totalCents\u0022:53260}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M12",
+      "operator": "COMPARE",
+      "line": 25,
+      "before": "if (order.Code != x.OrderId || order.PaymentReference != x.PaymentId ||",
+      "after": "if (order.Code == x.OrderId || order.PaymentReference != x.PaymentId ||",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [
+            "REQ-3"
+          ],
+          "examples": [
+            "REQ-3: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}"
+          ]
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0004",
+            "REQ-0031",
+            "REQ-0058",
+            "REQ-0082",
+            "REQ-0095",
+            "REQ-0098",
+            "REQ-0107"
+          ],
+          "examples": [
+            "REQ-0004: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-0008\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0003\u0022,\u0022paymentId\u0022:\u0022PAY-0003\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:72157,\u0022totalCents\u0022:72157}",
+            "REQ-0031: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-0023\u0022,\u0022discountCents\u0022:4299,\u0022orderId\u0022:\u0022ORD-0016\u0022,\u0022paymentId\u0022:\u0022PAY-0016\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:42985,\u0022totalCents\u0022:38686}",
+            "REQ-0058: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-0016\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0043\u0022,\u0022paymentId\u0022:\u0022PAY-0043\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:23321,\u0022totalCents\u0022:23321}"
+          ]
+        }
+      ]
+    }
+  ]
+}
