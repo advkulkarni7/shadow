@@ -28,6 +28,8 @@ A single process writes to each fresh, dedicated database. Compare the complete 
 
 A disagreement is evidence of a difference. Approval also requires both targets to satisfy the independent expectations. Report proven violations as Blocked and missing evidence as Inconclusive. Only a fully observed and compliant scenario can pass. No experiment establishes overall production readiness.
 
+Read both databases after every request, whatever the HTTP outcome, and keep a step for every request. Record each reply's status, raw body and any transport error. An empty or malformed response body violates the contract. A reply that never arrives, because of a timeout or a dropped connection, is missing evidence. Its step is Inconclusive unless the database proves a violation, and then it is Blocked. Every new order is still expected in the ledger, so a request lost before it reached the target shows a missing order and blocks. Stop a run early only when Shadow itself cannot gather evidence: a failed setup, an unreadable database or an invalid Change Tracking window.
+
 ## Reproducibility
 
 A scenario is an ordered list. Start with empty tables and replay the entire list. Never reset between the initial payment and its retry. Use a new database pair for a rerun. No shared state crosses scenarios. A test with missing or invalid tracking evidence cannot pass.

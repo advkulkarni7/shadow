@@ -30,7 +30,9 @@ dotnet run --project src/Shadow.Runner -- clean
 dotnet test
 ```
 
-A passed experiment exits with **0**. Incomplete evidence returns **3** unless a blocking violation was already established. The JSON retains any earlier steps and records the error. A setup failure before the experiment starts is reported on the console. Run just the comparison tests without Docker or a database with `dotnet test --filter "Category!=Integration"`.
+A passed experiment exits with **0**. Every request gets a step, whatever the targets answer, and both databases are read after it. The JSON keeps each side's status, raw response body and any transport error. An empty or malformed body violates the contract. A reply that never arrives, because of a timeout or a dropped connection, is missing evidence. That step is **Inconclusive** unless the database already proves a violation, in which case it is Blocked. A run with no Blocked step and at least one Inconclusive step exits with **3**.
+
+If Shadow itself fails mid-run, for example on an unreadable database or an expired Change Tracking window, the run stops. The JSON keeps the earlier steps and records the error. The exit code is 3 unless a blocking violation was already established. A setup failure before the experiment starts is reported on the console. Run the tests that need no Docker or database with `dotnet test --filter "Category!=Integration"`.
 
 ### Existing local SQL Server
 
@@ -59,7 +61,7 @@ Run `clean gold` to verify the clean price calculation. A mismatched fixture may
 - **Northstar.Modern** stores purchases and captures in separate tables. A GUID foreign key defines the owner. Money uses integer cents. The order's payment reference and the actual capture relationship are checked separately.
 - **Shadow.Runner** owns both API processes, loads ordered requests from `scenarios/` and writes evidence. Its two adapters translate physical rows and preserve the owners of deleted rows. The processes use dynamically allocated loopback ports.
 - **Shadow.Core** has no dependencies on the applications, SQL Server or EF Core. It compares normalized receipts and both ledgers, and evaluates each against [the written contract](docs/northstar-v1.md).
-- **Shadow.Tests** covers the rules in isolation and the real HTTP and SQL boundaries. Integration tests include conflict rejection, moving a payment, deleting it, and disabling tracking.
+- **Shadow.Tests** covers the rules in isolation and the real HTTP and SQL boundaries. Integration tests include conflict rejection, moving a payment, deleting it, and disabling tracking. They also inject faults on Shadow's side of the HTTP boundary, so the apps never change: an empty 200, a 409 that never reaches the app, a 500 after commit and a timeout after commit.
 
 Each run gets two fresh databases. Both must be empty and equivalent before replay. The runner processes one request at a time and waits for the target to commit. Each reader uses its own synchronization version and a snapshot transaction, checks every user table against the adapter, validates the retention window and reads changed keys. It also projects the full small ledger. This catches writes outside the current request. A missing table, tracking configuration or invalid synchronization window interrupts the comparison.
 
