@@ -36,7 +36,7 @@ A passed experiment exits with **0**. Incomplete evidence returns **3** unless a
 
 To skip Docker, set `SHADOW_SQL` in the current process to a connection string for **a dedicated, disposable SQL Server development instance** with permission to create, configure and drop databases. Keep credentials outside the project. The runner supplies the same development credentials to the two trusted child programs and assigns separate catalogs. Do not use a shared or production server. The named databases that it creates start with `ShadowWeek1_` and a target name followed by a random suffix. Under normal shutdown they are dropped automatically. An interrupted run on an existing server may leave its scratch databases behind.
 
-The release build and full tests were verified on the existing-instance path with SQL Server 2022 Developer. The Docker path was not exercised in the build environment.
+The Release build and the full test suite pass on both paths: an existing SQL Server 2022 Developer instance through `SHADOW_SQL`, and the Docker path with Testcontainers on Docker Desktop (Windows, WSL2). See [the recorded results](examples/test-results.txt). The first Docker run on a machine that has just started can be slow enough for the startup and request time limits to expire. If integration tests time out on that run, run them again once the image is downloaded and Docker is warm.
 
 ## Experiments
 
