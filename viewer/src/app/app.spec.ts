@@ -31,15 +31,22 @@ describe('App', () => {
     expect(options).toEqual(['Choose a run…', 'checkout / clean · Passed', 'sample-100 / mispost · Blocked']);
   });
 
-  it('lists the runs with their verdicts and links to each', async () => {
+  it('describes each run in a sentence, with its verdict and a link to it', async () => {
     const fixture = TestBed.createComponent(RunList);
     await fixture.whenStable();
-    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')];
-    const cells = (row: Element) => [...row.children].map((c) => c.textContent!.trim()).join(' ');
-    expect(rows.map(cells)).toEqual([
-      'checkout-clean checkout clean Passed',
-      'sample-100-mispost sample-100 mispost Blocked',
+    const dom = fixture.nativeElement as HTMLElement;
+    const text = (element: Element | null) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(dom.querySelector('.start a')!.getAttribute('href')).toBe('/runs/sample-100-mispost');
+    expect([...dom.querySelectorAll('.group h2')].map(text)).toEqual(['100 generated orders sample-100', 'Two orders and a retry checkout']);
+    const rows = [...dom.querySelectorAll('.runs li')];
+    expect(rows.map((row) => [text(row.querySelector('a')), text(row.querySelector('p')), text(row.querySelector('.verdict-word'))])).toEqual([
+      [
+        'Payment on the wrong order',
+        'Modern records each payment on the wrong order, while receipts and totals still match. Shadow blocks it. sample-100-mispost',
+        'Blocked',
+      ],
+      ['Correct migration', 'Modern does exactly what legacy does. Shadow passes it. checkout-clean', 'Passed'],
     ]);
-    expect(rows[1].querySelector('a')!.getAttribute('href')).toBe('/runs/sample-100-mispost');
+    expect(rows[0].querySelector('a')!.getAttribute('href')).toBe('/runs/sample-100-mispost');
   });
 });

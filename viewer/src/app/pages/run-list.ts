@@ -1,41 +1,51 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Badge } from '../badge';
-import { runId } from '../report';
+import { describeRun, groupRuns, scenarioName } from '../logic/story';
+import { RunEntry, runId } from '../report';
 import { RunStore } from '../run-store';
 
-/** The recorded runs, built from runs/index.json alone. A report loads only when it is opened. */
+/** The demo run that the page points to first. */
+const START = 'sample-100-mispost';
+
+/**
+ * The recorded runs, built from runs/index.json alone; a report loads only when it is opened.
+ * Each run is described in a sentence: what it demonstrates and what Shadow decided.
+ */
 @Component({
   selector: 'app-run-list',
-  imports: [RouterLink, Badge],
+  imports: [RouterLink],
   template: `
     <h1>Recorded runs</h1>
-    <p class="lede">
-      Each run replays the same ordered checkout requests against the legacy store and one modern variant,
-      then compares both with each other and with the written contract.
+    <p class="intro">
+      Each run replays the same ordered checkout requests against the legacy store and one version of its
+      modern rewrite, then checks both against each other and against a written contract.
     </p>
     @if (store.error(); as error) {
       <p class="notice bad" role="alert">{{ error }}</p>
     }
     @if (store.runs(); as runs) {
-      <div class="scroll">
-        <table>
-          <caption>{{ runs.length }} runs</caption>
-          <thead>
-            <tr><th scope="col">Run</th><th scope="col">Scenario</th><th scope="col">Variant</th><th scope="col">Verdict</th></tr>
-          </thead>
-          <tbody>
-            @for (run of runs; track run.file) {
-              <tr>
-                <th scope="row"><a [routerLink]="['/runs', id(run.file)]">{{ id(run.file) }}</a></th>
-                <td>{{ run.scenario }}</td>
-                <td>{{ run.variant }}</td>
-                <td><app-badge [value]="run.verdict" /></td>
-              </tr>
+      @if (hasStart()) {
+        <p class="start">
+          <a [routerLink]="['/runs', start]">Start here: 100 orders whose receipts and totals match, while the money sits on the wrong orders →</a>
+        </p>
+      }
+      @for (group of groups(); track group.scenario) {
+        <section class="group" [attr.aria-labelledby]="'scenario-' + group.scenario">
+          <h2 [id]="'scenario-' + group.scenario">{{ name(group.scenario) }} <small>{{ group.scenario }}</small></h2>
+          <ul class="runs">
+            @for (run of group.runs; track run.file) {
+              @let about = describe(run);
+              <li>
+                <div>
+                  <a class="run-title" [routerLink]="['/runs', id(run.file)]">{{ about.title }}</a>
+                  <p>{{ about.sentence }} <code class="aside">{{ id(run.file) }}</code></p>
+                </div>
+                <span class="verdict-word" [attr.data-verdict]="run.verdict">{{ run.verdict }}</span>
+              </li>
             }
-          </tbody>
-        </table>
-      </div>
+          </ul>
+        </section>
+      }
     } @else if (!store.error()) {
       <p role="status">Loading the run list…</p>
     }
@@ -44,4 +54,10 @@ import { RunStore } from '../run-store';
 export class RunList {
   protected readonly store = inject(RunStore);
   protected readonly id = runId;
+  protected readonly name = scenarioName;
+  protected readonly describe = describeRun;
+  protected readonly start = START;
+
+  protected readonly groups = computed(() => groupRuns(this.store.runs() ?? []));
+  protected readonly hasStart = computed(() => (this.store.runs() ?? []).some((r: RunEntry) => runId(r.file) === START));
 }

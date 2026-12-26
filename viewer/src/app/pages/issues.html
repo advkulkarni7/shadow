@@ -39,14 +39,13 @@
 @for (view of views(); track view.group.id) {
   @let g = view.group;
   <section class="group" [attr.aria-labelledby]="'group-' + $index">
-    <h2 [id]="'group-' + $index">
-      {{ g.side }} · <code>{{ g.rule }}</code> · <code>{{ g.field }}</code>
-    </h2>
+    <h2 [id]="'group-' + $index">{{ name(g) }}</h2>
+    <p class="aside">{{ g.side }} · <code>{{ g.rule }}</code> · <code>{{ g.field }}</code></p>
     <p>
-      {{ g.issueCount }} {{ g.issueCount === 1 ? 'issue' : 'issues' }}, first at
-      <a [routerLink]="['/runs', run(), 'steps', g.firstStep]">{{ g.firstStep }}</a>. For example: {{ g.example }}
+      {{ keyCount(g.rule, g.issueCount) }}, first at
+      <a [routerLink]="['/runs', run(), 'steps', g.firstStep]">{{ g.firstStep }}</a>. For example: {{ explain(view.issues[0]) }}
     </p>
-    <details [open]="view.issues.length <= 12">
+    <details class="earlier" [open]="view.issues.length <= 12">
       <summary>{{ view.issues.length }} matching {{ view.issues.length === 1 ? 'issue' : 'issues' }}</summary>
       <div class="scroll">
         <table>
@@ -63,8 +62,8 @@
                   <a [routerLink]="['/runs', run(), 'steps', issue.firstStep]" [queryParams]="{ issue: issue.fingerprint }"
                      [attr.aria-label]="issue.key + ': open its first step, ' + issue.firstStep">{{ issue.key }}</a>
                 </th>
-                <td>{{ issue.expected ?? '(absent)' }}</td>
-                <td>{{ issue.actual ?? '(absent)' }}</td>
+                <td>{{ value(issue, issue.expected) }}</td>
+                <td>{{ value(issue, issue.actual) }}</td>
                 <td>{{ issue.firstStep }}</td>
                 <td>{{ issue.lastStep }}</td>
                 <td class="num">{{ issue.stepCount }}</td>

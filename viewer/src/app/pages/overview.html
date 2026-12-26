@@ -1,57 +1,41 @@
 @let r = report();
-<h1>{{ r.scenario }} / {{ r.variant }} <app-badge [value]="r.verdict" /></h1>
-<p class="lede">{{ verdictText() }}</p>
+<header>
+  <h1>{{ r.scenario }} / {{ r.variant }}</h1>
+  <p class="headline"><span class="stamp" [attr.data-verdict]="r.verdict">{{ r.verdict }}</span>&ngsp;{{ head().sentence }}</p>
+  <p class="detail">{{ head().detail }}</p>
+</header>
 @if (r.stopped) {
-  <p class="notice warn" role="note"><strong>Stopped early.</strong> {{ r.stopped }}</p>
+  <p class="notice" role="note"><strong>Stopped early.</strong> {{ r.stopped }}</p>
 }
 @if (r.error) {
   <p class="notice bad" role="note"><strong>Shadow failed.</strong> {{ r.error }}</p>
 }
 
-<section aria-labelledby="issues-heading">
-  <h2 id="issues-heading">Issues</h2>
-  <dl class="stats">
-    <div class="headline"><dt>Issue groups</dt><dd>{{ r.summary.groups.length }}</dd></div>
-    <div><dt>Issues by key</dt><dd>{{ r.summary.issues.length }}</dd></div>
-    <div><dt>New occurrences</dt><dd>{{ counts().occurrences }} <small>in {{ counts().steps }} {{ counts().steps === 1 ? 'step' : 'steps' }}</small></dd></div>
-    <div><dt>Steps</dt><dd>{{ r.steps.length }}</dd></div>
-  </dl>
-
-  @if (r.summary.groups.length) {
-    <div class="scroll">
-      <table>
-        <caption>Each group is one defect: the same side, rule and field, across every key it hit.</caption>
-        <thead>
-          <tr>
-            <th scope="col">Side</th><th scope="col">Rule</th><th scope="col">Field</th>
-            <th scope="col">Keys</th><th scope="col">First step</th><th scope="col">Example</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (g of r.summary.groups; track g.id) {
-            <tr>
-              <td>{{ g.side }}</td>
-              <th scope="row"><code>{{ g.rule }}</code></th>
-              <td><code>{{ g.field }}</code></td>
-              <td class="num">{{ g.issueCount }}</td>
-              <td>
-                <a [routerLink]="['/runs', run(), 'steps', g.firstStep]" [queryParams]="{ issue: firstFingerprint(g) }">
-                  {{ g.firstStep }}
-                </a>
-              </td>
-              <td>{{ g.example }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-    <p><a [routerLink]="['/runs', run(), 'issues']">Filter and search every issue</a></p>
+<section aria-labelledby="findings-heading">
+  <h2 id="findings-heading">Findings <small>{{ findings().length }} {{ findings().length === 1 ? 'defect' : 'defects' }}</small></h2>
+  @if (findings().length) {
+    <ol class="findings">
+      @for (f of findings(); track f.group.id) {
+        <li>
+          <h3>{{ f.name }}</h3>
+          <p>
+            {{ f.count }}, from
+            <a [routerLink]="['/runs', run(), 'steps', f.group.firstStep]" [queryParams]="{ issue: f.fingerprint }">{{ f.group.firstStep }}</a>.
+            {{ f.example }}
+          </p>
+          <p class="aside">{{ f.group.side }} · <code>{{ f.group.rule }}</code> · <code>{{ f.group.field }}</code></p>
+        </li>
+      }
+    </ol>
+    <p class="aside">
+      {{ r.summary.issues.length }} issues by key, {{ counts().occurrences }} new occurrences in {{ counts().steps }}
+      {{ counts().steps === 1 ? 'step' : 'steps' }}. <a [routerLink]="['/runs', run(), 'issues']">Filter and search every issue</a>
+    </p>
   } @else {
-    <p>No issues: both sides satisfied the contract at every step.</p>
+    <p>None: both systems satisfied the contract at every step.</p>
   }
-
   @if (r.summary.legacyDefectsFixed.length) {
-    <h3>Legacy defects fixed in modern</h3>
+    <h3>Legacy defects that modern fixes</h3>
     <p>These never block.</p>
     <ul>
       @for (fingerprint of r.summary.legacyDefectsFixed; track fingerprint) { <li><code>{{ fingerprint }}</code></li> }
@@ -60,49 +44,72 @@
 </section>
 
 <section aria-labelledby="money-heading">
-  <h2 id="money-heading">Cents by order</h2>
-  <p class="story" [attr.data-story]="story()">
-    @switch (story()) {
-      @case ('all match') { Every order holds exactly what the contract expects, on both sides. }
-      @case ('totals match, allocation differs') {
-        <strong>Totals match, but the allocation doesn't.</strong>
-        Every side holds {{ dollars(totals().expected) }}, yet {{ off().length }} orders hold the wrong amount.
-      }
-      @case ('totals differ') {
-        <strong>Totals differ.</strong>
-        Expected {{ dollars(totals().expected) }}, legacy {{ dollars(totals().legacy) }}, modern {{ dollars(totals().modern) }}.
-      }
+  <h2 id="money-heading">Money <small>after the last step</small></h2>
+  <figure class="allocation">
+    @for (row of strips(); track row.side) {
+      <div class="strip-row">
+        <span class="strip-label">{{ row.name }}</span>
+        <svg viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          @for (s of row.slices; track s.orderId; let i = $index) {
+            @if (s.width > 0) {
+              <rect class="slice" [class.alt]="i % 2 === 1" [class.off]="s.off" [attr.x]="s.x" y="2"
+                    [attr.width]="sliceWidth(s.width)" height="20" vector-effect="non-scaling-stroke" />
+            }
+          }
+        </svg>
+        <span class="strip-total">
+          @if (row.total; as total) { <app-entry [cell]="total" /> }
+          @else { <span class="figure total">{{ dollars(totals().expected) }}</span> }
+        </span>
+      </div>
     }
-  </p>
+    <figcaption>
+      {{ note() }}
+      <span class="aside">Each bar is one side's money, cut into a slice per order; orders that are off come first, in red with a dashed edge.</span>
+    </figcaption>
+  </figure>
+
   <div class="scroll">
     <table class="money">
       <caption>
-        After the last step.
+        Cents by order.
         @if (off().length && !showAllOrders()) { Showing the {{ off().length }} orders that are off. }
       </caption>
       <thead>
-        <tr><th scope="col">Order</th><th scope="col">Expected</th><th scope="col">Legacy</th><th scope="col">Modern</th></tr>
+        <tr><th scope="col">Order</th><th scope="col" class="num">Expected</th><th scope="col" class="num">Legacy</th><th scope="col" class="num">Modern</th></tr>
       </thead>
       <tbody>
         @for (row of rows(); track row.orderId) {
           <tr>
             <th scope="row">{{ row.orderId }}</th>
-            <td class="num">{{ dollars(row.expected) }}</td>
-            <td class="num" [class.off]="row.legacy !== row.expected">
-              {{ dollars(row.legacy) }} @if (offBy(row, 'legacy'); as text) { <span class="tag">{{ text }}</span> }
-            </td>
-            <td class="num" [class.off]="row.modern !== row.expected">
-              {{ dollars(row.modern) }} @if (offBy(row, 'modern'); as text) { <span class="tag">{{ text }}</span> }
-            </td>
+            <td class="num figure">{{ dollars(row.expected) }}</td>
+            @for (side of ['legacy', 'modern']; track side) {
+              @let value = side === 'legacy' ? row.legacy : row.modern;
+              <td class="num">
+                @if (value === row.expected) {
+                  <span class="figure">{{ dollars(value) }}</span>&ngsp;<span class="tick" role="img" aria-label="reconciled">✓</span>
+                } @else {
+                  <del><span class="sr-only">recorded </span>{{ dollars(value) }}</del>&ngsp;<span class="off-by">{{ offBy(row, side === 'legacy' ? 'legacy' : 'modern') }}</span>
+                }
+              </td>
+            }
           </tr>
         }
       </tbody>
       <tfoot>
         <tr>
           <th scope="row">Total ({{ cents().length }} orders)</th>
-          <td class="num">{{ dollars(totals().expected) }}</td>
-          <td class="num" [class.off]="totals().legacy !== totals().expected">{{ dollars(totals().legacy) }}</td>
-          <td class="num" [class.off]="totals().modern !== totals().expected">{{ dollars(totals().modern) }}</td>
+          <td class="num"><span class="figure total">{{ dollars(totals().expected) }}</span></td>
+          @for (side of ['legacy', 'modern']; track side) {
+            @let value = side === 'legacy' ? totals().legacy : totals().modern;
+            <td class="num">
+              @if (value === totals().expected) {
+                <span class="figure total">{{ dollars(value) }}</span>&ngsp;<span class="tick" role="img" aria-label="reconciled">✓</span>
+              } @else {
+                <del class="total"><span class="sr-only">recorded </span>{{ dollars(value) }}</del>
+              }
+            </td>
+          }
         </tr>
       </tfoot>
     </table>
@@ -115,14 +122,11 @@
 </section>
 
 <section aria-labelledby="steps-heading">
-  <h2 id="steps-heading">Steps by class</h2>
-  <ul class="classes">
-    @for (c of classes(); track c.name) {
-      <li>
-        <a [routerLink]="['/runs', run(), 'steps']" [queryParams]="{ stepClass: c.name }">
-          <app-badge [value]="c.name" /> {{ c.count }}
-        </a>
-      </li>
+  <h2 id="steps-heading">Steps</h2>
+  <p class="steps-line">
+    {{ r.steps.length }} steps:
+    @for (s of steps(); track s.name; let last = $last) {
+      <a [routerLink]="['/runs', run(), 'steps']" [queryParams]="{ stepClass: s.name }">{{ s.text }}</a>{{ last ? '.' : ',' }}
     }
-  </ul>
+  </p>
 </section>

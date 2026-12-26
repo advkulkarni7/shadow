@@ -1,11 +1,12 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Badge, classLabel } from '../badge';
+import { Entry } from '../entry';
 import { newViolations, nextNewStep, previousNewStep, stepIndex, stepsInClass, violationsOf } from '../logic/issues';
 import { compareLedgers, visibleRows } from '../logic/ledger';
 import { dollars } from '../logic/money';
 import { compareReceipts, isObject, jsonText } from '../logic/receipts';
-import { Capture, Observation, Order, Report, STEP_CLASSES, Step, StepClass } from '../report';
+import { classLabel, classMeaning, explain, paymentView, stepHeadline } from '../logic/story';
+import { Capture, Observation, Order, Report, STEP_CLASSES, Side, Step, StepClass, Verdict } from '../report';
 
 interface SideView {
   name: 'Legacy' | 'Modern';
@@ -14,15 +15,18 @@ interface SideView {
 }
 
 const OPERATIONS: Record<string, string> = { I: 'insert', U: 'update', D: 'delete' };
+const MARKS: Record<Verdict, string> = { Passed: '✓', Blocked: '✗', Inconclusive: '?' };
 
 /**
- * Screen 3: one step in full. Built for sample-100: the step list can be filtered by class,
- * "next New issue" skips steps that only repeat earlier problems, and the ledgers show only
- * rows that differ between the sides or changed at this step unless the full ledger is asked for.
+ * Screen 3: one step. It opens with what went wrong in one line and what each side's receipt says
+ * next to what its database holds; the request, full replies, ledgers and changed keys are folded
+ * below. Built for sample-100: the step list can be filtered by class, "next new finding" skips
+ * steps that only repeat earlier problems, and the ledgers show only rows that differ between the
+ * sides or changed at this step unless the full ledger is asked for.
  */
 @Component({
   selector: 'app-step',
-  imports: [RouterLink, Badge],
+  imports: [RouterLink, Entry],
   templateUrl: './step.html',
 })
 export class StepInspector {
@@ -64,6 +68,15 @@ export class StepInspector {
   });
   protected readonly isLast = computed(() => this.index() === this.report().steps.length - 1);
 
+  protected readonly headline = computed(() => {
+    const s = this.step();
+    return s ? stepHeadline(s) : '';
+  });
+  protected readonly payment = computed(() => {
+    const s = this.step();
+    return s ? paymentView(s) : [];
+  });
+
   protected readonly sides = computed<SideView[]>(() => {
     const s = this.step();
     if (!s) return [];
@@ -102,6 +115,19 @@ export class StepInspector {
 
   protected readonly dollars = dollars;
   protected readonly isObject = isObject;
+  protected readonly explain = explain;
+  protected readonly classLabel = classLabel;
+  protected readonly classMeaning = classMeaning;
+
+  protected mark(verdict: Verdict): string {
+    return MARKS[verdict];
+  }
+
+  /** How a side answered: its HTTP status, or that no reply arrived. */
+  protected replyNote(step: Step, side: Side): string {
+    const seen = side === 'Modern' ? step.modern : step.legacy;
+    return seen.transportError ? 'no reply' : `HTTP ${seen.status}`;
+  }
 
   protected requestAt(index: number): string {
     return this.report().steps[index].request.requestId;

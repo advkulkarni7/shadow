@@ -26,22 +26,25 @@ const owner = 'Modern|CAPTURE_OWNER|PAY-B|orderId';
 describe('Overview', () => {
   it('shows equal totals with ORD-A over and ORD-B under, and leads to REQ-2', async () => {
     const { dom } = await render(Overview, { report: mispost, run: 'checkout-mispost' });
-    expect(text(dom.querySelector('.story'))).toContain("Totals match, but the allocation doesn't.");
+    expect(text(dom.querySelector('.headline'))).toBe('Blocked Totals match, but both orders hold the wrong amount.');
     const rows = [...dom.querySelectorAll('table.money tbody tr')].map(cells);
     expect(rows).toEqual([
-      'ORD-A $125.00 $125.00 $250.00 +$125.00 over',
-      'ORD-B $125.00 $125.00 $0.00 −$125.00 under',
+      'ORD-A $125.00 $125.00 ✓ recorded $250.00 +$125.00 over',
+      'ORD-B $125.00 $125.00 ✓ recorded $0.00 −$125.00 under',
     ]);
-    expect(cells(dom.querySelector('table.money tfoot tr')!)).toBe('Total (2 orders) $250.00 $250.00 $250.00');
+    expect(cells(dom.querySelector('table.money tfoot tr')!)).toBe('Total (2 orders) $250.00 $250.00 ✓ $250.00 ✓');
 
     const firstStep = dom.querySelector<HTMLAnchorElement>('a[href*="steps/REQ-2"]')!;
     expect(decodeURIComponent(firstStep.href)).toContain(`issue=${owner}`);
-    expect(cells(dom.querySelector('.stats .headline')!)).toBe('Issue groups 2');
+    expect([...dom.querySelectorAll('.findings h3')].map(text)).toEqual([
+      'Payment recorded on the wrong order',
+      'Unexpected write to the Captures table',
+    ]);
   });
 
   it('says when a run stopped early', async () => {
     const { dom } = await render(Overview, { report: lostReply, run: 'lost-reply' });
-    expect(text(dom.querySelector('.notice.warn'))).toContain('Stopped after REQ-2');
+    expect(text(dom.querySelector('.notice'))).toContain('Stopped after REQ-2');
   });
 });
 
@@ -54,7 +57,25 @@ describe('StepInspector', () => {
     expect(text(focused.cells[1].querySelector('div'))).toBe('ORD-B · $125.00');
     expect(text(focused.cells[2].querySelector('div'))).toBe('ORD-A · $125.00');
     expect([...focused.querySelectorAll('.tag')].map(text)).toEqual(['differs', 'changed', 'changed']);
-    expect(text(dom.querySelector('.violations li.focus'))).toBe('New Modern CAPTURE_OWNER PAY-B: expected owner ORD-B, found ORD-A.');
+    expect(text(dom.querySelector('.violations li.focus'))).toBe(
+      'New Modern recorded payment PAY-B on order ORD-A instead of ORD-B. Modern|CAPTURE_OWNER|PAY-B|orderId',
+    );
+  });
+
+  it('opens with what went wrong, then what each receipt says next to what each database holds', async () => {
+    const { dom } = await render(StepInspector, { report: mispost, run: 'checkout-mispost', request: 'REQ-2' });
+    expect(text(dom.querySelector('.step-head .headline'))).toBe(
+      'Blocked Modern recorded payment PAY-B on order ORD-A instead of ORD-B. 1 more finding below.',
+    );
+    expect([...dom.querySelectorAll('table.evidence tbody tr')].map(cells)).toEqual([
+      'Modern HTTP 200',
+      'Order ORD-B ✓ recorded ORD-A should be ORD-B',
+      'Amount $125.00 ✓ $125.00 ✓',
+      'Legacy HTTP 200',
+      'Order ORD-B ✓ ORD-B ✓',
+      'Amount $125.00 ✓ $125.00 ✓',
+    ]);
+    expect(dom.querySelector('table.evidence del')?.textContent).toContain('ORD-A');
   });
 
   it('shows only differing or changed rows until the full ledger is asked for', async () => {
@@ -69,11 +90,11 @@ describe('StepInspector', () => {
 
   it('jumps to the next step with a New issue, skipping steps that only repeat', async () => {
     const atFirst = await render(StepInspector, { report: mispost, run: 'checkout-mispost', request: 'REQ-1' });
-    const jump = [...atFirst.dom.querySelectorAll<HTMLAnchorElement>('.pager a')].find((a) => text(a).startsWith('Next New issue'))!;
+    const jump = [...atFirst.dom.querySelectorAll<HTMLAnchorElement>('.pager a')].find((a) => text(a).startsWith('Next new finding'))!;
     expect(jump.href).toContain('steps/REQ-2');
     const atLast = await render(StepInspector, { report: mispost, run: 'checkout-mispost', request: 'REQ-3' });
-    expect(text(atLast.dom.querySelector('.pager [aria-disabled="true"]:last-child'))).toBe('Next New issue ⇥');
-    expect(text(atLast.dom.querySelector('details summary'))).toBe('1 persisting from earlier steps');
+    expect(text(atLast.dom.querySelector('.pager [aria-disabled="true"]:last-child'))).toBe('Next new finding ⇥');
+    expect(text(atLast.dom.querySelector('details summary'))).toBe('1 earlier finding still in the ledger');
   });
 
   it('filters the step list by class', async () => {

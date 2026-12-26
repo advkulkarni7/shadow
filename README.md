@@ -130,9 +130,12 @@ The run also stops early if Shadow itself fails, for example on an unreadable da
 ### Viewer
 
 [`viewer/`](viewer/) is a read-only Angular app with no backend. It loads the run list from `index.json` and downloads a report only when you open it. URLs use the hash, such as `#/runs/checkout-mispost/steps/REQ-2`.
-- **Overview** leads with the issue groups, then New occurrences, then cents by order with totals, so "totals match, but the allocation doesn't" shows at a glance.
-- **Issues** lists each group with its issues by key, filtered by side, rule or step class and searchable by order or payment ID.
-- **Steps** shows a step list filtered by class, and jumps to the previous or next New issue. For each step it shows the request, both replies field by field, both ledgers lined up by business key and the changed keys. The ledgers show only rows that differ or changed at that step, unless you ask for the full ledger.
+- **Run list** describes each run in a sentence, saying what it demonstrates and what Shadow decided, grouped by scenario. A "Start here" link opens the 100-order mispost run.
+- **Overview** opens with the verdict and one plain sentence, such as "Totals match, but all 100 orders hold the wrong amount." Then come the findings, each defect under a plain name such as "Payment recorded on the wrong order" with its rule ID in small print. Last comes the money: one bar per side, cut into a slice per order, with the orders that are off first and in red. The exact cents table sits below it.
+- **Issues** lists each defect with its issues by key, filtered by side, rule or step class and searchable by order or payment ID.
+- **Steps** opens each step with one line saying what went wrong, then what each side's receipt says next to what its database holds for that step's payment. The request, both full replies, both ledgers lined up by business key and the changed keys are folded below. The step list can be filtered by class, and jumps to the previous or next new finding. The ledgers show only rows that differ or changed at that step, unless you ask for the full ledger.
+
+The look borrows from an accountant's ledger. Reconciled values get a tick, wrong values are struck through in red with the expected value beside them, and totals are double underlined. Colour is never the only signal: every mark is also in the text.
 
 `npm test` runs its unit tests with Vitest, and `npm run build` writes `dist/shadow-viewer/browser`.
 
