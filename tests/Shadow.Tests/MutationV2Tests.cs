@@ -70,6 +70,24 @@ public sealed class MutationV2Tests
     }
 
     [Fact]
+    public void The_committed_candidates_and_patches_come_from_the_source_in_seed_order()
+    {
+        var tried = JsonSerializer.Deserialize<List<TriedV2>>(
+            File.ReadAllText(Path.Combine(Root, "eval", "v2", "mutants", "candidates.json")), Evaluation.Json)!;
+        var ordered = MutationV2.InSeedOrder(Root, Plan);
+        Assert.Equal(tried.Select(t => (t.Order, t.File, t.Operator, t.Line, t.Before, t.After)),
+            ordered.Select((c, i) => (i + 1, c.File, c.Candidate.Operator, c.Candidate.Line, c.Candidate.Before, c.Candidate.After)));
+        var kept = tried.Where(t => t.Build != null).ToArray();
+        Assert.Equal(Plan.Keep, kept.Length);
+        foreach (var t in kept)
+        {
+            var c = ordered[t.Order - 1];
+            Assert.Equal(File.ReadAllText(Path.Combine(Root, "eval", "v2", "mutants", t.Status + ".patch")),
+                Mutation.Patch(c.File, MutationV2.Lines(Root, c.File), c.Candidate));
+        }
+    }
+
+    [Fact]
     public void Each_ported_v1_mutant_changes_lines_that_occur_exactly_once_in_the_v2_source()
     {
         var ported = JsonSerializer.Deserialize<List<PortedMutant>>(

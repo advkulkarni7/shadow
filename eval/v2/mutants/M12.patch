@@ -1,0 +1,11 @@
+--- a/src/Northstar.Modern/Program.cs
++++ b/src/Northstar.Modern/Program.cs
+@@ -96,7 +96,7 @@
+ {
+     public static long LowestSubtotalCents { get; set; } = 1;
+ 
+-    public bool Valid() => SubtotalCents >= LowestSubtotalCents && SubtotalCents <= 100_000_000 && Tier is "Gold" or "Standard" &&
++    public bool Valid() => SubtotalCents >= LowestSubtotalCents && SubtotalCents > 100_000_000 && Tier is "Gold" or "Standard" &&
+         CustomerName is { Length: >= 1 and <= 100 } &&
+         new[] { RequestId, OrderId, PaymentId, CustomerId }.All(s => s is { Length: >= 1 and <= 48 }
+             && s.All(ch => ch == '-' || char.IsAsciiDigit(ch) || char.IsAsciiLetterUpper(ch)));

@@ -1,0 +1,11 @@
+--- a/src/Northstar.Modern/Program.cs
++++ b/src/Northstar.Modern/Program.cs
+@@ -33,7 +33,7 @@
+     {
+         if (order.Code != x.OrderId || order.PaymentReference != x.PaymentId ||
+             order.Account != x.CustomerId || order.AccountName != x.CustomerName ||
+-            order.GrossCents != x.SubtotalCents || order.Tier != x.Tier)
++            order.GrossCents != x.SubtotalCents || order.Tier == x.Tier)
+             return Results.Conflict();
+         if (variant != "duplicate") return Receipt(order, variant);
+     }

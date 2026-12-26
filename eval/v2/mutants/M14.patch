@@ -1,0 +1,11 @@
+--- a/src/Northstar.Modern/Program.cs
++++ b/src/Northstar.Modern/Program.cs
+@@ -24,7 +24,7 @@
+     if (!x.Valid()) return Results.BadRequest();
+     // A retry or a conflict is recognized only through the idempotency table.
+     var prior = await db.IdempotencyKeys
+-        .Where(k => (k.Kind == IdempotencyKey.Order && k.BusinessKey == x.OrderId) ||
++        .Where(k => (k.Kind == IdempotencyKey.Order && k.BusinessKey != x.OrderId) ||
+                     (k.Kind == IdempotencyKey.Payment && k.BusinessKey == x.PaymentId))
+         .Select(k => k.PurchaseId).Distinct().ToListAsync();
+     if (prior.Count > 1) return Results.Conflict();

@@ -1,0 +1,11 @@
+--- a/src/Northstar.Migrator/Program.cs
++++ b/src/Northstar.Migrator/Program.cs
+@@ -101,7 +101,7 @@
+         if (!IsId(Buyer)) return "customer ID is missing or not in the current format";
+         if (BuyerName.Length is < 1 or > 100) return "customer name is not 1 to 100 UTF-16 code units";
+         var cents = Gross * 100m;
+-        if (cents != decimal.Truncate(cents) || cents < 1 || cents > 100_000_000)
++        if (cents < 1 || cents > 100_000_000)
+             return "subtotal is not a whole number of cents from $0.01 to $1,000,000.00";
+         if (Discount < 0 || Discount > Gross) return "discount is negative or more than the subtotal";
+         if (Paid != Gross - Discount) return "payment does not equal subtotal minus discount";

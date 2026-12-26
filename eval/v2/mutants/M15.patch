@@ -1,0 +1,11 @@
+--- a/src/Northstar.Migrator/Program.cs
++++ b/src/Northstar.Migrator/Program.cs
+@@ -104,7 +104,7 @@
+         if (cents != decimal.Truncate(cents) || cents < 1 || cents > 100_000_000)
+             return "subtotal is not a whole number of cents from $0.01 to $1,000,000.00";
+         if (Discount < 0 || Discount > Gross) return "discount is negative or more than the subtotal";
+-        if (Paid != Gross - Discount) return "payment does not equal subtotal minus discount";
++        if (Paid != Discount - Gross) return "payment does not equal subtotal minus discount";
+         return null;
+     }
+ 

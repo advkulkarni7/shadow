@@ -1,0 +1,11 @@
+--- a/src/Northstar.Modern/Program.cs
++++ b/src/Northstar.Modern/Program.cs
+@@ -68,7 +68,7 @@
+ 
+     db.Captures.Add(new Capture
+     {
+-        PurchaseId = owner, PaymentId = x.PaymentId, AmountCents = order.GrossCents - order.SavingCents
++        PurchaseId = owner, PaymentId = x.PaymentId, AmountCents = order.GrossCents + order.SavingCents
+     });
+     await db.SaveChangesAsync();
+     return Receipt(order, variant);

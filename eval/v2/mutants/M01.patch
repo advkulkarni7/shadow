@@ -1,0 +1,11 @@
+--- a/src/Northstar.Modern/Program.cs
++++ b/src/Northstar.Modern/Program.cs
+@@ -27,7 +27,7 @@
+         .Where(k => (k.Kind == IdempotencyKey.Order && k.BusinessKey == x.OrderId) ||
+                     (k.Kind == IdempotencyKey.Payment && k.BusinessKey == x.PaymentId))
+         .Select(k => k.PurchaseId).Distinct().ToListAsync();
+-    if (prior.Count > 1) return Results.Conflict();
++    if (prior.Count > 1) { }
+     var order = prior.Count == 0 ? null : await db.Purchases.SingleAsync(p => p.Id == prior[0]);
+     if (order is not null)
+     {

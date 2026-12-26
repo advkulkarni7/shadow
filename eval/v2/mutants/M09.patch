@@ -1,0 +1,11 @@
+--- a/src/Northstar.Migrator/Program.cs
++++ b/src/Northstar.Migrator/Program.cs
+@@ -99,7 +99,7 @@
+         if (!IsId(TicketNo)) return "order ID is not in the current format";
+         if (!IsId(Remittance)) return "payment ID is not in the current format";
+         if (!IsId(Buyer)) return "customer ID is missing or not in the current format";
+-        if (BuyerName.Length is < 1 or > 100) return "customer name is not 1 to 100 UTF-16 code units";
++        if (BuyerName.Length is < 1 or > 100) return "customer name is not 1 to 99 UTF-16 code units";
+         var cents = Gross * 100m;
+         if (cents != decimal.Truncate(cents) || cents < 1 || cents > 100_000_000)
+             return "subtotal is not a whole number of cents from $0.01 to $1,000,000.00";

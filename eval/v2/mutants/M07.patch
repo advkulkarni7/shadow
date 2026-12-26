@@ -1,0 +1,11 @@
+--- a/src/Northstar.Migrator/Program.cs
++++ b/src/Northstar.Migrator/Program.cs
+@@ -27,7 +27,7 @@
+     await using var rows = await read.ExecuteReaderAsync();
+     while (await rows.ReadAsync())
+         tickets.Add(new Ticket(rows.GetString(0), rows.GetString(1), rows.GetString(2), rows.GetString(3),
+-            rows.GetBoolean(4), rows.GetDecimal(5), rows.GetDecimal(6), rows.GetDecimal(7)));
++            rows.GetBoolean(4), rows.GetDecimal(5), rows.GetDecimal(6), rows.GetDecimal(6)));
+ }
+ 
+ await using var modern = new SqlConnection(modernDb);
