@@ -48,7 +48,10 @@ public sealed class LegacyProjection : IProjection
 
 public sealed class ModernProjection : IProjection
 {
-    public TrackedTable[] Tables => [new("Purchases", "Id"), new("Captures", "Id"), new("MigrationExceptions", "Id")];
+    // IdempotencyKeys is modern's own bookkeeping. It is read so every change to it is tracked and
+    // owned, but the contract never judges its rows: only a replay shows whether it is right.
+    public TrackedTable[] Tables =>
+        [new("Purchases", "Id"), new("Captures", "Id"), new("IdempotencyKeys", "Id"), new("MigrationExceptions", "Id")];
     public PaymentTable Payments => new("Captures", "PaymentId");
 
     public async Task<Projection> ReadAsync(SqlConnection db, SqlTransaction tx)
@@ -62,6 +65,7 @@ public sealed class ModernProjection : IProjection
             SELECT CONVERT(varchar(64),c.Id), c.PaymentId, p.Code, c.AmountCents
             FROM dbo.Captures c LEFT JOIN dbo.Purchases p ON c.PurchaseId = p.Id;
             SELECT CONVERT(varchar(64),Id), LegacyKey, Reason FROM dbo.MigrationExceptions;
+            SELECT CONVERT(varchar(64),k.Id), p.Code FROM dbo.IdempotencyKeys k LEFT JOIN dbo.Purchases p ON k.PurchaseId = p.Id;
             """;
         await using var query = new SqlCommand(sql, db, tx);
         await using var rows = await query.ExecuteReaderAsync();
@@ -89,6 +93,11 @@ public sealed class ModernProjection : IProjection
             exceptions.Add(new MigrationException(rows.GetString(1), rows.GetString(2)));
             owners.Add(("MigrationExceptions", rows.GetString(0)), rows.GetString(1));
         }
+
+        // Only who owns each idempotency row, for Change Tracking.
+        await rows.NextResultAsync();
+        while (await rows.ReadAsync())
+            owners.Add(("IdempotencyKeys", rows.GetString(0)), rows.IsDBNull(1) ? "<unassigned>" : rows.GetString(1));
         return new Projection(State.From(orders, captures, exceptions), owners);
     }
 }

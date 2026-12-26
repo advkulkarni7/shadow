@@ -1,7 +1,7 @@
 {
   "history": [
     { "orderId":"ORD-H1", "customerId":"CUS-H1", "customerName":"Grace Hopper", "paymentId":"PAY-H1", "tier":"Standard", "subtotal":120.00, "discount":0, "paid":120.00 },
-    { "orderId":"ORD-H2", "customerId":"CUS-H2", "customerName":"Alan Turing", "paymentId":"PAY-H2", "tier":"Gold", "subtotal":100.00, "discount":10.00, "paid":90.00 },
+    { "orderId":"ORD-H2", "customerId":"CUS-H2", "customerName":"Alan Turing", "paymentId":"PAY-H2", "tier":"Gold", "subtotal":100.00, "discount":5.00, "paid":95.00 },
     { "orderId":"ORD-H3", "customerId":"CUS-H3", "customerName":"Katherine Johnson", "paymentId":"PAY-H3", "tier":"Gold", "subtotal":100.05, "discount":10.005, "paid":90.045 },
     { "orderId":"ORD-H4", "customerId":"CUS-H4", "customerName":"Mary Jackson", "paymentId":"PAY-H4", "tier":"Gold", "subtotal":12.34, "discount":1.234, "paid":11.106 },
     { "orderId":"ORD-H5", "customerId":"CUS-H5", "customerName":"王芳", "paymentId":"PAY-H5", "tier":"Standard", "subtotal":64.00, "discount":0, "paid":64.00 },
@@ -14,6 +14,8 @@
   "requests": [
     { "requestId":"REQ-1", "orderId":"ORD-N1", "customerId":"CUS-N1", "customerName":"Ada Okafor", "paymentId":"PAY-N1", "tier":"Standard", "subtotalCents":5000 },
     { "requestId":"REQ-2", "orderId":"ORD-N2", "customerId":"CUS-N2", "customerName":"Ben Smith", "paymentId":"PAY-N2", "tier":"Gold", "subtotalCents":1005 },
-    { "requestId":"REQ-3", "orderId":"ORD-N1", "customerId":"CUS-N1", "customerName":"Ada Okafor", "paymentId":"PAY-N1", "tier":"Standard", "subtotalCents":5000 }
+    { "requestId":"REQ-3", "orderId":"ORD-N1", "customerId":"CUS-N1", "customerName":"Ada Okafor", "paymentId":"PAY-N1", "tier":"Standard", "subtotalCents":5000 },
+    { "requestId":"REQ-4", "orderId":"ORD-H2", "customerId":"CUS-H2", "customerName":"Alan Turing", "paymentId":"PAY-H2", "tier":"Gold", "subtotalCents":10000 },
+    { "requestId":"REQ-5", "orderId":"ORD-H1", "customerId":"CUS-H1", "customerName":"Grace Hopper", "paymentId":"PAY-N5", "tier":"Standard", "subtotalCents":12000 }
   ]
 }

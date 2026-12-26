@@ -215,6 +215,32 @@ public sealed class MigrationTests
         Assert.Equal(RequestKind.Conflict, rules.Check(retry with { RequestId = "REQ-2", SubtotalCents = 12001 }, anything, anything).Kind);
     }
 
+    [Fact]
+    public void A_retry_of_a_pre_cutover_order_expects_its_stored_values_converted_never_re_priced()
+    {
+        // An older pricing rule gave this Gold order 5%; today's rule would give 10%.
+        var older = new HistoryRow("ORD-H2", "CUS-H2", "Alan Turing", "PAY-H2", "Gold", 100.00m, 5.00m, 95.00m);
+        var rules = new Rules([older]);
+        var history = State.From([new("ORD-H2", "CUS-H2", "PAY-H2", "Gold", 10000, 500, "Alan Turing")], [new("PAY-H2", "ORD-H2", 9500)]);
+        Observation Replied(int discount, int total)
+        {
+            var body = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                orderId = "ORD-H2", paymentId = "PAY-H2", customerId = "CUS-H2", customerName = "Alan Turing",
+                subtotalCents = 10000, discountCents = discount, totalCents = total, receiptId = Guid.NewGuid(), processedAtUtc = DateTime.UtcNow
+            });
+            return new Observation(200, body, Reply.Received(200, body).Receipt, null, history, 1, 1, []);
+        }
+        var retry = new Checkout("REQ-1", "ORD-H2", "CUS-H2", "PAY-H2", "Gold", 10000, "Alan Turing");
+        var stored = rules.Check(retry, Replied(500, 9500), Replied(500, 9500));
+        Assert.Equal((RequestKind.Retry, StepClass.Passed), (stored.Kind, stored.Classification));
+
+        var repriced = rules.Check(retry with { RequestId = "REQ-2" }, Replied(500, 9500), Replied(1000, 9000));
+        Assert.Equal(RequestKind.Retry, repriced.Kind);
+        Assert.Equal(new (string, string?, string?)[] { ("discountCents", "500", "1000"), ("totalCents", "9500", "9000") },
+            repriced.ModernViolations.Select(v => (v.Field, v.Expected, v.Actual)));
+    }
+
     // ---- The scenario file ----
 
     private const string Row = """{ "orderId":"ORD-H1", "customerId":"CUS-H1", "customerName":"G", "paymentId":"PAY-H1", "tier":"Standard", "subtotal":1.00, "discount":0, "paid":1.00 }""";

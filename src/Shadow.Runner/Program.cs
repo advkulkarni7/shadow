@@ -28,7 +28,7 @@ static async Task<int> RunAsync(string[] args)
         "zero-subtotal" => "rejects",
         "garbled-name" => "names",
         "split-save" => "failures",
-        "truncate-cents" or "silent-drop" => "cutover",
+        "truncate-cents" or "silent-drop" or "no-backfill" => "cutover",
         _ => "checkout"
     };
     if (args.Length > 2 || !Experiment.Variants.Contains(variant) || !Scenarios.IsValidName(scenario)) return Usage();

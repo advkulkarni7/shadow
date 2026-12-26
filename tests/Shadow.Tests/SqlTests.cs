@@ -44,7 +44,9 @@ public sealed partial class SqlTests(SqlLab fixture) : IClassFixture<SqlLab>
         var result = await Run("clean");
         Assert.Equal("Passed", result.Verdict);
         Assert.Single(result.Steps[0].Legacy.ChangedKeys);
-        Assert.Equal(2, result.Steps[0].Modern.ChangedKeys.Length);
+        // Modern writes a purchase, a capture, and the order ID and payment ID in its idempotency table.
+        Assert.Equal(new[] { "Captures", "IdempotencyKeys", "IdempotencyKeys", "Purchases" },
+            result.Steps[0].Modern.ChangedKeys.Select(k => k.Table).Order(StringComparer.Ordinal));
         Assert.All(result.Steps, step =>
         {
             Assert.True(step.Check.StateMatches);

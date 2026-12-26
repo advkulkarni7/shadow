@@ -3,19 +3,19 @@ using System.Text.RegularExpressions;
 using Microsoft.Data.SqlClient;
 
 // Northstar's cutover migration, run once before go-live. It reads every legacy ticket, copies
-// each clean one into modern's Purchases and Captures, and lists every other one in modern's
-// MigrationExceptions with a reason. It only reads legacy's database, and writes modern's in one
+// each clean one into modern's Purchases and Captures and claims its IDs in IdempotencyKeys, and
+// lists every other one in modern's MigrationExceptions with a reason. It only reads legacy's database, and writes modern's in one
 // transaction, so a migration that fails part way leaves modern empty.
 var legacyDb = Environment.GetEnvironmentVariable("ConnectionStrings__Legacy")
     ?? throw new InvalidOperationException("Set ConnectionStrings__Legacy.");
 var modernDb = Environment.GetEnvironmentVariable("ConnectionStrings__Modern")
     ?? throw new InvalidOperationException("Set ConnectionStrings__Modern.");
 
-// One known teaching variant per run, the same names the modern app knows. Only truncate-cents
-// and silent-drop change the migration.
+// One known teaching variant per run, the same names the modern app knows. Only truncate-cents,
+// silent-drop and no-backfill change the migration.
 var variant = Environment.GetEnvironmentVariable("NORTHSTAR_VARIANT") ?? "clean";
 if (variant is not ("clean" or "mispost" or "duplicate" or "rounding" or "no-gold" or "missing-field" or "zero-subtotal"
-    or "garbled-name" or "split-save" or "truncate-cents" or "silent-drop"))
+    or "garbled-name" or "split-save" or "truncate-cents" or "silent-drop" or "no-backfill"))
     throw new InvalidOperationException("Unknown teaching variant.");
 
 List<Ticket> tickets = [];
@@ -62,6 +62,12 @@ foreach (var ticket in tickets)
     // The payment is the subtotal minus the rounded discount, not legacy's stored amount.
     await Execute("INSERT INTO dbo.Captures (Id, PurchaseId, PaymentId, AmountCents) VALUES (@id, @purchase, @payment, @amount)",
         ("@id", Guid.NewGuid()), ("@purchase", purchase), ("@payment", ticket.Remittance), ("@amount", gross - saving));
+    // Backfill modern's idempotency table, so a retry of a migrated order is recognized. The
+    // no-backfill variant skips it.
+    if (variant != "no-backfill")
+        foreach (var (kind, key) in new[] { ("order", ticket.TicketNo), ("payment", ticket.Remittance) })
+            await Execute("INSERT INTO dbo.IdempotencyKeys (Id, Kind, BusinessKey, PurchaseId) VALUES (@id, @kind, @key, @purchase)",
+                ("@id", Guid.NewGuid()), ("@kind", kind), ("@key", key), ("@purchase", purchase));
     copied++;
 }
 await transaction.CommitAsync();

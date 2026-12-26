@@ -5,6 +5,8 @@ sealed class Store(DbContextOptions<Store> options) : DbContext(options)
 {
     public DbSet<Purchase> Purchases => Set<Purchase>();
     public DbSet<Capture> Captures => Set<Capture>();
+    // How a retry or a conflict is recognized: one row per order ID and one per payment ID.
+    public DbSet<IdempotencyKey> IdempotencyKeys => Set<IdempotencyKey>();
     // Written only by the cutover migration (Northstar.Migrator): the legacy tickets it left out.
     public DbSet<SkippedTicket> MigrationExceptions => Set<SkippedTicket>();
 
@@ -39,6 +41,21 @@ sealed class Capture
     public Purchase Purchase { get; init; } = null!;
     [MaxLength(48)] public required string PaymentId { get; init; }
     public long AmountCents { get; init; }
+}
+
+// An order ID or a payment ID already used, and the purchase it belongs to. The checkout looks a
+// request's IDs up here, never in Purchases. Each row is saved with its purchase, and the
+// migration writes them for every migrated order.
+[Index(nameof(Kind), nameof(BusinessKey), IsUnique = true)]
+sealed class IdempotencyKey
+{
+    public const string Order = "order", Payment = "payment";
+
+    public Guid Id { get; init; } = Guid.NewGuid();
+    [MaxLength(8)] public required string Kind { get; init; }
+    [MaxLength(48)] public required string BusinessKey { get; init; }
+    public Guid PurchaseId { get; init; }
+    public Purchase Purchase { get; init; } = null!;
 }
 
 // A legacy ticket the migration did not copy, with its legacy order ID and why.

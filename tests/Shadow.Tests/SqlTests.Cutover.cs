@@ -3,8 +3,10 @@ using Shadow.Core;
 namespace Shadow.Tests;
 
 // Contract 2.0 on real runs: the cutover in scenarios/cutover.json. Its history has five clean
-// rows (one with a half-cent discount, one with a fraction below half a cent, one with a name
-// outside Windows-1252) and five dirty ones; the migrator runs as its own process.
+// rows (one with an older 5% Gold discount, one with a half-cent discount, one with a fraction
+// below half a cent, one with a name outside Windows-1252) and five dirty ones; the migrator runs
+// as its own process. After the cutover come two new orders, a retry of one, a retry of a
+// pre-cutover order and a conflict with one.
 public sealed partial class SqlTests
 {
     private static readonly string[] DirtyRows = ["ORD-D1", "ORD-D2", "ORD-D4", "ORD-D5", "ord-d3"];
@@ -33,6 +35,46 @@ public sealed partial class SqlTests
         Assert.Equal(DirtyRows, zero.Modern.State.Exceptions.Select(x => x.LegacyKey));
         Assert.All(zero.Modern.State.Exceptions, x => Assert.False(string.IsNullOrWhiteSpace(x.Reason)));
         Assert.True(zero.Check.StateMatches);
+    }
+
+    [Fact]
+    public async Task On_cutover_clean_a_pre_cutover_order_retries_with_its_stored_values_and_a_reuse_of_its_id_conflicts()
+    {
+        var result = await Run("clean", "cutover");
+        // The migration claimed both IDs of each of the five migrated orders in modern's idempotency table.
+        Assert.Equal(10, result.Steps[0].Modern.ChangedKeys.Count(k => k is { Table: "IdempotencyKeys", Operation: "I" }));
+
+        // REQ-4 retries ORD-H2, whose 5% discount came from an older pricing rule. Both sides answer
+        // with the stored values, as the contract expects, not today's 10%.
+        var retry = result.Steps.Single(s => s.Request.RequestId == "REQ-4");
+        Assert.Equal((RequestKind.Retry, 200, 200, true), (retry.Check.Kind, retry.Legacy.Status, retry.Modern.Status, retry.Check.ReceiptsMatch));
+        Assert.Equal(500, retry.Modern.Receipt.GetProperty("discountCents").GetInt64());
+        Assert.Empty(retry.Modern.ChangedKeys);
+
+        // REQ-5 reuses migrated ORD-H1's ID with another payment: 409 on both sides, nothing written.
+        var conflict = result.Steps.Single(s => s.Request.RequestId == "REQ-5");
+        Assert.Equal((RequestKind.Conflict, 409, 409), (conflict.Check.Kind, conflict.Legacy.Status, conflict.Modern.Status));
+        Assert.Empty(conflict.Legacy.ChangedKeys);
+        Assert.Empty(conflict.Modern.ChangedKeys);
+    }
+
+    [Fact]
+    public async Task No_backfill_passes_step_0_and_is_caught_at_the_first_retry_of_a_pre_cutover_order_and_at_the_conflict()
+    {
+        var result = await Run("no-backfill", "cutover");
+        var zero = result.Steps[0];
+        Assert.Equal(StepClass.Passed, zero.Check.Classification);
+        Assert.DoesNotContain(zero.Modern.ChangedKeys, k => k.Table == "IdempotencyKeys");
+
+        // Before REQ-4 every step passes, including the retry of an order placed after the cutover.
+        var at = Array.FindIndex(result.Steps, s => s.Request.RequestId == "REQ-4");
+        Assert.All(result.Steps[..at], s => Assert.Equal(StepClass.Passed, s.Check.Classification));
+        Assert.Equal(StepClass.MigrationRegression, result.Steps[at].Check.Classification);
+        Assert.Contains(result.Steps[at].Check.ModernViolations, v => v is { Rule: RuleId.HttpStatus, Expected: "200" });
+
+        var conflict = result.Steps.Single(s => s.Request.RequestId == "REQ-5").Check;
+        Assert.Contains(conflict.ModernViolations, v => v is { Rule: RuleId.HttpStatus, Expected: "409" });
+        Assert.Equal("Blocked", result.Verdict);
     }
 
     [Fact]

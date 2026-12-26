@@ -4,11 +4,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<Store>(options => options.UseSqlServer(
     builder.Configuration.GetConnectionString("Store") ?? throw new InvalidOperationException("Set ConnectionStrings__Store.")));
 
-// One known teaching variant per process. A request can never toggle the variant. truncate-cents
-// and silent-drop are the migrator's; this app accepts their names and behaves as clean.
+// One known teaching variant per process. A request can never toggle the variant. truncate-cents,
+// silent-drop and no-backfill are the migrator's; this app accepts their names and behaves as clean.
 var variant = builder.Configuration["NORTHSTAR_VARIANT"] ?? "clean";
 if (variant is not ("clean" or "mispost" or "duplicate" or "rounding" or "no-gold" or "missing-field" or "zero-subtotal"
-    or "garbled-name" or "split-save" or "truncate-cents" or "silent-drop"))
+    or "garbled-name" or "split-save" or "truncate-cents" or "silent-drop" or "no-backfill"))
     throw new InvalidOperationException("Unknown teaching variant.");
 // The zero-subtotal variant's off-by-one: validation lets a subtotal of 0 through.
 if (variant == "zero-subtotal") Checkout.LowestSubtotalCents = 0;
@@ -22,10 +22,13 @@ await using (var scope = app.Services.CreateAsyncScope())
 app.MapPost("/checkout", async Task<IResult> (Checkout x, Store db) =>
 {
     if (!x.Valid()) return Results.BadRequest();
-    var prior = await db.Purchases.Where(p => p.Code == x.OrderId || p.PaymentReference == x.PaymentId)
-        .ToListAsync();
+    // A retry or a conflict is recognized only through the idempotency table.
+    var prior = await db.IdempotencyKeys
+        .Where(k => (k.Kind == IdempotencyKey.Order && k.BusinessKey == x.OrderId) ||
+                    (k.Kind == IdempotencyKey.Payment && k.BusinessKey == x.PaymentId))
+        .Select(k => k.PurchaseId).Distinct().ToListAsync();
     if (prior.Count > 1) return Results.Conflict();
-    var order = prior.SingleOrDefault();
+    var order = prior.Count == 0 ? null : await db.Purchases.SingleAsync(p => p.Id == prior[0]);
     if (order is not null)
     {
         if (order.Code != x.OrderId || order.PaymentReference != x.PaymentId ||
@@ -45,6 +48,10 @@ app.MapPost("/checkout", async Task<IResult> (Checkout x, Store db) =>
             PaymentReference = x.PaymentId, SavingCents = saving
         };
         db.Purchases.Add(order);
+        // The order ID and payment ID are claimed in the same transaction as the purchase.
+        db.IdempotencyKeys.AddRange(
+            new IdempotencyKey { Kind = IdempotencyKey.Order, BusinessKey = x.OrderId, PurchaseId = order.Id },
+            new IdempotencyKey { Kind = IdempotencyKey.Payment, BusinessKey = x.PaymentId, PurchaseId = order.Id });
         // The split-save variant commits the order in its own transaction, before the payment, so a
         // payment write that fails afterwards leaves the order behind.
         if (variant == "split-save") await db.SaveChangesAsync();

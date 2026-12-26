@@ -133,8 +133,12 @@ public sealed class Rules
         var known = orders.GetValueOrDefault(input.OrderId!);
         if (known is null && !payments.ContainsKey(input.PaymentId!))
             return input.Fault == Fault.PaymentWriteFails ? RequestKind.Failed : RequestKind.New;
-        // Orders are equal when every business field is, and the discount follows from them.
-        return known == OrderFor(input) ? RequestKind.Retry : RequestKind.Conflict;
+        // A retry repeats every business field of the request. The discount is not one: an order
+        // from before the cutover keeps the discount its own pricing rule gave it.
+        return known is not null && known.PaymentReference == input.PaymentId && known.CustomerId == input.CustomerId &&
+               known.CustomerName == input.CustomerName && known.Tier == input.Tier && known.SubtotalCents == input.SubtotalCents
+            ? RequestKind.Retry
+            : RequestKind.Conflict;
     }
 
     // The order a valid request asks for, with the contract's discount.

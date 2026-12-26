@@ -95,6 +95,10 @@ public sealed partial class SqlTests
     [InlineData("truncate-cents", "cutover", "MIGRATION", RuleId.OrderState)]
     [InlineData("silent-drop", "cutover", "MIGRATION", RuleId.ExceptionMissing)]
     [InlineData("garbled-name", "cutover", "MIGRATION", RuleId.OrderState)]
+    // no-backfill passes step 0; REQ-4 is the first retry of a pre-cutover order.
+    [InlineData("no-backfill", "cutover", "REQ-4", RuleId.HttpStatus)]
+    [InlineData("no-backfill", "checkout", null, null)]
+    [InlineData("no-backfill", "failures", null, null)]
     // Without a history there is no migration, so the migration variants pass.
     [InlineData("truncate-cents", "checkout", null, null)]
     [InlineData("silent-drop", "failures", null, null)]
