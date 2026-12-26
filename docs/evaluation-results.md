@@ -37,6 +37,8 @@ Startup and hosting code is outside the scope. The script ([`Mutation.cs`](../ev
 | RETURN | Remove an early return inside an `if` |
 | SWAP | Swap two adjacent initializer values on one line, or the operands of `-` and `/` |
 
+One correction came before anything was frozen. A dry listing of the candidates, made before the plan was committed and before any build, showed no candidates in the `Receipt` helper. The rule that excludes the block after a variant line had matched the helper's signature, `Receipt(Purchase p, string variant)`, and dropped its whole body. I narrowed the rule to `if` lines, so only a block that a variant `if` guards is excluded, and committed the plan and script after that fix.
+
 The script listed 67 candidates and shuffled them with a SplitMix64 Fisher–Yates shuffle seeded with `20261226`. It then built and started them in that order and kept the first 12 that did both. The first 12 all built and started, so no candidate was invalid and 55 were never needed. [`candidates.json`](../eval/mutants/candidates.json) lists every candidate and its fate. The unmutated source went through the same copy-and-build steps, so every mutant is compared with a twin build.
 
 **Ground truth.** [`GroundTruth.cs`](../eval/Shadow.Eval/GroundTruth.cs) replays `checkout`, `gold` and `sample-100` against the unmutated build and against each mutant. Lab only starts the app and its database; the ground truth does everything else itself:
@@ -74,7 +76,9 @@ The ground truth and Shadow agree in detail as well as in outcome:
 
 M07 is the case Shadow was built for. Its receipts are identical to the unmutated build's, and only the committed capture is wrong. Shadow caught it with a single `CAPTURE_AMOUNT` issue group.
 
-On `sample-100`, Shadow keeps blocking after a wrong amount is written, because it stays in the ledger. For example, M07 differs at 38 requests and Shadow blocks at 106. The ground truth compares what each request changed, so it counts only the request that wrote the wrong row. Shadow compares the whole ledger and reports the same issue as Persisting at every later step. These later blocks come after the first difference and are not false alarms.
+On `sample-100`, Shadow keeps blocking after a wrong amount is written, because it stays in the ledger. For example, M07 differs at 38 requests and Shadow blocks at 106. The ground truth compares what each request changed, so it counts only the request that wrote the wrong row. Shadow compares the whole ledger and reports the same issue as Persisting at every later step.
+
+The counts confirm it. Across M05, M07, M08 and M11 there are 241 `sample-100` steps where Shadow blocked but the mutant did not differ. Those steps hold **0 New violations and 8,502 Persisting ones**. Every block there is the earlier defect still sitting in the ledger, never a new finding, so none of them is a false alarm.
 
 The full per-request data is in [`truth.json`](../eval/results/truth.json) and [`scores.json`](../eval/results/scores.json).
 
