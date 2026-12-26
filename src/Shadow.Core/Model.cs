@@ -27,8 +27,39 @@ public sealed record State(Order[] Orders, Capture[] Captures)
 
 public sealed record ChangedKey(string Table, string Key, string Operation, long Version,
     string? PreviousOwner, string? CurrentOwner);
-public sealed record Observation(int Status, JsonElement Receipt, State State,
-    long StartVersion, long EndVersion, ChangedKey[] ChangedKeys);
+// What came back over HTTP for one request. Status 0 means no response arrived, and
+// TransportError says why. Receipt is the parsed body, or JSON null when the body is empty
+// or not valid JSON. It is never default(JsonElement), which throws as soon as it is read.
+public sealed record Reply(int Status, string Body, JsonElement Receipt, string? TransportError)
+{
+    private static readonly JsonElement JsonNull = JsonSerializer.SerializeToElement<object?>(null);
+
+    public static Reply Received(int status, string body)
+    {
+        TryParse(body, out var receipt);
+        return new Reply(status, body, receipt, null);
+    }
+
+    public static Reply Lost(string error) => new(0, "", JsonNull, error);
+
+    internal static bool TryParse(string body, out JsonElement value)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            value = document.RootElement.Clone();
+            return true;
+        }
+        catch (JsonException)
+        {
+            value = JsonNull;
+            return false;
+        }
+    }
+}
+
+public sealed record Observation(int Status, string Body, JsonElement Receipt, string? TransportError,
+    State State, long StartVersion, long EndVersion, ChangedKey[] ChangedKeys);
 public sealed record Allocation(string OrderId, long Expected, long Legacy, long Modern);
 public sealed record Assessment(bool ReceiptsMatch, bool StateMatches, Allocation[] ByOrder,
     string[] LegacyViolations, string[] ModernViolations)

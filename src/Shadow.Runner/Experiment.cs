@@ -31,13 +31,14 @@ public static class Experiment
             if (!initial.Equivalent(candidate) || !initial.Equivalent(State.Empty))
                 throw new InvalidDataException("Seed mismatch. Expected two empty ledgers.");
 
+            // CheckoutAsync never throws on what a target sends back, so both databases are read
+            // and a step is recorded for every request. Only Shadow's own failures, such as an
+            // unreadable database or a lost Change Tracking window, stop the run early.
             var rules = new Rules();
             foreach (var input in inputs)
             {
-                var a = await legacy.CheckoutAsync(input);
-                var old = await left.AfterAsync(a.Status, a.Receipt);
-                var b = await modern.CheckoutAsync(input);
-                var next = await right.AfterAsync(b.Status, b.Receipt);
+                var old = await left.AfterAsync(await legacy.CheckoutAsync(input));
+                var next = await right.AfterAsync(await modern.CheckoutAsync(input));
                 steps.Add(new Step(input, old, next, rules.Check(input, old, next)));
             }
         }

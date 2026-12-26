@@ -113,25 +113,24 @@ public sealed class SqlTests(SqlLab fixture) : IClassFixture<SqlLab>
         await using var target = await fixture.Value.CreateAsync(true);
         var reader = new TrackingReader(target.Connection, new ModernProjection());
         await reader.StartAsync();
-        var (status, json) = await target.CheckoutAsync(Order);
-        await reader.AfterAsync(status, json);
+        var reply = await target.CheckoutAsync(Order);
+        await reader.AfterAsync(reply);
         var other = Order with { OrderId = "ORD-B", PaymentId = "PAY-B", RequestId = "R2" };
-        var b = await target.CheckoutAsync(other);
-        await reader.AfterAsync(b.Status, b.Receipt);
+        await reader.AfterAsync(await target.CheckoutAsync(other));
 
         // Change only rows in this test's disposable SQL database.
         await using var db = new SqlConnection(target.Connection);
         await db.OpenAsync();
         await Execute("UPDATE dbo.Captures SET PurchaseId=(SELECT Id FROM dbo.Purchases WHERE Code='ORD-A') WHERE PaymentId='PAY-B'");
-        var moved = Assert.Single((await reader.AfterAsync(status, json)).ChangedKeys);
+        var moved = Assert.Single((await reader.AfterAsync(reply)).ChangedKeys);
         Assert.Equal(("U", "ORD-B", "ORD-A"), (moved.Operation, moved.PreviousOwner, moved.CurrentOwner));
         await Execute("DELETE FROM dbo.Captures WHERE PaymentId='PAY-B'");
-        var deleted = Assert.Single((await reader.AfterAsync(status, json)).ChangedKeys);
+        var deleted = Assert.Single((await reader.AfterAsync(reply)).ChangedKeys);
         Assert.Equal("D", deleted.Operation);
         Assert.Equal("ORD-A", deleted.PreviousOwner);
         Assert.Null(deleted.CurrentOwner);
         await Execute("ALTER TABLE dbo.Captures DISABLE CHANGE_TRACKING");
-        await Assert.ThrowsAsync<InvalidDataException>(() => reader.AfterAsync(status, json));
+        await Assert.ThrowsAsync<InvalidDataException>(() => reader.AfterAsync(reply));
 
         async Task Execute(string text)
         {
@@ -149,12 +148,12 @@ public sealed class SqlTests(SqlLab fixture) : IClassFixture<SqlLab>
         var reader = new TrackingReader(target.Connection, modern ? new ModernProjection() : new LegacyProjection());
         await reader.StartAsync();
         var original = await target.CheckoutAsync(Order);
-        await reader.AfterAsync(original.Status, original.Receipt);
+        await reader.AfterAsync(original);
         using var conflict = await target.Http.PostAsJsonAsync("/checkout", Order with { SubtotalCents = 1 });
         Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
         using var invalid = await target.Http.PostAsJsonAsync("/checkout", Order with { SubtotalCents = -1 });
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
-        var after = await reader.AfterAsync(original.Status, original.Receipt);
+        var after = await reader.AfterAsync(original);
         Assert.Empty(after.ChangedKeys);
         Assert.Equal(12500, after.State.TotalCents);
     }

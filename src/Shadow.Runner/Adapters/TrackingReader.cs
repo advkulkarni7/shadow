@@ -1,5 +1,4 @@
 using System.Data;
-using System.Text.Json;
 using Microsoft.Data.SqlClient;
 using Shadow.Core;
 
@@ -28,7 +27,7 @@ public sealed class TrackingReader(string connection, IProjection adapter)
         return prior.State;
     }
 
-    public async Task<Observation> AfterAsync(int status, JsonElement receipt)
+    public async Task<Observation> AfterAsync(Reply reply)
     {
         if (prior == null) throw new InvalidOperationException("No evidence baseline.");
         await using var db = new SqlConnection(connection);
@@ -67,7 +66,8 @@ public sealed class TrackingReader(string connection, IProjection adapter)
         if (changes.Count == 0 && !prior.State.Equivalent(current.State))
             throw new InvalidDataException("State changed without a corresponding tracked key.");
         await tx.CommitAsync();
-        var result = new Observation(status, receipt, current.State, version, end, changes.ToArray());
+        var result = new Observation(reply.Status, reply.Body, reply.Receipt, reply.TransportError,
+            current.State, version, end, changes.ToArray());
         version = end;
         prior = current;
         return result;

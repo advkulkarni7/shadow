@@ -14,7 +14,8 @@ public sealed class RuleTests
             discountCents = 0, totalCents = 12500, receiptId = Guid.NewGuid(), processedAtUtc = DateTime.UtcNow
         });
         var state = new State([new("EXAMPLE", "CUST", "PAY", "Standard", 12500, 0)], [new("PAY", "EXAMPLE", 12500)]);
-        return new Observation(200, reply, state, 0, 1, [new("Tickets", "1", "I", 1, null, "EXAMPLE")]);
+        return new Observation(200, reply.GetRawText(), reply, null, state, 0, 1,
+            [new("Tickets", "1", "I", 1, null, "EXAMPLE")]);
     }
 
     [Fact]

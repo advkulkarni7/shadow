@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Net.Http.Json;
-using System.Text.Json;
 using Microsoft.Data.SqlClient;
 using Shadow.Core;
 using Testcontainers.MsSql;
@@ -78,11 +77,12 @@ public sealed class Lab : IAsyncDisposable
     public ValueTask DisposeAsync() => container?.DisposeAsync() ?? ValueTask.CompletedTask;
 }
 
-public sealed class Sandbox(string connection, Func<Task> drop) : IAsyncDisposable
+// `intercept`, when given, sits between Shadow and the real app. Tests use it to inject faults
+// on Shadow's side of the HTTP boundary, so the Northstar apps never change.
+public sealed class Sandbox(string connection, Func<Task> drop, DelegatingHandler? intercept = null) : IAsyncDisposable
 {
     private Process? process;
-    public HttpClient Http { get; } = new(new HttpClientHandler { UseProxy = false })
-        { Timeout = TimeSpan.FromSeconds(20) };
+    public HttpClient Http { get; } = new(Network(intercept)) { Timeout = TimeSpan.FromSeconds(20) };
     public string Connection => connection;
 
     internal async Task StartAsync(string folder, string app, string variant)
@@ -110,11 +110,28 @@ public sealed class Sandbox(string connection, Func<Task> drop) : IAsyncDisposab
         throw new InvalidOperationException(app + " failed during startup.");
     }
 
-    public async Task<(int Status, JsonElement Receipt)> CheckoutAsync(Checkout request)
+    // Never throws because of what the target sends back. A response that never arrives,
+    // because the connection failed or the request timed out, is recorded as status 0.
+    public async Task<Reply> CheckoutAsync(Checkout request)
     {
-        using var response = await Http.PostAsJsonAsync("/checkout", request);
-        var bytes = await response.Content.ReadAsByteArrayAsync();
-        return ((int)response.StatusCode, JsonSerializer.Deserialize<JsonElement>(bytes));
+        try
+        {
+            using var response = await Http.PostAsJsonAsync("/checkout", request);
+            return Reply.Received((int)response.StatusCode, await response.Content.ReadAsStringAsync());
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            // HttpClient reports its own timeout as TaskCanceledException. No caller token is used here.
+            return Reply.Lost(ex.GetType().Name + ": " + ex.Message);
+        }
+    }
+
+    private static HttpMessageHandler Network(DelegatingHandler? intercept)
+    {
+        var network = new HttpClientHandler { UseProxy = false };
+        if (intercept is null) return network;
+        intercept.InnerHandler = network;
+        return intercept;
     }
 
     public async ValueTask DisposeAsync()
