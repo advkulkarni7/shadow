@@ -12,8 +12,12 @@ The five deliberately switched variants are development examples. They demonstra
 4. Publish true detections, missed violations, clean passes, false alarms and inconclusive attempts separately. Account for equivalent or unreachable mutations explicitly. Report once per candidate and scenario, not once per repeated symptom. If results influence implementation changes, use a new held-out set for the next evaluation.
 5. If a reviewer is unavailable, use automated mutations with a predetermined protocol and report them as generated tests. Do not label developer-authored mutations as unseen.
 
-## Next milestones
+## Status
 
-- Week 2 expands fixtures and stores a starting checkpoint plus per-request ledger changes. Replay a full scenario from its seed. Keep previous-owner information for moved and deleted keys.
-- Week 3 adds a small Angular viewer over recorded JSON. Begin with the run verdict, then the discrepancy list and side-by-side evidence. Distinguish a persistent discrepancy from a newly observed change.
-- Later, evaluate the frozen version against separate, independently authored candidates. A live public environment is unnecessary for the initial demonstration.
+- Done: a seeded 100-order scenario, the run summary with issue groups and New/Persisting tracking, and the Angular viewer over the recorded runs.
+- The first evaluation used the automated path in step 5, frozen at the `eval-v1` tag. The results, misses included, are in [evaluation-results.md](evaluation-results.md).
+- Next:
+  - contract rules and scenarios for invalid input and conflicting reuse, because no scenario exercises validation or conflict handling
+  - after that, a new mutant set with a new seed
+  - a reviewer-written set when a reviewer is available
+  - before 1,000 or more orders, a starting checkpoint plus per-request ledger changes

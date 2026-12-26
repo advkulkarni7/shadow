@@ -124,4 +124,6 @@ SQL Server Change Tracking can collapse several writes to the same row into a si
 
 ## Scope
 
-The backend and the viewer are in place. The scenarios are small: the largest has 100 orders. Full before/after state per request grows quadratically with the number of orders in the stored run. Before scaling, store an initial checkpoint and change sets keyed by business identity. The 1,000-order benchmark and the independent evaluation are future work. See [the validation plan](docs/evaluation.md).
+The backend, the viewer and a first evaluation are in place. Against 12 generated mutants of the modern checkout code, frozen at `eval-v1`, Shadow detected all 8 whose behaviour differed, each at the first request where it differed. It raised no false alarm on clean runs. The other 4 change only validation or conflict handling, which no scenario exercises. See [the evaluation results](docs/evaluation-results.md).
+
+The scenarios are small: the largest has 100 orders. Full before/after state per request grows quadratically with the number of orders in the stored run. Before scaling, store an initial checkpoint and change sets keyed by business identity. The 1,000-order benchmark is future work. See [the validation plan](docs/evaluation.md).
