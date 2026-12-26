@@ -7,7 +7,7 @@ namespace Shadow.Tests;
 // Contract 2.0: validation, the four request kinds, and how rejected requests are judged.
 public sealed class RequestKindTests
 {
-    private static readonly Checkout A = new("REQ-1", "ORD-A", "CUS-A", "PAY-A", "Standard", 12500);
+    private static readonly Checkout A = new("REQ-1", "ORD-A", "CUS-A", "PAY-A", "Standard", 12500, "Ada Okafor");
     private static readonly State LedgerA =
         new([new("ORD-A", "CUS-A", "PAY-A", "Standard", 12500, 0)], [new("PAY-A", "ORD-A", 12500)]);
     private static readonly string ReceiptA = JsonSerializer.Serialize(new
@@ -99,7 +99,7 @@ public sealed class RequestKindTests
     {
         var rules = AfterA();
         Assert.Equal(RequestKind.Retry, rules.Check(A with { RequestId = "REQ-2" }, Anything, Anything).Kind);
-        Assert.Equal(RequestKind.New, rules.Check(new("REQ-3", "ORD-B", "CUS-A", "PAY-B", "Gold", 12500), Anything, Anything).Kind);
+        Assert.Equal(RequestKind.New, rules.Check(new("REQ-3", "ORD-B", "CUS-A", "PAY-B", "Gold", 12500, "Ada Okafor"), Anything, Anything).Kind);
     }
 
     public static TheoryData<Checkout> ConflictsWithA => new()
@@ -124,8 +124,8 @@ public sealed class RequestKindTests
         Assert.Equal(RequestKind.Invalid, rules.Check(A with { RequestId = "REQ-2", SubtotalCents = 0 }, Anything, Anything).Kind);
         // A conflict and an invalid request mention ORD-K and PAY-K, but neither accepts them.
         Assert.Equal(RequestKind.Conflict, rules.Check(A with { RequestId = "REQ-3", PaymentId = "PAY-K" }, Anything, Anything).Kind);
-        Assert.Equal(RequestKind.Invalid, rules.Check(new("REQ-4", "ORD-K", "CUS-K", "PAY-K", "Platinum", 1), Anything, Anything).Kind);
-        Assert.Equal(RequestKind.New, rules.Check(new("REQ-5", "ORD-K", "CUS-K", "PAY-K", "Standard", 1), Anything, Anything).Kind);
+        Assert.Equal(RequestKind.Invalid, rules.Check(new("REQ-4", "ORD-K", "CUS-K", "PAY-K", "Platinum", 1, "Kofi Mensah"), Anything, Anything).Kind);
+        Assert.Equal(RequestKind.New, rules.Check(new("REQ-5", "ORD-K", "CUS-K", "PAY-K", "Standard", 1, "Kofi Mensah"), Anything, Anything).Kind);
         // Order A is unchanged, so its exact retry is still a retry.
         Assert.Equal(RequestKind.Retry, rules.Check(A with { RequestId = "REQ-6" }, Anything, Anything).Kind);
     }
@@ -150,7 +150,7 @@ public sealed class RequestKindTests
     public void An_invalid_request_that_is_accepted_breaks_the_status_and_rejected_wrote_rules()
     {
         var rules = AfterA();
-        var zero = new Checkout("REQ-2", "ORD-F", "CUS-F", "PAY-F", "Standard", 0);
+        var zero = new Checkout("REQ-2", "ORD-F", "CUS-F", "PAY-F", "Standard", 0, "Farid Haddad");
         var accepted = Seen(200, ReceiptA,
             new([.. LedgerA.Orders, new("ORD-F", "CUS-F", "PAY-F", "Standard", 0, 0)], [.. LedgerA.Captures, new("PAY-F", "ORD-F", 0)]),
             Insert("Purchases", "ORD-F"), Insert("Captures", "ORD-F"));
@@ -210,7 +210,7 @@ public sealed class RequestKindTests
         // Rows it should never have written still prove a violation.
         var wrote = lost with { State = new([.. LedgerA.Orders, new("ORD-A2", "CUS-A", "PAY-A2", "Standard", 1, 0)], LedgerA.Captures),
             ChangedKeys = [Insert("Purchases", "ORD-A2")] };
-        var proven = rules.Check(new("REQ-3", "ORD-A2", "CUS-A", "PAY-A2", "Standard", 0), Seen(400, "", LedgerA), wrote);
+        var proven = rules.Check(new("REQ-3", "ORD-A2", "CUS-A", "PAY-A2", "Standard", 0, "Ada Okafor"), Seen(400, "", LedgerA), wrote);
         Assert.Equal(new[] { RuleId.OrderState, RuleId.RejectedWrote }, proven.ModernViolations.Select(v => v.Rule));
         Assert.Equal("Blocked", proven.Verdict);
     }
@@ -247,7 +247,7 @@ public sealed class RequestKindTests
     public void A_scenario_keeps_a_left_out_field_missing_and_needs_a_request_id_per_request()
     {
         var read = Scenarios.Read("""[{ "requestId":"REQ-1", "orderId":"ORD-A", "paymentId":"PAY-A", "tier":"Gold", "subtotalCents":5 }]""");
-        Assert.Equal(new Checkout("REQ-1", "ORD-A", null, "PAY-A", "Gold", 5), Assert.Single(read));
+        Assert.Equal(new Checkout("REQ-1", "ORD-A", null, "PAY-A", "Gold", 5, null), Assert.Single(read));
         Assert.Throws<InvalidDataException>(() => Scenarios.Read("""[{ "orderId":"ORD-A" }]"""));
         Assert.Throws<InvalidDataException>(() => Scenarios.Read("""[{ "requestId":"" }]"""));
         Assert.Throws<InvalidDataException>(() => Scenarios.Read("""[{ "requestId":"REQ-1" }, { "requestId":"REQ-1" }]"""));
@@ -257,7 +257,7 @@ public sealed class RequestKindTests
     [Fact]
     public void A_missing_field_is_left_out_of_the_request_that_is_sent()
     {
-        var sent = JsonSerializer.Serialize(new Checkout("REQ-1", "ORD-A", null, "PAY-A", "Gold", 5), Sandbox.RequestJson);
+        var sent = JsonSerializer.Serialize(new Checkout("REQ-1", "ORD-A", null, "PAY-A", "Gold", 5, null), Sandbox.RequestJson);
         Assert.Equal("""{"requestId":"REQ-1","orderId":"ORD-A","paymentId":"PAY-A","tier":"Gold","subtotalCents":5}""", sent);
     }
 }

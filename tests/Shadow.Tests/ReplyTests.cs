@@ -9,7 +9,7 @@ namespace Shadow.Tests;
 // A canned handler answers, so no app or database is involved.
 public sealed class ReplyTests
 {
-    private static readonly Checkout Request = new("REQ-1", "ORD-A", "CUS-A", "PAY-A", "Standard", 12500);
+    private static readonly Checkout Request = new("REQ-1", "ORD-A", "CUS-A", "PAY-A", "Standard", 12500, "Ada Okafor");
 
     private static async Task<Reply> Send(Func<HttpResponseMessage> answer)
     {

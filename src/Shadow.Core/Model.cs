@@ -5,7 +5,7 @@ namespace Shadow.Core;
 // One request as a scenario lists it. A null field was left out of the request, which the
 // contract treats as missing. RequestId names the step, so every scenario request has one.
 public sealed record Checkout(string RequestId, string? OrderId, string? CustomerId,
-    string? PaymentId, string? Tier, long? SubtotalCents);
+    string? PaymentId, string? Tier, long? SubtotalCents, string? CustomerName);
 
 // What the contract expects a request to be, worked out before either reply is judged.
 // Invalid requests and conflicts are rejected: they must be refused and write nothing.

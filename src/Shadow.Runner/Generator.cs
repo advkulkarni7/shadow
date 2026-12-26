@@ -4,18 +4,36 @@ using Shadow.Core;
 
 namespace Shadow.Runner;
 
-// Builds a seeded checkout scenario with only new orders and exact retries, because those are
-// the only requests the contract judges. The same seed and size always give the same bytes:
-// the random numbers come from SplitMix64 below, and the JSON is written by hand with LF endings.
+// Builds a seeded checkout scenario of new orders and exact retries. The same seed and size
+// always give the same bytes: the random numbers come from SplitMix64 below, and the JSON is
+// written by hand with LF endings.
 public static class Generator
 {
     public const int MinOrders = 3, MaxOrders = 9999;
+
+    // Customer names come from a second stream with its own seed. The main stream draws exactly
+    // the numbers it drew before names existed, so every other field of every request is unchanged.
+    private const ulong NameStream = 0x6E616D6573; // "names"
+
+    // Mostly plain ASCII names, sometimes one whose accents fit Windows-1252.
+    private static readonly string[] FirstNames =
+        ["Ada", "Ben", "Chloe", "David", "Emma", "Farid", "Grace", "Hiro", "Isla", "Jamal", "Kofi", "Lena",
+         "Marco", "Nadia", "Omar", "Priya", "Quinn", "Rosa", "Sam", "Tara", "Uma", "Victor", "Wen", "Yusuf"];
+    private static readonly string[] LastNames =
+        ["Okafor", "Smith", "Nguyen", "Garcia", "Kowalski", "Patel", "Andersen", "Rossi", "Haddad", "Kim",
+         "Murphy", "Silva", "O'Neill", "Baker"];
+    private static readonly string[] Windows1252Names =
+        ["José Núñez", "Zoë Müller", "François Lefèvre", "Ingrid Sørensen", "Björn Åkesson", "Renée Dubé", "Joaquín Peña"];
+    // Names with characters Windows-1252 cannot hold: Devanagari, Chinese, Polish, Vietnamese, an emoji.
+    private static readonly string[] OutsideWindows1252Names =
+        ["प्रिया शर्मा", "王芳", "Łukasz Wiśniewski", "Nguyễn Văn An", "Ana Lima 🌻"];
 
     public static string Generate(ulong seed, int orders)
     {
         if (orders is < MinOrders or > MaxOrders)
             throw new ArgumentOutOfRangeException(nameof(orders), $"Use {MinOrders} to {MaxOrders} orders.");
         var random = new SplitMix64(seed);
+        var names = new SplitMix64(seed ^ NameStream);
         List<Checkout> requests = [];
         List<Checkout> placed = [];
         var halfCentSeen = false;
@@ -35,7 +53,7 @@ public static class Generator
             else subtotal = 100 + random.Below(99_901); // $1.00 to $1,000.00
 
             var order = new Checkout(Id("REQ", requests.Count + 1), Id("ORD", n), Id("CUS", 1 + random.Below(25)),
-                Id("PAY", n), gold ? "Gold" : "Standard", subtotal);
+                Id("PAY", n), gold ? "Gold" : "Standard", subtotal, Name(names, n));
             requests.Add(order);
             placed.Add(order);
 
@@ -50,10 +68,19 @@ public static class Generator
         return Write(requests);
     }
 
+    // Order 3 always gets a name outside Windows-1252, so a column that cannot hold it is always caught.
+    private static string Name(SplitMix64 names, int n)
+    {
+        if (n == 3) return OutsideWindows1252Names[names.Below(OutsideWindows1252Names.Length)];
+        if (names.Below(5) == 0) return Windows1252Names[names.Below(Windows1252Names.Length)];
+        return FirstNames[names.Below(FirstNames.Length)] + " " + LastNames[names.Below(LastNames.Length)];
+    }
+
     // Matches the contract's ID pattern [A-Z0-9-]{1,48}, so no JSON escaping is ever needed.
     private static string Id(string prefix, int number) => prefix + "-" + number.ToString("D4", CultureInfo.InvariantCulture);
 
-    // One request per line, in the same layout as the hand-written scenarios.
+    // One request per line, in the same layout as the hand-written scenarios. Names are written
+    // as UTF-8 text; none contains a quote, a backslash or a control character, so none needs escaping.
     private static string Write(List<Checkout> requests)
     {
         var text = new StringBuilder("[\n");
@@ -62,6 +89,7 @@ public static class Generator
             var r = requests[i];
             text.Append(CultureInfo.InvariantCulture,
                 $"  {{ \"requestId\":\"{r.RequestId}\", \"orderId\":\"{r.OrderId}\", \"customerId\":\"{r.CustomerId}\", " +
+                $"\"customerName\":\"{r.CustomerName}\", " +
                 $"\"paymentId\":\"{r.PaymentId}\", \"tier\":\"{r.Tier}\", \"subtotalCents\":{r.SubtotalCents} }}");
             text.Append(i + 1 < requests.Count ? ",\n" : "\n");
         }

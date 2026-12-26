@@ -20,7 +20,7 @@ public sealed class SqlLab : IAsyncLifetime
 [Trait("Category", "Integration")]
 public sealed partial class SqlTests(SqlLab fixture) : IClassFixture<SqlLab>
 {
-    private static readonly Checkout Order = new("REQ-1", "ORD-A", "CUS-A", "PAY-A", "Standard", 12500);
+    private static readonly Checkout Order = new("REQ-1", "ORD-A", "CUS-A", "PAY-A", "Standard", 12500, "Ada Okafor");
 
     // Every run must finish without a Shadow failure and keep one step per request.
     private async Task<Report> Run(string variant, string scenario = "checkout", DelegatingHandler? modernFault = null)

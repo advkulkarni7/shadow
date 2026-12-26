@@ -6,7 +6,7 @@ namespace Shadow.Tests;
 
 public sealed class RuleTests
 {
-    private static readonly Checkout Input = new("REQ-1", "EXAMPLE", "CUST", "PAY", "Standard", 12500);
+    private static readonly Checkout Input = new("REQ-1", "EXAMPLE", "CUST", "PAY", "Standard", 12500, "Ada Okafor");
     private static Observation Good()
     {
         var reply = JsonSerializer.SerializeToElement(new
@@ -223,7 +223,7 @@ public sealed class RuleTests
     [Fact]
     public void A_wrong_gold_discount_is_an_order_field_and_a_capture_amount()
     {
-        var gold = new Checkout("REQ-4", "ORD-C", "CUS-C", "PAY-C", "Gold", 1005);
+        var gold = new Checkout("REQ-4", "ORD-C", "CUS-C", "PAY-C", "Gold", 1005, "Chloe Nguyen");
         var check = new Rules().Check(gold, Recorded(gold, 101), Recorded(gold, 100));
         Assert.Empty(check.LegacyViolations);
         var found = check.ModernViolations.Select(v => (v.Rule, v.Key, v.Field, v.Expected, v.Actual)).ToArray();

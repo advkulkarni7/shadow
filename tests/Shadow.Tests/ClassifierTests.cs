@@ -131,7 +131,7 @@ public sealed class ClassifierTests
         new(200, "{}", JsonSerializer.SerializeToElement(new { }), null, State.Empty, 0, 0, []);
 
     private static Step At(string requestId, Assessment check) =>
-        new(new Checkout(requestId, "ORD-B", "CUS-B", "PAY-B", "Standard", 12500), Seen, Seen, check);
+        new(new Checkout(requestId, "ORD-B", "CUS-B", "PAY-B", "Standard", 12500, "Ben Smith"), Seen, Seen, check);
 
     [Fact]
     public void The_summary_lists_each_issue_once_with_where_it_was_seen()
