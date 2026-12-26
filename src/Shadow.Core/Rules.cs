@@ -48,9 +48,12 @@ public sealed class Rules
             .Select(id => new Allocation(id, a.GetValueOrDefault(id),
                 b.GetValueOrDefault(id), c.GetValueOrDefault(id))).ToArray();
 
-        return new Assessment(legacy.Status == modern.Status &&
-            JsonNode.DeepEquals(BusinessReceipt(legacy.Receipt), BusinessReceipt(modern.Receipt)),
-            legacy.State.Equivalent(modern.State), allocations, left, right);
+        // Receipts can only be compared when both replies arrived.
+        bool? receiptsMatch = legacy.TransportError is null && modern.TransportError is null
+            ? legacy.Status == modern.Status &&
+              JsonNode.DeepEquals(BusinessReceipt(legacy.Receipt), BusinessReceipt(modern.Receipt))
+            : null;
+        return new Assessment(receiptsMatch, legacy.State.Equivalent(modern.State), allocations, left, right);
     }
 
     private static Dictionary<string,long> Totals(State state) => state.Captures
@@ -67,11 +70,22 @@ public sealed class Rules
         return node;
     }
 
-    private static string[] Evaluate(Observation actual, State expected, JsonNode expectedReceipt,
-        bool retry, string orderId)
+    // Checks the HTTP reply that did arrive. An empty or malformed body is a violation.
+    private static List<string> ReplyFailures(Observation actual, JsonNode expectedReceipt)
     {
-        var failures = new List<string>();
+        List<string> failures = [];
         if (actual.Status != 200) failures.Add($"Expected HTTP 200, got {actual.Status}.");
+        if (actual.Body.Length == 0)
+        {
+            failures.Add("Response body is empty.");
+            return failures;
+        }
+        if (!Reply.TryParse(actual.Body, out _))
+        {
+            failures.Add("Response body is not valid JSON.");
+            return failures;
+        }
+
         var json = actual.Receipt;
         if (json.ValueKind != JsonValueKind.Object ||
             !json.TryGetProperty("receiptId", out var id) ||
@@ -83,6 +97,15 @@ public sealed class Rules
             failures.Add("Missing or invalid receiptId or processedAtUtc.");
         if (!JsonNode.DeepEquals(BusinessReceipt(json), expectedReceipt))
             failures.Add("Receipt shape or value violates the checkout contract.");
+        return failures;
+    }
+
+    private static string[] Evaluate(Observation actual, State expected, JsonNode expectedReceipt,
+        bool retry, string orderId)
+    {
+        // A lost reply is missing evidence, not a violation. Skip the HTTP checks and judge only
+        // the database. If the ledger is also correct, the step ends up Inconclusive.
+        List<string> failures = actual.TransportError is null ? ReplyFailures(actual, expectedReceipt) : [];
 
         if (!actual.State.Orders.SequenceEqual(expected.Orders))
             failures.Add("Order set, customer, payment reference, tier, subtotal or discount differs from the specification.");

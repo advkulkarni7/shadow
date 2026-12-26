@@ -15,8 +15,11 @@ try
     Console.WriteLine($"{scenario} / {variant}   {report.Verdict}");
     foreach (var step in report.Steps)
     {
-        Console.WriteLine($"{step.Request.RequestId}  receipts equal: {step.Check.ReceiptsMatch}, " +
+        Console.WriteLine($"{step.Request.RequestId}  {step.Check.Verdict}  " +
+            $"receipts equal: {step.Check.ReceiptsMatch?.ToString() ?? "unknown"}, " +
             $"state equal: {step.Check.StateMatches}, ledger cents: {step.Legacy.State.TotalCents} vs {step.Modern.State.TotalCents}");
+        if (step.Legacy.TransportError != null) Console.WriteLine("  Legacy: no response. " + step.Legacy.TransportError);
+        if (step.Modern.TransportError != null) Console.WriteLine("  Modern: no response. " + step.Modern.TransportError);
         foreach (var row in step.Check.ByOrder.Where(x => x.Legacy != x.Expected || x.Modern != x.Expected))
             Console.WriteLine($"  {row.OrderId} expected {row.Expected} | legacy {row.Legacy} | modern {row.Modern}");
         foreach (var issue in step.Check.LegacyViolations) Console.WriteLine("  Legacy: " + issue);

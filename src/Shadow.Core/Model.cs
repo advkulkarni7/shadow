@@ -61,9 +61,13 @@ public sealed record Reply(int Status, string Body, JsonElement Receipt, string?
 public sealed record Observation(int Status, string Body, JsonElement Receipt, string? TransportError,
     State State, long StartVersion, long EndVersion, ChangedKey[] ChangedKeys);
 public sealed record Allocation(string OrderId, long Expected, long Legacy, long Modern);
-public sealed record Assessment(bool ReceiptsMatch, bool StateMatches, Allocation[] ByOrder,
+// ReceiptsMatch is null when either reply was lost, so the receipts could not be compared.
+public sealed record Assessment(bool? ReceiptsMatch, bool StateMatches, Allocation[] ByOrder,
     string[] LegacyViolations, string[] ModernViolations)
 {
-    public string Verdict => !ReceiptsMatch || !StateMatches ||
-        LegacyViolations.Length != 0 || ModernViolations.Length != 0 ? "Blocked" : "Passed";
+    // A proven violation or difference blocks. Otherwise a lost reply leaves the step Inconclusive.
+    public string Verdict =>
+        LegacyViolations.Length != 0 || ModernViolations.Length != 0 || ReceiptsMatch == false || !StateMatches
+            ? "Blocked"
+            : ReceiptsMatch is null ? "Inconclusive" : "Passed";
 }

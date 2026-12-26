@@ -44,10 +44,18 @@ public static class Experiment
         }
         catch (Exception ex)
         {
-            return new(scenario, variant, steps.Any(s => s.Check.Verdict == "Blocked") ? "Blocked" : "Inconclusive",
-                steps.ToArray(), ex.GetType().Name + ": " + ex.Message);
+            // Shadow itself failed, so the run stopped early. A violation already proven still blocks.
+            var verdict = RunVerdict(Verdicts(steps)) == "Blocked" ? "Blocked" : "Inconclusive";
+            return new(scenario, variant, verdict, steps.ToArray(), ex.GetType().Name + ": " + ex.Message);
         }
-        return new(scenario, variant, steps.All(s => s.Check.Verdict == "Passed") ? "Passed" : "Blocked",
-            steps.ToArray(), null);
+        return new(scenario, variant, RunVerdict(Verdicts(steps)), steps.ToArray(), null);
     }
+
+    // Any Blocked step blocks the run. Otherwise any Inconclusive step makes it Inconclusive.
+    public static string RunVerdict(IReadOnlyCollection<string> stepVerdicts) =>
+        stepVerdicts.Contains("Blocked") ? "Blocked"
+        : stepVerdicts.Contains("Inconclusive") ? "Inconclusive"
+        : "Passed";
+
+    private static string[] Verdicts(List<Step> steps) => steps.Select(s => s.Check.Verdict).ToArray();
 }

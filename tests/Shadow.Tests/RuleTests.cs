@@ -24,7 +24,7 @@ public sealed class RuleTests
         var ok = Good();
         var wrong = ok with { State = ok.State with { Captures = [] } };
         var result = new Rules().Check(Input, wrong, wrong);
-        Assert.True(result.ReceiptsMatch && result.StateMatches);
+        Assert.True(result.ReceiptsMatch == true && result.StateMatches);
         Assert.NotEmpty(result.LegacyViolations);
         Assert.NotEmpty(result.ModernViolations);
         Assert.Equal("Blocked", result.Verdict);
@@ -64,6 +64,51 @@ public sealed class RuleTests
         var check = new Rules().Check(Input, ok, ok with { State = split });
         Assert.Equal(ok.State.TotalCents, split.TotalCents);
         Assert.False(check.StateMatches);
+        Assert.Equal("Blocked", check.Verdict);
+    }
+
+    // The same database evidence, but the HTTP reply never arrived.
+    private static Observation Lost(Observation seen)
+    {
+        var lost = Reply.Lost("TaskCanceledException: The request timed out.");
+        return seen with { Status = lost.Status, Body = lost.Body, Receipt = lost.Receipt, TransportError = lost.TransportError };
+    }
+
+    [Fact]
+    public void A_lost_reply_with_a_correct_ledger_is_inconclusive()
+    {
+        var ok = Good();
+        var check = new Rules().Check(Input, ok, Lost(ok));
+        Assert.Null(check.ReceiptsMatch);
+        Assert.True(check.StateMatches);
+        Assert.Empty(check.LegacyViolations);
+        Assert.Empty(check.ModernViolations);
+        Assert.Equal("Inconclusive", check.Verdict);
+    }
+
+    [Fact]
+    public void A_lost_reply_cannot_hide_a_ledger_violation()
+    {
+        var ok = Good();
+        var misposted = Lost(ok) with { State = ok.State with { Captures = [new("PAY", "OTHER", 12500)] } };
+        var check = new Rules().Check(Input, ok, misposted);
+        Assert.Null(check.ReceiptsMatch);
+        Assert.Equal(new[] { "PAY: expected owner EXAMPLE, found OTHER." }, check.ModernViolations);
+        Assert.Equal("Blocked", check.Verdict);
+    }
+
+    [Theory]
+    [InlineData("", "Response body is empty.")]
+    [InlineData("{\"orderId\":", "Response body is not valid JSON.")]
+    [InlineData("<html>Server error</html>", "Response body is not valid JSON.")]
+    public void An_empty_or_malformed_body_is_a_violation(string body, string message)
+    {
+        var ok = Good();
+        var bad = ok with { Body = body, Receipt = Reply.Received(200, body).Receipt };
+        var check = new Rules().Check(Input, ok, bad);
+        Assert.Equal(new[] { message }, check.ModernViolations);
+        Assert.Empty(check.LegacyViolations);
+        Assert.False(check.ReceiptsMatch);
         Assert.Equal("Blocked", check.Verdict);
     }
 }
