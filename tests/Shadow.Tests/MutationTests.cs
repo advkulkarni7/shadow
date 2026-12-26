@@ -1,15 +1,45 @@
+using System.Security.Cryptography;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Shadow.Eval;
 using Shadow.Runner;
 
 namespace Shadow.Tests;
 
-// The evaluation's mutation script works on the real Northstar.Modern source and the real plan.
+// The V1 evaluation's mutation script, on the V1 plan and on Northstar.Modern's Program.cs as
+// it was at the eval-v1 tag. eval/v1/Program.cs is a frozen copy of that file, so the live
+// source can change for V2 while these checks, and the committed V1 patches, stay valid.
 public sealed class MutationTests
 {
     private static readonly string Root = Lab.FindRoot();
     private static readonly MutationPlan Plan = MutationPlan.Read(Root);
-    private static readonly string[] Lines = Mutation.ReadLines(File.ReadAllText(Path.Combine(Root, Plan.File)));
+    private static readonly string FrozenSource = Path.Combine(Root, "eval", "v1", "Program.cs");
+    private static readonly string[] Lines = Mutation.ReadLines(File.ReadAllText(FrozenSource));
+
+    [Fact]
+    public void The_frozen_copy_is_the_source_at_eval_v1()
+    {
+        // The SHA-256 of `git show eval-v1:src/Northstar.Modern/Program.cs`. CI checks out without
+        // tags, so the hash is pinned here instead of reading the tag.
+        Assert.Equal("7d960d98e668427e37b18b216538e13da8a4614d7be56583be912cb67b76e9ec",
+            Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(FrozenSource))));
+    }
+
+    [Fact]
+    public void The_committed_candidates_and_patches_come_from_the_frozen_source_in_seed_order()
+    {
+        var tried = JsonSerializer.Deserialize<List<Tried>>(
+            File.ReadAllText(Path.Combine(Root, "eval", "mutants", "candidates.json")), Evaluation.Json)!;
+        var ordered = Mutation.InSeedOrder(Mutation.Enumerate(Lines, Plan), Plan.Seed);
+        Assert.Equal(tried.Select(t => (t.Order, t.Operator, t.Line, t.Before, t.After)),
+            ordered.Select((c, i) => (i + 1, c.Operator, c.Line, c.Before, c.After)));
+
+        var kept = tried.Where(t => t.Build != null).ToArray();
+        Assert.Equal(Plan.Keep, kept.Length);
+        foreach (var t in kept)
+            Assert.Equal(File.ReadAllText(Path.Combine(Root, "eval", "mutants", t.Status + ".patch")),
+                Mutation.Patch(Plan.File, Lines, ordered[t.Order - 1]));
+    }
 
     private static int LineOf(string text) => Array.FindIndex(Lines, l => l.Contains(text, StringComparison.Ordinal)) + 1;
 

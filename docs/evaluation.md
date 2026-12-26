@@ -16,6 +16,7 @@ The five deliberately switched variants are development examples. They demonstra
 
 - Done: a seeded 100-order scenario, the run summary with issue groups and New/Persisting tracking, and the Angular viewer over the recorded runs.
 - The first evaluation used the automated path in step 5, frozen at the `eval-v1` tag. The results, misses included, are in [evaluation-results.md](evaluation-results.md).
+- To rerun the first evaluation end to end, check out `eval-v1`, for example with `git worktree add ../shadow-eval-v1 eval-v1`. The live tree has moved on to contract 2.0, so its apps, rules and scenarios are no longer the ones that evaluation used. [`eval/v1/Program.cs`](../eval/v1/Program.cs) is a frozen copy of the modern checkout at `eval-v1`. The mutation tests read it, so they keep checking the V1 plan, all 67 candidates in seed order and the 12 committed patches against the source they were made from. A test pins its SHA-256 to the tag's.
 - Next:
   - contract rules and scenarios for invalid input and conflicting reuse, because no scenario exercises validation or conflict handling
   - after that, a new mutant set with a new seed
