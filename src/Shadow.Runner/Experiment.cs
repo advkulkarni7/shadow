@@ -55,11 +55,11 @@ public static class Experiment
         {
             // Shadow itself failed, so the run stopped early. A violation already proven still blocks.
             var verdict = RunVerdict(Verdicts(steps)) == "Blocked" ? "Blocked" : "Inconclusive";
-            return new(scenario, variant, verdict, steps.ToArray(), Classifier.Summarize(steps), null,
-                ex.GetType().Name + ": " + ex.Message);
+            return new(scenario, variant, verdict, Rules.IgnoredReceiptFields, steps.ToArray(),
+                Classifier.Summarize(steps), null, ex.GetType().Name + ": " + ex.Message);
         }
-        return new(scenario, variant, RunVerdict(Verdicts(steps)), steps.ToArray(), Classifier.Summarize(steps),
-            stopped, null);
+        return new(scenario, variant, RunVerdict(Verdicts(steps)), Rules.IgnoredReceiptFields, steps.ToArray(),
+            Classifier.Summarize(steps), stopped, null);
     }
 
     // Any Blocked step blocks the run. Otherwise any Inconclusive step makes it Inconclusive.

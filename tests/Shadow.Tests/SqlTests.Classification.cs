@@ -11,6 +11,7 @@ public sealed partial class SqlTests
     public async Task Mispost_wrong_owner_is_new_then_persisting_and_listed_once()
     {
         var result = await Run("mispost");
+        Assert.Equal(new[] { "receiptId", "processedAtUtc" }, result.IgnoredReceiptFields);
         Assert.Equal(new[] { StepClass.Passed, StepClass.MigrationRegression, StepClass.MigrationRegression },
             result.Steps.Select(s => s.Check.Classification));
 

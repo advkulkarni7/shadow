@@ -145,7 +145,9 @@ public sealed record IssueGroup(string Id, string Side, string Rule, string Fiel
 public sealed record Summary(Dictionary<string, int> StepsByClassification, IssueGroup[] Groups, Issue[] Issues,
     string[] AffectedOrders, Allocation[] CentsByOrder, string[] LegacyDefectsFixed);
 
-// Stopped says why the run ended before its last request because evidence was missing.
-// Error records a failure of Shadow itself, which also ends the run early.
-public sealed record Report(string Scenario, string Variant, string Verdict, Step[] Steps, Summary Summary,
-    string? Stopped, string? Error);
+// IgnoredReceiptFields names the receipt fields whose values were never compared, so a viewer
+// can mark them without knowing the rules. Stopped says why the run ended before its last
+// request because evidence was missing. Error records a failure of Shadow itself, which also
+// ends the run early.
+public sealed record Report(string Scenario, string Variant, string Verdict, string[] IgnoredReceiptFields,
+    Step[] Steps, Summary Summary, string? Stopped, string? Error);
