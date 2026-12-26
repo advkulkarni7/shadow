@@ -5,6 +5,7 @@ using Shadow.Runner;
 return args.FirstOrDefault() switch
 {
     "generate" => Generate(args[1..]),
+    "record" => await RecordAsync(args[1..]),
     _ => await RunAsync(args)
 };
 
@@ -54,6 +55,25 @@ static int Generate(string[] args)
     return 0;
 }
 
+// record: reruns every demo and rewrites examples/ and examples/index.json.
+static async Task<int> RecordAsync(string[] args)
+{
+    if (args.Length != 0) return Usage();
+    try
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(Lab.FindRoot(), "examples")).FullName;
+        await using var lab = await Lab.OpenAsync();
+        await Recorder.RecordAsync(lab, folder, Console.Out);
+        Console.WriteLine("Wrote examples/index.json");
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine("Recording failed. " + ex.Message);
+        return 3;
+    }
+}
+
 static int ExitCode(string verdict) => verdict switch { "Passed" => 0, "Blocked" => 2, _ => 3 };
 
 static int Usage()
@@ -64,6 +84,7 @@ static int Usage()
             VARIANT is one of: {string.Join(", ", Experiment.Variants)}
             SCENARIO is the name of a file in scenarios/ without .json, such as checkout, gold or sample-100
           dotnet run --project src/Shadow.Runner -- generate --seed N --orders {Generator.MinOrders}-{Generator.MaxOrders} --out FILE
+          dotnet run --project src/Shadow.Runner -- record
         """);
     return 64;
 }

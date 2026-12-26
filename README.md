@@ -4,13 +4,13 @@
 
 ## See the evidence in one minute
 
-Open [the recorded misposting run](examples/mispost.json) and find `REQ-2`. Both APIs confirm a $125 payment for order B. The modern database writes the capture to order A. Inspect the modern `changedKeys` entry for the Captures table and the `check.byOrder` breakdown.
+Open [the recorded misposting run](examples/checkout-mispost.json) and find `REQ-2`. Both APIs confirm a $125 payment for order B. The modern database writes the capture to order A. Inspect the modern `changedKeys` entry for the Captures table, the `check.byOrder` breakdown and the `summary` at the end.
 
 | Final state after two orders and one retry | A | B | Total | Decision |
 |---|---:|---:|---:|---|
-| [Clean](examples/clean.json) | $125 | $125 | $250 | Passed |
-| [Payment on wrong order](examples/mispost.json) | $250 | $0 | $250 | Blocked |
-| [Retry captured twice](examples/duplicate.json) | $125 | $250 | $375 | Blocked |
+| [Clean](examples/checkout-clean.json) | $125 | $125 | $250 | Passed |
+| [Payment on wrong order](examples/checkout-mispost.json) | $250 | $0 | $250 | Blocked |
+| [Retry captured twice](examples/checkout-duplicate.json) | $125 | $250 | $375 | Blocked |
 
 The receipts match on all three runs after normalizing the two generated metadata fields. The figures above are simulated postings to local tables. No money moves.
 
@@ -48,7 +48,7 @@ The Release build and the full test suite pass on both paths: an existing SQL Se
 
 ## Experiments
 
-Use `dotnet run --project src/Shadow.Runner -- VARIANT [SCENARIO]`. The table shows the default scenario and expected first failure. The CLI selects a known variant of the modern API when it starts. The control stays clean.
+Use `dotnet run --project src/Shadow.Runner -- VARIANT [SCENARIO]`. SCENARIO is the name of any file in `scenarios/` without `.json`. Names may only contain lowercase letters, digits and hyphens, so a path is refused. The table shows the default scenario and expected first failure. The CLI selects a known variant of the modern API when it starts. The control stays clean.
 
 | Variant | Fixture | First failing request | Rules that fire | What to inspect |
 |---|---|---|---|---|
@@ -60,6 +60,24 @@ Use `dotnet run --project src/Shadow.Runner -- VARIANT [SCENARIO]`. The table sh
 | missing-field | checkout | REQ-1 | RECEIPT_CONTRACT | Missing customerId, correct ledger |
 
 Run `clean gold` to verify the clean price calculation. A mismatched fixture may never activate the selected defect. A pass applies only to the actual inputs.
+
+### Larger scenarios
+
+`scenarios/sample-100.json` has 100 orders and 7 exact retries. It was generated with:
+
+```sh
+dotnet run --project src/Shadow.Runner -- generate --seed 42 --orders 100 --out scenarios/sample-100.json
+```
+
+The generator writes only new orders and exact retries, which are the only requests the contract judges. About a third of the orders are Gold, and about one in ten orders is followed by a retry of an earlier one. Order 2 is always Gold with a subtotal ending in 05, 25, 45, 65 or 85, where rounding half to even and rounding half up give different discounts. Order 3 is always retried. So every variant triggers on any seed: mispost at the second order, rounding and no-gold at order 2, duplicate at the first retry and missing-field at the first request. The random numbers come from a small hand-written generator (SplitMix64) rather than `System.Random`, and the file is written with LF endings. The same seed therefore always produces the same bytes, and a test checks the committed file against a fresh run.
+
+### Recorded runs
+
+`examples/` holds recorded reports for the quick demos on `checkout` and `gold` and for every variant on `sample-100`. [`examples/index.json`](examples/index.json) lists each run's scenario, variant, verdict and file. The reports are written without indentation to stay under 10 MB each. To record them again:
+
+```sh
+dotnet run --project src/Shadow.Runner -- record
+```
 
 ### Reading a report
 
@@ -79,4 +97,4 @@ SQL Server Change Tracking can collapse several writes to the same row into a si
 
 ## Scope
 
-This is the first backend milestone. The fixtures are intentionally small. Full before/after state per request grows quadratically with the number of orders in the stored run. Before scaling, store an initial checkpoint and change sets keyed by business identity. The Angular screens, 1,000-order benchmark and independent evaluation are future work. See [the validation plan](docs/evaluation.md).
+This is the backend milestone. The scenarios are small: the largest has 100 orders. Full before/after state per request grows quadratically with the number of orders in the stored run. Before scaling, store an initial checkpoint and change sets keyed by business identity. The Angular screens, 1,000-order benchmark and independent evaluation are future work. See [the validation plan](docs/evaluation.md).

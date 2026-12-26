@@ -6,7 +6,7 @@ namespace Shadow.Runner;
 
 public static class Experiment
 {
-    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, NewLine = "\n" };
     public static readonly string[] Variants = ["clean", "mispost", "duplicate", "rounding", "no-gold", "missing-field"];
 
     // `modernIntercept` is for tests: it injects faults between Shadow and the modern app.

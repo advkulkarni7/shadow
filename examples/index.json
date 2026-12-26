@@ -1,0 +1,80 @@
+[
+  {
+    "scenario": "checkout",
+    "variant": "clean",
+    "verdict": "Passed",
+    "file": "checkout-clean.json"
+  },
+  {
+    "scenario": "checkout",
+    "variant": "mispost",
+    "verdict": "Blocked",
+    "file": "checkout-mispost.json"
+  },
+  {
+    "scenario": "checkout",
+    "variant": "duplicate",
+    "verdict": "Blocked",
+    "file": "checkout-duplicate.json"
+  },
+  {
+    "scenario": "checkout",
+    "variant": "missing-field",
+    "verdict": "Blocked",
+    "file": "checkout-missing-field.json"
+  },
+  {
+    "scenario": "gold",
+    "variant": "clean",
+    "verdict": "Passed",
+    "file": "gold-clean.json"
+  },
+  {
+    "scenario": "gold",
+    "variant": "rounding",
+    "verdict": "Blocked",
+    "file": "gold-rounding.json"
+  },
+  {
+    "scenario": "gold",
+    "variant": "no-gold",
+    "verdict": "Blocked",
+    "file": "gold-no-gold.json"
+  },
+  {
+    "scenario": "sample-100",
+    "variant": "clean",
+    "verdict": "Passed",
+    "file": "sample-100-clean.json"
+  },
+  {
+    "scenario": "sample-100",
+    "variant": "mispost",
+    "verdict": "Blocked",
+    "file": "sample-100-mispost.json"
+  },
+  {
+    "scenario": "sample-100",
+    "variant": "duplicate",
+    "verdict": "Blocked",
+    "file": "sample-100-duplicate.json"
+  },
+  {
+    "scenario": "sample-100",
+    "variant": "rounding",
+    "verdict": "Blocked",
+    "file": "sample-100-rounding.json"
+  },
+  {
+    "scenario": "sample-100",
+    "variant": "no-gold",
+    "verdict": "Blocked",
+    "file": "sample-100-no-gold.json"
+  },
+  {
+    "scenario": "sample-100",
+    "variant": "missing-field",
+    "verdict": "Blocked",
+    "file": "sample-100-missing-field.json"
+  }
+]
