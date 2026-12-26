@@ -10,8 +10,9 @@ public static class Experiment
     public static readonly string[] Variants = ["clean", "mispost", "duplicate", "rounding", "no-gold", "missing-field"];
 
     // `modernIntercept` is for tests: it injects faults between Shadow and the modern app.
+    // `candidate` runs the modern app from another build folder, such as a mutant under evaluation.
     public static async Task<Report> RunAsync(Lab lab, string scenario, string variant,
-        DelegatingHandler? modernIntercept = null)
+        DelegatingHandler? modernIntercept = null, string? candidate = null)
     {
         if (!Variants.Contains(variant)) throw new ArgumentException("Unknown variant.");
         var file = Scenarios.PathOf(lab.Root, scenario);
@@ -22,12 +23,12 @@ public static class Experiment
         try
         {
             await using var legacy = await lab.CreateAsync(false);
-            await using var modern = await lab.CreateAsync(true, variant, modernIntercept);
+            await using var modern = await lab.CreateAsync(true, variant, modernIntercept, candidate);
             var left = new TrackingReader(legacy.Connection, new LegacyProjection());
             var right = new TrackingReader(modern.Connection, new ModernProjection());
             var initial = await left.StartAsync();
-            var candidate = await right.StartAsync();
-            if (!initial.Equivalent(candidate) || !initial.Equivalent(State.Empty))
+            var modernStart = await right.StartAsync();
+            if (!initial.Equivalent(modernStart) || !initial.Equivalent(State.Empty))
                 throw new InvalidDataException("Seed mismatch. Expected two empty ledgers.");
 
             // CheckoutAsync never throws on what a target sends back, so both databases are read

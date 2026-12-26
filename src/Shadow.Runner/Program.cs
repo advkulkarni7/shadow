@@ -10,14 +10,25 @@ return args.FirstOrDefault() switch
 };
 
 // Replays one scenario against legacy and one modern variant, and saves the report in results/.
+// "--candidate FOLDER" runs the modern app from that build folder instead of this tree's build.
 static async Task<int> RunAsync(string[] args)
 {
+    string? candidate = null;
+    var at = Array.IndexOf(args, "--candidate");
+    if (at >= 0)
+    {
+        if (at + 1 >= args.Length) return Usage();
+        candidate = Path.GetFullPath(args[at + 1]);
+        args = [.. args[..at], .. args[(at + 2)..]];
+    }
     var variant = args.FirstOrDefault() ?? "clean";
     var scenario = args.ElementAtOrDefault(1) ?? (variant is "rounding" or "no-gold" ? "gold" : "checkout");
     if (args.Length > 2 || !Experiment.Variants.Contains(variant) || !Scenarios.IsValidName(scenario)) return Usage();
     try
     {
-        Scenarios.PathOf(Lab.FindRoot(), scenario); // Fail on a missing scenario before starting SQL Server.
+        // Fail on a missing scenario or candidate before starting SQL Server.
+        Scenarios.PathOf(Lab.FindRoot(), scenario);
+        if (candidate != null) Lab.CheckCandidate(candidate);
     }
     catch (FileNotFoundException ex)
     {
@@ -27,7 +38,7 @@ static async Task<int> RunAsync(string[] args)
     try
     {
         await using var lab = await Lab.OpenAsync();
-        var report = await Experiment.RunAsync(lab, scenario, variant);
+        var report = await Experiment.RunAsync(lab, scenario, variant, candidate: candidate);
         Printer.Print(report);
         var directory = Directory.CreateDirectory(Path.Combine(lab.Root, "results"));
         var file = Path.Combine(directory.FullName, $"{scenario}-{variant}-{Guid.NewGuid():N}.json");
@@ -80,9 +91,10 @@ static int Usage()
 {
     Console.Error.WriteLine($"""
         Usage:
-          dotnet run --project src/Shadow.Runner -- [VARIANT] [SCENARIO]
+          dotnet run --project src/Shadow.Runner -- [VARIANT] [SCENARIO] [--candidate FOLDER]
             VARIANT is one of: {string.Join(", ", Experiment.Variants)}
             SCENARIO is the name of a file in scenarios/ without .json, such as checkout, gold or sample-100
+            FOLDER is another build of Northstar.Modern to run as the modern side
           dotnet run --project src/Shadow.Runner -- generate --seed N --orders {Generator.MinOrders}-{Generator.MaxOrders} --out FILE
           dotnet run --project src/Shadow.Runner -- record
         """);

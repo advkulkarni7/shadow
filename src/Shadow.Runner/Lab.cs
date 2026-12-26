@@ -45,8 +45,13 @@ public sealed class Lab : IAsyncDisposable
         }
     }
 
-    public async Task<Sandbox> CreateAsync(bool modern, string variant = "clean", DelegatingHandler? intercept = null)
+    // `candidate` runs the modern app from another build folder, such as a mutant built for the
+    // evaluation, instead of this source tree's own build. The legacy app always comes from here.
+    public async Task<Sandbox> CreateAsync(bool modern, string variant = "clean", DelegatingHandler? intercept = null,
+        string? candidate = null)
     {
+        if (candidate != null && !modern) throw new ArgumentException("Only the modern app can come from a candidate build.");
+        if (candidate != null) CheckCandidate(candidate);
         string name = "ShadowWeek1_" + (modern ? "Modern_" : "Legacy_") + Guid.NewGuid().ToString("N");
         await ExecuteAsync(master, $"CREATE DATABASE [{name}]");
         var store = new SqlConnectionStringBuilder(master) { InitialCatalog = name }.ConnectionString;
@@ -61,7 +66,7 @@ public sealed class Lab : IAsyncDisposable
 #else
             const string configuration = "Release";
 #endif
-            var folder = Path.Combine(Root, "src", app, "bin", configuration, "net10.0");
+            var folder = candidate ?? Path.Combine(Root, "src", app, "bin", configuration, "net10.0");
             await sandbox.StartAsync(folder, app, modern ? variant : "clean");
             return sandbox;
         }
@@ -70,6 +75,13 @@ public sealed class Lab : IAsyncDisposable
             await sandbox.DisposeAsync();
             throw;
         }
+    }
+
+    /// <summary>A candidate build folder must exist and hold a built Northstar.Modern.dll.</summary>
+    public static void CheckCandidate(string folder)
+    {
+        if (!File.Exists(Path.Combine(folder, "Northstar.Modern.dll")))
+            throw new FileNotFoundException($"No Northstar.Modern.dll in the candidate build folder '{folder}'.");
     }
 
     internal static async Task ExecuteAsync(string connection, string sql)

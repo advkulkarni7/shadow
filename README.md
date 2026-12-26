@@ -61,6 +61,8 @@ Use `dotnet run --project src/Shadow.Runner -- VARIANT [SCENARIO]`. SCENARIO is 
 
 Run `clean gold` to verify the clean price calculation. A mismatched fixture may never activate the selected defect. A pass applies only to the actual inputs.
 
+Add `--candidate FOLDER` to run the modern side from another build of Northstar.Modern, such as a mutant in the evaluation. The legacy side always comes from this source tree.
+
 ### Larger scenarios
 
 `scenarios/sample-100.json` has 100 orders and 7 exact retries. It was generated with:
