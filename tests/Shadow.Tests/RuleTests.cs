@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Shadow.Core;
 
 namespace Shadow.Tests;
@@ -93,7 +94,7 @@ public sealed class RuleTests
         var misposted = Lost(ok) with { State = ok.State with { Captures = [new("PAY", "OTHER", 12500)] } };
         var check = new Rules().Check(Input, ok, misposted);
         Assert.Null(check.ReceiptsMatch);
-        Assert.Equal(new[] { "PAY: expected owner EXAMPLE, found OTHER." }, check.ModernViolations);
+        Assert.Equal(new[] { "PAY: expected owner EXAMPLE, found OTHER." }, check.ModernViolations.Messages());
         Assert.Equal("Blocked", check.Verdict);
     }
 
@@ -117,7 +118,7 @@ public sealed class RuleTests
         var lost = Lost(ok) with { State = new State([], [new("PAY", "OTHER", 12500)]) };
         var check = new Rules().Check(Input, ok, lost);
         Assert.Equal(new[] { "EXAMPLE: order not recorded." }, check.ModernMissingRows);
-        Assert.Contains("PAY: expected owner EXAMPLE, found OTHER.", check.ModernViolations);
+        Assert.Contains("PAY: expected owner EXAMPLE, found OTHER.", check.ModernViolations.Messages());
         Assert.Equal("Blocked", check.Verdict);
     }
 
@@ -127,7 +128,7 @@ public sealed class RuleTests
         var ok = Good();
         var check = new Rules().Check(Input, ok, ok with { State = State.Empty, ChangedKeys = [] });
         Assert.Empty(check.ModernMissingRows);
-        Assert.Equal(new[] { "EXAMPLE: order missing.", "PAY: expected 1 capture, found 0." }, check.ModernViolations);
+        Assert.Equal(new[] { "EXAMPLE: order missing.", "PAY: expected 1 capture, found 0." }, check.ModernViolations.Messages());
         Assert.Equal("Blocked", check.Verdict);
     }
 
@@ -140,7 +141,7 @@ public sealed class RuleTests
         var retry = Input with { RequestId = "REQ-2" };
         var check = rules.Check(retry, ok, Lost(ok) with { State = State.Empty, ChangedKeys = [] });
         Assert.Empty(check.ModernMissingRows);
-        Assert.Equal(new[] { "EXAMPLE: order missing.", "PAY: expected 1 capture, found 0." }, check.ModernViolations);
+        Assert.Equal(new[] { "EXAMPLE: order missing.", "PAY: expected 1 capture, found 0." }, check.ModernViolations.Messages());
         Assert.Equal("Blocked", check.Verdict);
     }
 
@@ -153,9 +154,99 @@ public sealed class RuleTests
         var ok = Good();
         var bad = ok with { Body = body, Receipt = Reply.Received(200, body).Receipt };
         var check = new Rules().Check(Input, ok, bad);
-        Assert.Equal(new[] { message }, check.ModernViolations);
+        Assert.Equal(new[] { message }, check.ModernViolations.Messages());
         Assert.Empty(check.LegacyViolations);
         Assert.False(check.ReceiptsMatch);
         Assert.Equal("Blocked", check.Verdict);
+    }
+
+    // A correct observation for any request, with an optional wrong discount.
+    private static Observation Recorded(Checkout x, long discount)
+    {
+        var total = x.SubtotalCents - discount;
+        var reply = JsonSerializer.SerializeToElement(new
+        {
+            orderId = x.OrderId, paymentId = x.PaymentId, customerId = x.CustomerId, subtotalCents = x.SubtotalCents,
+            discountCents = discount, totalCents = total, receiptId = Guid.NewGuid(), processedAtUtc = DateTime.UtcNow
+        });
+        var state = new State([new(x.OrderId, x.CustomerId, x.PaymentId, x.Tier, x.SubtotalCents, discount)],
+            [new(x.PaymentId, x.OrderId, total)]);
+        return new Observation(200, reply.GetRawText(), reply, null, state, 0, 1, [new("Tickets", "1", "I", 1, null, x.OrderId)]);
+    }
+
+    private static Observation WithReceipt(Action<JsonObject> change)
+    {
+        var ok = Good();
+        var receipt = JsonNode.Parse(ok.Body)!.AsObject();
+        change(receipt);
+        var text = receipt.ToJsonString();
+        return ok with { Body = text, Receipt = Reply.Received(200, text).Receipt };
+    }
+
+    private static Violation OnlyModern(Observation modern) =>
+        Assert.Single(new Rules().Check(Input, Good(), modern).ModernViolations);
+
+    [Fact]
+    public void A_misowned_capture_records_side_rule_key_field_and_values()
+    {
+        var ok = Good();
+        var check = new Rules().Check(Input, ok, ok with { State = ok.State with { Captures = [new("PAY", "OTHER", 12500)] } });
+        var v = Assert.Single(check.ModernViolations);
+        Assert.Equal((Side.Modern, RuleId.CaptureOwner, "PAY", "orderId", "EXAMPLE", "OTHER"),
+            (v.Side, v.Rule, v.Key, v.Field, v.Expected, v.Actual));
+        Assert.Equal("PAY: expected owner EXAMPLE, found OTHER.", v.Message);
+        Assert.Equal(new[] { "EXAMPLE", "OTHER" }, v.Orders);
+        Assert.Equal("Modern|CAPTURE_OWNER|PAY|orderId", v.Fingerprint);
+        Assert.Equal(StepClass.MigrationRegression, check.Classification);
+    }
+
+    [Fact]
+    public void Each_reply_problem_names_its_rule_and_field()
+    {
+        var status = OnlyModern(Good() with { Status = 409 });
+        Assert.Equal((RuleId.HttpStatus, "EXAMPLE", "status", "200", "409"),
+            (status.Rule, status.Key, status.Field, status.Expected, status.Actual));
+        var missing = OnlyModern(WithReceipt(r => r.Remove("customerId")));
+        Assert.Equal((RuleId.ReceiptContract, "EXAMPLE", "customerId", "CUST", (string?)null),
+            (missing.Rule, missing.Key, missing.Field, missing.Expected, missing.Actual));
+        var wrong = OnlyModern(WithReceipt(r => r["totalCents"] = 12000));
+        Assert.Equal((RuleId.ReceiptContract, "totalCents", "12500", "12000"), (wrong.Rule, wrong.Field, wrong.Expected, wrong.Actual));
+        var extra = OnlyModern(WithReceipt(r => r["coupon"] = "SAVE10"));
+        Assert.Equal((RuleId.ReceiptContract, "coupon", (string?)null, "SAVE10"), (extra.Rule, extra.Field, extra.Expected, extra.Actual));
+        var id = OnlyModern(WithReceipt(r => r["receiptId"] = "invalid"));
+        Assert.Equal((RuleId.ReceiptMetadata, "receiptId", "invalid"), (id.Rule, id.Field, id.Actual));
+        var when = OnlyModern(WithReceipt(r => r["processedAtUtc"] = "2026-12-26T10:00:00+02:00"));
+        Assert.Equal((RuleId.ReceiptMetadata, "processedAtUtc"), (when.Rule, when.Field));
+    }
+
+    [Fact]
+    public void A_wrong_gold_discount_is_an_order_field_and_a_capture_amount()
+    {
+        var gold = new Checkout("REQ-4", "ORD-C", "CUS-C", "PAY-C", "Gold", 1005);
+        var check = new Rules().Check(gold, Recorded(gold, 101), Recorded(gold, 100));
+        Assert.Empty(check.LegacyViolations);
+        var found = check.ModernViolations.Select(v => (v.Rule, v.Key, v.Field, v.Expected, v.Actual)).ToArray();
+        Assert.Contains((RuleId.OrderState, "ORD-C", "discountCents", "101", "100"), found);
+        Assert.Contains((RuleId.CaptureAmount, "PAY-C", "cents", "904", "905"), found);
+        Assert.Contains((RuleId.ReceiptContract, "ORD-C", "discountCents", "101", "100"), found);
+    }
+
+    [Fact]
+    public void Writes_that_should_not_happen_have_their_own_rules()
+    {
+        var ok = Good();
+        var rules = new Rules();
+        rules.Check(Input, ok, ok);
+        // On the retry, modern adds a stray capture for an unknown payment and moves another row.
+        var stray = ok with
+        {
+            State = ok.State with { Captures = [.. ok.State.Captures, new("PAY-X", "EXAMPLE", 1)] },
+            ChangedKeys = [new("Captures", "9", "I", 2, null, "EXAMPLE"), new("Captures", "7", "U", 2, "EXAMPLE", "OTHER")]
+        };
+        var found = rules.Check(Input with { RequestId = "REQ-2" }, ok with { ChangedKeys = [] }, stray).ModernViolations;
+        Assert.Contains(found, v => v is { Rule: RuleId.RetryWrote, Key: "EXAMPLE", Field: "changedKeys", Actual: "2" });
+        Assert.Contains(found, v => v is { Rule: RuleId.UnexpectedCapture, Key: "PAY-X", Field: "exists" });
+        Assert.Contains(found, v => v is { Rule: RuleId.UnexpectedChange, Key: "OTHER", Field: "Captures", Actual: "U EXAMPLE -> OTHER" });
+        Assert.DoesNotContain(found, v => v.Rule == RuleId.UnexpectedChange && v.Key == "EXAMPLE");
     }
 }

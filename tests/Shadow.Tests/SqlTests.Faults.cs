@@ -16,8 +16,8 @@ public sealed partial class SqlTests
         var step = result.Steps[1];
         Assert.Equal((200, ""), (step.Modern.Status, step.Modern.Body));
         Assert.Equal(JsonValueKind.Object, step.Legacy.Receipt.ValueKind);
-        Assert.Contains("Response body is empty.", step.Check.ModernViolations);
-        Assert.Contains("PAY-B: expected owner ORD-B, found ORD-A.", step.Check.ModernViolations);
+        Assert.Contains("Response body is empty.", step.Check.ModernViolations.Messages());
+        Assert.Contains("PAY-B: expected owner ORD-B, found ORD-A.", step.Check.ModernViolations.Messages());
         Assert.Contains(step.Modern.ChangedKeys, x => x.Table == "Captures" && x.CurrentOwner == "ORD-A");
         Assert.Equal("Blocked", step.Check.Verdict);
         Assert.Equal("Blocked", result.Verdict);
@@ -31,8 +31,8 @@ public sealed partial class SqlTests
         Assert.Equal((409, ""), (step.Modern.Status, step.Modern.Body));
         Assert.Empty(step.Modern.ChangedKeys);
         Assert.DoesNotContain(step.Modern.State.Orders, x => x.OrderId == "ORD-B");
-        Assert.Contains("Expected HTTP 200, got 409.", step.Check.ModernViolations);
-        Assert.Contains("PAY-B: expected 1 capture, found 0.", step.Check.ModernViolations);
+        Assert.Contains("Expected HTTP 200, got 409.", step.Check.ModernViolations.Messages());
+        Assert.Contains("PAY-B: expected 1 capture, found 0.", step.Check.ModernViolations.Messages());
         Assert.Equal("Blocked", step.Check.Verdict);
         Assert.Equal("Blocked", result.Verdict);
     }
@@ -43,8 +43,8 @@ public sealed partial class SqlTests
         var result = await Run("mispost", modernFault: new Inject("REQ-2", Fault.ServerError));
         var step = result.Steps[1];
         Assert.Equal((500, ""), (step.Modern.Status, step.Modern.Body));
-        Assert.Contains("Expected HTTP 200, got 500.", step.Check.ModernViolations);
-        Assert.Contains("PAY-B: expected owner ORD-B, found ORD-A.", step.Check.ModernViolations);
+        Assert.Contains("Expected HTTP 200, got 500.", step.Check.ModernViolations.Messages());
+        Assert.Contains("PAY-B: expected owner ORD-B, found ORD-A.", step.Check.ModernViolations.Messages());
         Assert.Contains(step.Modern.ChangedKeys, x => x.Table == "Captures" && x.Operation == "I" && x.CurrentOwner == "ORD-A");
         Assert.Contains(new Allocation("ORD-B", 12500, 12500, 0), step.Check.ByOrder);
         Assert.Equal("Blocked", step.Check.Verdict);
@@ -64,7 +64,7 @@ public sealed partial class SqlTests
         {
             "PAY-B: expected owner ORD-B, found ORD-A.",
             "Unexpected I on Captures, owner none -> ORD-A."
-        }, step.Check.ModernViolations);
+        }, step.Check.ModernViolations.Messages());
         Assert.Equal("Blocked", step.Check.Verdict);
         Assert.Equal("Blocked", result.Verdict);
     }

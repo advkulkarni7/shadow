@@ -64,7 +64,7 @@ public sealed partial class SqlTests(SqlLab fixture) : IClassFixture<SqlLab>
         Assert.Contains(new Allocation("ORD-B", 12500, 12500, 0), step.Check.ByOrder);
         Assert.Contains(step.Modern.ChangedKeys, x => x.Table == "Captures" &&
             x.Operation == "I" && x.CurrentOwner == "ORD-A");
-        Assert.Contains(step.Check.ModernViolations, x => x.Contains("expected owner ORD-B, found ORD-A"));
+        Assert.Contains(step.Check.ModernViolations, x => x.Message.Contains("expected owner ORD-B, found ORD-A"));
         Assert.Empty(result.Steps[2].Modern.ChangedKeys);
     }
 
@@ -78,7 +78,7 @@ public sealed partial class SqlTests(SqlLab fixture) : IClassFixture<SqlLab>
         Assert.Equal(25000, retry.Legacy.State.TotalCents);
         Assert.Equal(37500, retry.Modern.State.TotalCents);
         Assert.Single(retry.Modern.ChangedKeys);
-        Assert.Contains(retry.Check.ModernViolations, x => x.Contains("found 2"));
+        Assert.Contains(retry.Check.ModernViolations, x => x.Message.Contains("found 2"));
         Assert.Equal("Blocked", result.Verdict);
     }
 

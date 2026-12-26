@@ -1,12 +1,17 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Shadow.Core;
 
-// Independent oracle for the two valid, ordered checkout fixtures in scenarios/.
+// Independent oracle for the ordered checkout scenarios in scenarios/.
 // Never read an expected amount, owner or contract from either target.
 public sealed class Rules
 {
+    // Receipt fields whose values each target generates. Their presence and format are checked,
+    // but their values are never compared.
+    public static readonly string[] IgnoredReceiptFields = ["receiptId", "processedAtUtc"];
+
     private readonly Dictionary<string, Order> orders = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Capture> payments = new(StringComparer.Ordinal);
 
@@ -37,9 +42,9 @@ public sealed class Rules
         {
             orderId = input.OrderId, paymentId = input.PaymentId, customerId = input.CustomerId,
             subtotalCents = input.SubtotalCents, discountCents = discount, totalCents = capture.Cents
-        })!;
-        var left = Evaluate(legacy, expected, receipt, input, retry);
-        var right = Evaluate(modern, expected, receipt, input, retry);
+        })!.AsObject();
+        var left = Evaluate(Side.Legacy, legacy, expected, receipt, input, retry);
+        var right = Evaluate(Side.Modern, modern, expected, receipt, input, retry);
 
         var a = Totals(expected);
         var b = Totals(legacy.State);
@@ -54,6 +59,7 @@ public sealed class Rules
               JsonNode.DeepEquals(BusinessReceipt(legacy.Receipt), BusinessReceipt(modern.Receipt))
             : null;
         return new Assessment(receiptsMatch, legacy.State.Equivalent(modern.State), allocations,
+            legacy.TransportError is null, modern.TransportError is null,
             left.Violations, right.Violations, left.MissingRows, right.MissingRows);
     }
 
@@ -64,54 +70,91 @@ public sealed class Rules
     {
         var node = JsonNode.Parse(value.GetRawText());
         if (node is JsonObject obj)
-        {
-            obj.Remove("receiptId");
-            obj.Remove("processedAtUtc");
-        }
+            foreach (var field in IgnoredReceiptFields) obj.Remove(field);
         return node;
     }
 
-    // Checks the HTTP reply that did arrive. An empty or malformed body is a violation.
-    private static List<string> ReplyFailures(Observation actual, JsonNode expectedReceipt)
+    // Collects one side's violations for one step.
+    private sealed class Findings(string side)
     {
-        List<string> failures = [];
-        if (actual.Status != 200) failures.Add($"Expected HTTP 200, got {actual.Status}.");
-        if (actual.Body.Length == 0)
-        {
-            failures.Add("Response body is empty.");
-            return failures;
-        }
-        if (!Reply.TryParse(actual.Body, out _))
-        {
-            failures.Add("Response body is not valid JSON.");
-            return failures;
-        }
+        public List<Violation> All { get; } = [];
 
-        var json = actual.Receipt;
-        if (json.ValueKind != JsonValueKind.Object ||
-            !json.TryGetProperty("receiptId", out var id) ||
-            id.ValueKind != JsonValueKind.String || !id.TryGetGuid(out _) ||
-            !json.TryGetProperty("processedAtUtc", out var when) ||
-            when.ValueKind != JsonValueKind.String ||
-            !when.TryGetDateTimeOffset(out var instant) || instant.Offset != TimeSpan.Zero ||
-            !(when.GetString()!.EndsWith('Z') || when.GetString()!.EndsWith("+00:00", StringComparison.Ordinal)))
-            failures.Add("Missing or invalid receiptId or processedAtUtc.");
-        if (!JsonNode.DeepEquals(BusinessReceipt(json), expectedReceipt))
-            failures.Add("Receipt shape or value violates the checkout contract.");
-        return failures;
+        public void Add(string rule, string key, string field, object? expected, object? actual, string message,
+            params string?[] orders) =>
+            All.Add(new Violation(side, rule, key, field, Text(expected), Text(actual), message,
+                orders.OfType<string>().Distinct().ToArray()));
     }
 
     // Compares one side's evidence with the contract. Violations are proven by the evidence.
     // MissingRows lists the rows this new order should have written that are absent after a
     // lost reply. The request may never have arrived, or its write may still be in flight, so
     // their absence proves nothing. Rows that are present but wrong are still violations.
-    private static (string[] Violations, string[] MissingRows) Evaluate(Observation actual, State expected,
-        JsonNode expectedReceipt, Checkout input, bool retry)
+    private static (Violation[] Violations, string[] MissingRows) Evaluate(string side, Observation actual,
+        State expected, JsonObject expectedReceipt, Checkout input, bool retry)
     {
-        var lost = actual.TransportError is not null;
+        var found = new Findings(side);
         // A lost reply is missing evidence, not a violation. Skip the HTTP checks and judge only
         // the database. If the ledger is also correct, the step ends up Inconclusive.
-        List<string> failures = lost ? [] : ReplyFailures(actual, expectedReceipt);
+        if (actual.TransportError is null) CheckReply(found, actual, expectedReceipt, input.OrderId);
+        var missing = CheckLedger(found, actual, expected, input, retry);
+        return (found.All.ToArray(), missing.ToArray());
+    }
+
+    // Checks the HTTP reply that did arrive. An empty or malformed body is a violation.
+    private static void CheckReply(Findings f, Observation actual, JsonObject expectedReceipt, string orderId)
+    {
+        if (actual.Status != 200)
+            f.Add(RuleId.HttpStatus, orderId, "status", 200, actual.Status, $"Expected HTTP 200, got {actual.Status}.", orderId);
+        if (actual.Body.Length == 0)
+        {
+            f.Add(RuleId.ReceiptContract, orderId, "body", "JSON receipt", "empty", "Response body is empty.", orderId);
+            return;
+        }
+        if (!Reply.TryParse(actual.Body, out _))
+        {
+            f.Add(RuleId.ReceiptContract, orderId, "body", "JSON receipt", "invalid JSON",
+                "Response body is not valid JSON.", orderId);
+            return;
+        }
+        var json = actual.Receipt;
+        if (json.ValueKind != JsonValueKind.Object)
+        {
+            f.Add(RuleId.ReceiptContract, orderId, "body", "JSON object", json.ValueKind.ToString(),
+                "Receipt is not a JSON object.", orderId);
+            return;
+        }
+
+        if (!json.TryGetProperty("receiptId", out var id) ||
+            id.ValueKind != JsonValueKind.String || !id.TryGetGuid(out _))
+            f.Add(RuleId.ReceiptMetadata, orderId, "receiptId", "UUID string", Present(json, "receiptId"),
+                "receiptId is missing or not a UUID string.", orderId);
+        if (!json.TryGetProperty("processedAtUtc", out var when) ||
+            when.ValueKind != JsonValueKind.String ||
+            !when.TryGetDateTimeOffset(out var instant) || instant.Offset != TimeSpan.Zero ||
+            !(when.GetString()!.EndsWith('Z') || when.GetString()!.EndsWith("+00:00", StringComparison.Ordinal)))
+            f.Add(RuleId.ReceiptMetadata, orderId, "processedAtUtc", "UTC timestamp", Present(json, "processedAtUtc"),
+                "processedAtUtc is missing or not a UTC timestamp.", orderId);
+
+        // Every business field must be present with the exact value, and nothing else may be added.
+        var receipt = (JsonObject)BusinessReceipt(json)!;
+        foreach (var (field, want) in expectedReceipt)
+        {
+            if (!receipt.TryGetPropertyValue(field, out var got))
+                f.Add(RuleId.ReceiptContract, orderId, field, want, null, $"Receipt field {field} is missing.", orderId);
+            else if (!JsonNode.DeepEquals(got, want))
+                f.Add(RuleId.ReceiptContract, orderId, field, want, got ?? (object)"null",
+                    $"Receipt field {field}: expected {Text(want)}, found {Text(got) ?? "null"}.", orderId);
+        }
+        foreach (var (field, got) in receipt)
+            if (!expectedReceipt.ContainsKey(field))
+                f.Add(RuleId.ReceiptContract, orderId, field, null, got ?? (object)"null",
+                    $"Receipt has unexpected field {field}.", orderId);
+    }
+
+    // Returns the rows that are missing without proof. Everything else goes into the findings.
+    private static List<string> CheckLedger(Findings f, Observation actual, State expected, Checkout input, bool retry)
+    {
+        var lost = actual.TransportError is not null;
         List<string> missing = [];
         // A retry's rows were written earlier, so they can never be missing without proof.
         bool unproven(string orderId) => lost && !retry && orderId == input.OrderId;
@@ -119,46 +162,89 @@ public sealed class Rules
         var byOrder = actual.State.Orders.ToLookup(o => o.OrderId);
         foreach (var want in expected.Orders)
         {
-            var found = byOrder[want.OrderId].ToArray();
-            if (found.Length == 0 && unproven(want.OrderId)) missing.Add($"{want.OrderId}: order not recorded.");
-            else if (found.Length == 0) failures.Add($"{want.OrderId}: order missing.");
-            else if (found.Length > 1 || found[0] != want)
-                failures.Add($"{want.OrderId}: customer, payment reference, tier, subtotal or discount differs from the specification.");
+            var rows = byOrder[want.OrderId].ToArray();
+            if (rows.Length == 0 && unproven(want.OrderId)) missing.Add($"{want.OrderId}: order not recorded.");
+            else if (rows.Length == 0)
+                f.Add(RuleId.OrderState, want.OrderId, "exists", true, false, $"{want.OrderId}: order missing.", want.OrderId);
+            else if (rows.Length > 1)
+                f.Add(RuleId.OrderState, want.OrderId, "count", 1, rows.Length,
+                    $"{want.OrderId}: expected 1 order, found {rows.Length}.", want.OrderId);
+            else CompareOrder(f, want, rows[0]);
         }
         var orderIds = expected.Orders.Select(o => o.OrderId).ToHashSet();
         foreach (var extra in actual.State.Orders.Where(o => !orderIds.Contains(o.OrderId)))
-            failures.Add($"Unexpected order {extra.OrderId}.");
+            f.Add(RuleId.OrderState, extra.OrderId, "exists", false, true, $"Unexpected order {extra.OrderId}.", extra.OrderId);
 
         var byPayment = actual.State.Captures.ToLookup(c => c.PaymentId);
         foreach (var want in expected.Captures)
         {
-            var found = byPayment[want.PaymentId].ToArray();
-            if (found.Length == 0 && unproven(want.OrderId))
+            var rows = byPayment[want.PaymentId].ToArray();
+            if (rows.Length == 0 && unproven(want.OrderId))
             {
                 missing.Add($"{want.PaymentId}: capture not recorded.");
                 continue;
             }
-            if (found.Length != 1)
-                failures.Add($"{want.PaymentId}: expected 1 capture, found {found.Length}.");
-            foreach (var row in found)
+            if (rows.Length != 1)
+                f.Add(RuleId.CaptureCount, want.PaymentId, "count", 1, rows.Length,
+                    $"{want.PaymentId}: expected 1 capture, found {rows.Length}.", want.OrderId);
+            foreach (var row in rows)
             {
                 if (row.OrderId != want.OrderId)
-                    failures.Add($"{want.PaymentId}: expected owner {want.OrderId}, found {row.OrderId}.");
+                    f.Add(RuleId.CaptureOwner, want.PaymentId, "orderId", want.OrderId, row.OrderId,
+                        $"{want.PaymentId}: expected owner {want.OrderId}, found {row.OrderId}.", want.OrderId, row.OrderId);
                 if (row.Cents != want.Cents)
-                    failures.Add($"{want.PaymentId}: expected {want.Cents} cents, found {row.Cents}.");
+                    f.Add(RuleId.CaptureAmount, want.PaymentId, "cents", want.Cents, row.Cents,
+                        $"{want.PaymentId}: expected {want.Cents} cents, found {row.Cents}.", row.OrderId);
             }
         }
         var known = expected.Captures.Select(c => c.PaymentId).ToHashSet();
         foreach (var extra in actual.State.Captures.Where(c => !known.Contains(c.PaymentId)))
-            failures.Add($"Unexpected capture {extra.PaymentId} on {extra.OrderId}.");
+            f.Add(RuleId.UnexpectedCapture, extra.PaymentId, "exists", false, true,
+                $"Unexpected capture {extra.PaymentId} on {extra.OrderId}.", extra.OrderId);
+
         if (retry && actual.ChangedKeys.Length > 0)
-            failures.Add("Retry wrote to the ledger.");
+            f.Add(RuleId.RetryWrote, input.OrderId, "changedKeys", 0, actual.ChangedKeys.Length,
+                "Retry wrote to the ledger.", input.OrderId);
         foreach (var change in actual.ChangedKeys)
         {
-            if (change.Operation != "I" || change.CurrentOwner != input.OrderId)
-                failures.Add($"Unexpected {change.Operation} on {change.Table}, " +
-                    $"owner {change.PreviousOwner ?? "none"} -> {change.CurrentOwner ?? "none"}.");
+            if (change.Operation == "I" && change.CurrentOwner == input.OrderId) continue;
+            var moved = $"{change.PreviousOwner ?? "none"} -> {change.CurrentOwner ?? "none"}";
+            f.Add(RuleId.UnexpectedChange, change.CurrentOwner ?? change.PreviousOwner ?? "none", change.Table,
+                $"I none -> {input.OrderId}", $"{change.Operation} {moved}",
+                $"Unexpected {change.Operation} on {change.Table}, owner {moved}.", change.PreviousOwner, change.CurrentOwner);
         }
-        return (failures.ToArray(), missing.ToArray());
+        return missing;
     }
+
+    private static void CompareOrder(Findings f, Order want, Order got)
+    {
+        Field("customerId", want.CustomerId, got.CustomerId);
+        Field("paymentReference", want.PaymentReference, got.PaymentReference);
+        Field("tier", want.Tier, got.Tier);
+        Field("subtotalCents", want.SubtotalCents, got.SubtotalCents);
+        Field("discountCents", want.DiscountCents, got.DiscountCents);
+
+        void Field(string name, object expected, object actual)
+        {
+            if (!Equals(expected, actual))
+                f.Add(RuleId.OrderState, want.OrderId, name, expected, actual,
+                    $"{want.OrderId}: expected {name} {Text(expected)}, found {Text(actual)}.", want.OrderId);
+        }
+    }
+
+    private static object? Present(JsonElement json, string name) => json.TryGetProperty(name, out var value) ? value : null;
+
+    // Renders an expected or actual value for the report. Null means the value is absent.
+    private static string? Text(object? value) => value switch
+    {
+        null => null,
+        string s => s,
+        bool b => b ? "true" : "false",
+        JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
+        JsonElement element => element.GetRawText(),
+        JsonValue node when node.TryGetValue<string>(out var text) => text,
+        JsonNode node => node.ToJsonString(),
+        IFormattable number => number.ToString(null, CultureInfo.InvariantCulture),
+        _ => value.ToString()
+    };
 }

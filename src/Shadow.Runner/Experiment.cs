@@ -4,12 +4,6 @@ using Shadow.Runner.Adapters;
 
 namespace Shadow.Runner;
 
-public sealed record Step(Checkout Request, Observation Legacy, Observation Modern, Assessment Check);
-// Stopped says why the run ended before its last request because evidence was missing.
-// Error records a failure of Shadow itself, which also ends the run early.
-public sealed record Report(string Scenario, string Variant, string Verdict, Step[] Steps,
-    string? Stopped, string? Error);
-
 public static class Experiment
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
@@ -46,7 +40,7 @@ public static class Experiment
             {
                 var old = await left.AfterAsync(await legacy.CheckoutAsync(input));
                 var next = await right.AfterAsync(await modern.CheckoutAsync(input));
-                var check = rules.Check(input, old, next);
+                var check = Classifier.Track(rules.Check(input, old, next), steps.Count == 0 ? null : steps[^1].Check);
                 steps.Add(new Step(input, old, next, check));
                 // The request may never have arrived, or its write may land later. Either way the
                 // ledger no longer matches what later requests assume.
@@ -62,12 +56,15 @@ public static class Experiment
         {
             // Shadow itself failed, so the run stopped early. A violation already proven still blocks.
             var verdict = RunVerdict(Verdicts(steps)) == "Blocked" ? "Blocked" : "Inconclusive";
-            return new(scenario, variant, verdict, steps.ToArray(), null, ex.GetType().Name + ": " + ex.Message);
+            return new(scenario, variant, verdict, steps.ToArray(), Classifier.Summarize(steps), null,
+                ex.GetType().Name + ": " + ex.Message);
         }
-        return new(scenario, variant, RunVerdict(Verdicts(steps)), steps.ToArray(), stopped, null);
+        return new(scenario, variant, RunVerdict(Verdicts(steps)), steps.ToArray(), Classifier.Summarize(steps),
+            stopped, null);
     }
 
     // Any Blocked step blocks the run. Otherwise any Inconclusive step makes it Inconclusive.
+    // A step is Blocked when it is a migration regression, a shared violation or needs review.
     public static string RunVerdict(IReadOnlyCollection<string> stepVerdicts) =>
         stepVerdicts.Contains("Blocked") ? "Blocked"
         : stepVerdicts.Contains("Inconclusive") ? "Inconclusive"

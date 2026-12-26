@@ -61,19 +61,75 @@ public sealed record Reply(int Status, string Body, JsonElement Receipt, string?
 public sealed record Observation(int Status, string Body, JsonElement Receipt, string? TransportError,
     State State, long StartVersion, long EndVersion, ChangedKey[] ChangedKeys);
 public sealed record Allocation(string OrderId, long Expected, long Legacy, long Modern);
+
+public static class Side
+{
+    public const string Legacy = "Legacy", Modern = "Modern";
+}
+
+// Stable IDs for the contract's rules. Each violation names exactly one.
+public static class RuleId
+{
+    public const string
+        CaptureOwner = "CAPTURE_OWNER", CaptureCount = "CAPTURE_COUNT", CaptureAmount = "CAPTURE_AMOUNT",
+        OrderState = "ORDER_STATE", ReceiptContract = "RECEIPT_CONTRACT", ReceiptMetadata = "RECEIPT_METADATA",
+        HttpStatus = "HTTP_STATUS", RetryWrote = "RETRY_WROTE", UnexpectedChange = "UNEXPECTED_CHANGE",
+        UnexpectedCapture = "UNEXPECTED_CAPTURE";
+}
+
+// One contract violation on one side. Key is the business key (an order or payment ID) and
+// Field names what was compared. Expected and Actual are null when a value is absent.
+// Orders lists every order the violation touches.
+public sealed record Violation(string Side, string Rule, string Key, string Field, string? Expected, string? Actual,
+    string Message, string[] Orders)
+{
+    public const string New = "New", Persisting = "Persisting";
+
+    // Identifies the same problem across steps. It leaves out the expected and actual values,
+    // so a defect whose amount changes from step to step stays one issue.
+    public string Fingerprint => $"{Side}|{Rule}|{Key}|{Field}";
+
+    // New unless the previous step on the same side had a violation with this fingerprint.
+    public string Persistence { get; init; } = New;
+}
+
+// What a step is, judged from both sides' violations and how complete the evidence is.
+public static class StepClass
+{
+    public const string
+        Passed = "Passed", MigrationRegression = "MigrationRegression", LegacyDefectFixed = "LegacyDefectFixed",
+        SharedViolation = "SharedViolation", NeedsReview = "NeedsReview", Inconclusive = "Inconclusive";
+
+    public static readonly string[] All =
+        [Passed, MigrationRegression, LegacyDefectFixed, SharedViolation, NeedsReview, Inconclusive];
+}
+
 // ReceiptsMatch is null when either reply was lost, so the receipts could not be compared.
+// LegacyReplied and ModernReplied are false when that side's reply never arrived.
 // The MissingRows arrays list rows a new order should have written that are absent after a
 // lost reply. Their absence proves nothing, so they are not violations.
 public sealed record Assessment(bool? ReceiptsMatch, bool StateMatches, Allocation[] ByOrder,
-    string[] LegacyViolations, string[] ModernViolations, string[] LegacyMissingRows, string[] ModernMissingRows)
+    bool LegacyReplied, bool ModernReplied, Violation[] LegacyViolations, Violation[] ModernViolations,
+    string[] LegacyMissingRows, string[] ModernMissingRows)
 {
-    // A proven violation or difference blocks. Otherwise a lost reply leaves the step Inconclusive.
-    // When rows are missing, the ledgers differ only because of that missing evidence.
-    public string Verdict =>
-        LegacyViolations.Length != 0 || ModernViolations.Length != 0 || ReceiptsMatch == false ||
-        (!StateMatches && !HasMissingRows())
-            ? "Blocked"
-            : ReceiptsMatch is null ? "Inconclusive" : "Passed";
+    public string Classification => Classifier.Classify(this);
+    public string Verdict => Classifier.VerdictOf(Classification);
 
     public bool HasMissingRows() => LegacyMissingRows.Length != 0 || ModernMissingRows.Length != 0;
 }
+
+public sealed record Step(Checkout Request, Observation Legacy, Observation Modern, Assessment Check);
+
+// One row per fingerprint across the whole run: where it first and last appeared, and in how many steps.
+public sealed record Issue(string Fingerprint, string Side, string Rule, string Key, string Field,
+    string? Expected, string? Actual, string Message, string FirstStep, string LastStep, int StepCount, string[] Orders);
+
+// StepsByClassification counts steps per class. CentsByOrder is the ledger after the last step.
+// LegacyDefectsFixed lists the fingerprints of legacy issues that modern does not repeat; they never block.
+public sealed record Summary(Dictionary<string, int> StepsByClassification, Issue[] Issues, string[] AffectedOrders,
+    Allocation[] CentsByOrder, string[] LegacyDefectsFixed);
+
+// Stopped says why the run ended before its last request because evidence was missing.
+// Error records a failure of Shadow itself, which also ends the run early.
+public sealed record Report(string Scenario, string Variant, string Verdict, Step[] Steps, Summary Summary,
+    string? Stopped, string? Error);
