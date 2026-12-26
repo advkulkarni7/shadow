@@ -61,16 +61,17 @@ static async Task<int> RunAsync(string[] args)
     }
 }
 
-// generate --seed 42 --orders 100 --out scenarios/sample-100.json
+// generate --seed 42 --orders 100 --history 30 --out scenarios/sample-100.json
 static int Generate(string[] args)
 {
-    if (args.Length != 6 || args[0] != "--seed" || args[2] != "--orders" || args[4] != "--out" ||
+    if (args.Length != 8 || args[0] != "--seed" || args[2] != "--orders" || args[4] != "--history" || args[6] != "--out" ||
         !ulong.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var seed) ||
         !int.TryParse(args[3], NumberStyles.None, CultureInfo.InvariantCulture, out var orders) ||
-        orders is < Generator.MinOrders or > Generator.MaxOrders)
+        !int.TryParse(args[5], NumberStyles.None, CultureInfo.InvariantCulture, out var history) ||
+        orders is < Generator.MinOrders or > Generator.MaxOrders || history is < Generator.MinHistory or > Generator.MaxHistory)
         return Usage();
-    File.WriteAllText(args[5], Generator.Generate(seed, orders)); // UTF-8 without a byte order mark.
-    Console.WriteLine("Wrote " + args[5]);
+    File.WriteAllText(args[7], Generator.Generate(seed, orders, history)); // UTF-8 without a byte order mark.
+    Console.WriteLine("Wrote " + args[7]);
     return 0;
 }
 
@@ -103,7 +104,7 @@ static int Usage()
             VARIANT is one of: {string.Join(", ", Experiment.Variants)}
             SCENARIO is the name of a file in scenarios/ without .json, such as checkout, gold, rejects, names, failures, cutover or sample-100
             FOLDER is another build of Northstar.Modern to run as the modern side
-          dotnet run --project src/Shadow.Runner -- generate --seed N --orders {Generator.MinOrders}-{Generator.MaxOrders} --out FILE
+          dotnet run --project src/Shadow.Runner -- generate --seed N --orders {Generator.MinOrders}-{Generator.MaxOrders} --history {Generator.MinHistory}-{Generator.MaxHistory} --out FILE
           dotnet run --project src/Shadow.Runner -- record
         """);
     return 64;

@@ -46,7 +46,7 @@ public sealed partial class SqlTests
         Assert.Contains("Expected HTTP 200, got 500.", step.Check.ModernViolations.Messages());
         Assert.Contains("PAY-B: expected owner ORD-B, found ORD-A.", step.Check.ModernViolations.Messages());
         Assert.Contains(step.Modern.ChangedKeys, x => x.Table == "Captures" && x.Operation == "I" && x.CurrentOwner == "ORD-A");
-        Assert.Contains(new Allocation("ORD-B", 12500, 12500, 0), step.Check.ByOrder);
+        Assert.Contains(new Allocation("ORD-B", 12500, 12500, 12500, 0), step.Check.ByOrder);
         Assert.Equal("Blocked", step.Check.Verdict);
         Assert.Equal("Blocked", result.Verdict);
     }

@@ -105,10 +105,12 @@ public sealed class MigrationTests
         // Legacy is expected to hold the history as written, modern the migrated rows.
         Assert.Equal(new[]
         {
-            new Allocation("ORD-D1", 0, 4500, 0, 4500),
-            new Allocation("ORD-H1", 12000, 12000, 12000),
-            new Allocation("ORD-H3", 9004, 9004.5m, 9004, 9004.5m),
+            new Allocation("ORD-D1", 4500, 4500, 0, 0),
+            new Allocation("ORD-H1", 12000, 12000, 12000, 12000),
+            new Allocation("ORD-H3", 9004.5m, 9004.5m, 9004, 9004),
         }, check.ByOrder);
+        // The totals keep each side's expectation apart, summed exactly.
+        Assert.Equal(new CentsTotals(25504.5m, 25504.5m, 21004, 21004), CentsTotals.Of(check.ByOrder));
     }
 
     [Fact]

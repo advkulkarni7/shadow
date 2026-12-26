@@ -54,7 +54,7 @@ public sealed partial class SqlTests
         var uncharged = Assert.Single(again.Check.ModernViolations);
         Assert.Equal((RuleId.CaptureCount, "PAY-B", "1", "0", Violation.New),
             (uncharged.Rule, uncharged.Key, uncharged.Expected, uncharged.Actual, uncharged.Persistence));
-        Assert.Contains(new Allocation("ORD-B", 8000, 8000, 0), again.Check.ByOrder);
+        Assert.Contains(new Allocation("ORD-B", 8000, 8000, 8000, 0), again.Check.ByOrder);
         Assert.Equal("Blocked", result.Verdict);
     }
 

@@ -121,10 +121,19 @@ public sealed record Reply(int Status, string Body, JsonElement Receipt, string?
 
 public sealed record Observation(int Status, string Body, JsonElement Receipt, string? TransportError,
     State State, long StartVersion, long EndVersion, ChangedKey[] ChangedKeys);
-// Cents by order. Expected is what modern should hold. LegacyExpected is what legacy should hold
-// when that differs, for a history row the migration rounds or leaves out; otherwise it is null.
-public sealed record Allocation(string OrderId, decimal Expected, decimal Legacy, decimal Modern,
-    decimal? LegacyExpected = null);
+// Cents by order, each side with what it should hold. The two expectations differ only for a
+// history row the migration rounds or leaves out, so each side is compared with its own.
+public sealed record Allocation(string OrderId, decimal LegacyExpected, decimal Legacy, decimal ModernExpected, decimal Modern);
+
+// The same four amounts summed over every order, in exact decimals, so nothing downstream adds money up.
+public sealed record CentsTotals(decimal LegacyExpected, decimal Legacy, decimal ModernExpected, decimal Modern)
+{
+    public static CentsTotals Of(IEnumerable<Allocation> rows)
+    {
+        var all = rows.ToArray();
+        return new(all.Sum(r => r.LegacyExpected), all.Sum(r => r.Legacy), all.Sum(r => r.ModernExpected), all.Sum(r => r.Modern));
+    }
+}
 
 public static class Side
 {
@@ -210,10 +219,11 @@ public sealed record IssueGroup(string Id, string Side, string Rule, string Fiel
     string FirstStep, string Example);
 
 // Groups are the headline: one per defect. Issues keep one row per key for drill-down.
-// StepsByClassification counts steps per class. CentsByOrder is the ledger after the last step.
+// StepsByClassification counts steps per class. CentsByOrder is the ledger after the last step,
+// and CentsTotals its sums.
 // LegacyDefectsFixed lists the fingerprints of legacy issues that modern does not repeat; they never block.
 public sealed record Summary(Dictionary<string, int> StepsByClassification, IssueGroup[] Groups, Issue[] Issues,
-    string[] AffectedOrders, Allocation[] CentsByOrder, string[] LegacyDefectsFixed);
+    string[] AffectedOrders, Allocation[] CentsByOrder, string[] LegacyDefectsFixed, CentsTotals CentsTotals);
 
 // IgnoredReceiptFields names the receipt fields whose values were never compared, so a viewer
 // can mark them without knowing the rules. Stopped says why the run ended before its last

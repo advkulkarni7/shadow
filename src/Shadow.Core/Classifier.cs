@@ -78,7 +78,7 @@ public static class Classifier
         var fixedInModern = steps.Where(s => s.Check.Classification == StepClass.LegacyDefectFixed)
             .SelectMany(s => s.Check.LegacyViolations).Select(v => v.Fingerprint).Distinct().ToArray();
         var affected = issues.SelectMany(i => i.Orders).Distinct().Order(StringComparer.Ordinal).ToArray();
-        return new Summary(counts, groups, issues, affected, steps.Count == 0 ? [] : steps[^1].Check.ByOrder,
-            fixedInModern);
+        var byOrder = steps.Count == 0 ? [] : steps[^1].Check.ByOrder;
+        return new Summary(counts, groups, issues, affected, byOrder, fixedInModern, CentsTotals.Of(byOrder));
     }
 }

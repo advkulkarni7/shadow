@@ -49,10 +49,11 @@ public static class Printer
         }
 
         var cents = summary.CentsByOrder;
-        // After a cutover legacy is expected to hold some history rows differently from modern.
-        var off = cents.Where(x => x.Legacy != (x.LegacyExpected ?? x.Expected) || x.Modern != x.Expected).ToArray();
-        Console.WriteLine($"Cents: expected {cents.Sum(x => x.Expected)} | legacy {cents.Sum(x => x.Legacy)} | " +
-            $"modern {cents.Sum(x => x.Modern)}; {off.Length} order(s) off");
+        // Each side is compared with what it should hold: after a cutover legacy keeps some history rows differently.
+        var off = cents.Where(x => x.Legacy != x.LegacyExpected || x.Modern != x.ModernExpected).ToArray();
+        var sum = summary.CentsTotals;
+        Console.WriteLine($"Cents: legacy {sum.Legacy} of {sum.LegacyExpected} expected | modern {sum.Modern} of " +
+            $"{sum.ModernExpected} expected; {off.Length} order(s) off");
         foreach (var row in off.Take(5)) Console.WriteLine("  " + Row(row));
         if (off.Length > 5) Console.WriteLine($"  +{off.Length - 5} more");
         if (summary.LegacyDefectsFixed.Length != 0)
@@ -60,8 +61,7 @@ public static class Printer
     }
 
     private static string Row(Allocation row) =>
-        $"{row.OrderId} expected {row.Expected}" + (row.LegacyExpected is { } legacy ? $" (legacy {legacy})" : "") +
-        $" | legacy {row.Legacy} | modern {row.Modern}";
+        $"{row.OrderId} legacy {row.Legacy} of {row.LegacyExpected} | modern {row.Modern} of {row.ModernExpected}";
 
     private static string Few(string[] keys) =>
         keys.Length <= 5 ? string.Join(", ", keys) : string.Join(", ", keys.Take(5)) + $" +{keys.Length - 5} more";

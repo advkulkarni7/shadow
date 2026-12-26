@@ -6,16 +6,18 @@ namespace Shadow.Runner;
 // Re-records the demo runs into examples/ and writes examples/index.json for the viewer.
 public static class Recorder
 {
-    // Quick demos on the small hand-written scenarios, then every V1 variant on sample-100. The
-    // V2 variants join once the generator writes the requests that trigger them; until then
-    // they would pass on sample-100, which is not what a recorded defect run should show.
-    public static readonly string[] SampleVariants = ["clean", "mispost", "duplicate", "rounding", "no-gold", "missing-field"];
-
+    // Each small hand-written scenario with clean and the variants it was written for, then clean
+    // and every variant on the generated sample-100.
     public static readonly (string Scenario, string Variant)[] Demos =
     [
         ("checkout", "clean"), ("checkout", "mispost"), ("checkout", "duplicate"), ("checkout", "missing-field"),
         ("gold", "clean"), ("gold", "rounding"), ("gold", "no-gold"),
-        .. SampleVariants.Select(variant => ("sample-100", variant))
+        ("rejects", "clean"), ("rejects", "zero-subtotal"),
+        ("names", "clean"), ("names", "garbled-name"),
+        ("failures", "clean"), ("failures", "split-save"),
+        ("cutover", "clean"), ("cutover", "truncate-cents"), ("cutover", "silent-drop"), ("cutover", "no-backfill"),
+        ("cutover", "garbled-name"),
+        .. Experiment.Variants.Select(variant => ("sample-100", variant))
     ];
 
     // Reports are written without indentation: on sample-100 an indented report reaches about

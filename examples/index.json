@@ -42,6 +42,72 @@
     "file": "gold-no-gold.json"
   },
   {
+    "scenario": "rejects",
+    "variant": "clean",
+    "verdict": "Passed",
+    "file": "rejects-clean.json"
+  },
+  {
+    "scenario": "rejects",
+    "variant": "zero-subtotal",
+    "verdict": "Blocked",
+    "file": "rejects-zero-subtotal.json"
+  },
+  {
+    "scenario": "names",
+    "variant": "clean",
+    "verdict": "Passed",
+    "file": "names-clean.json"
+  },
+  {
+    "scenario": "names",
+    "variant": "garbled-name",
+    "verdict": "Blocked",
+    "file": "names-garbled-name.json"
+  },
+  {
+    "scenario": "failures",
+    "variant": "clean",
+    "verdict": "Passed",
+    "file": "failures-clean.json"
+  },
+  {
+    "scenario": "failures",
+    "variant": "split-save",
+    "verdict": "Blocked",
+    "file": "failures-split-save.json"
+  },
+  {
+    "scenario": "cutover",
+    "variant": "clean",
+    "verdict": "Passed",
+    "file": "cutover-clean.json"
+  },
+  {
+    "scenario": "cutover",
+    "variant": "truncate-cents",
+    "verdict": "Blocked",
+    "file": "cutover-truncate-cents.json"
+  },
+  {
+    "scenario": "cutover",
+    "variant": "silent-drop",
+    "verdict": "Blocked",
+    "file": "cutover-silent-drop.json"
+  },
+  {
+    "scenario": "cutover",
+    "variant": "no-backfill",
+    "verdict": "Blocked",
+    "file": "cutover-no-backfill.json"
+  },
+  {
+    "scenario": "cutover",
+    "variant": "garbled-name",
+    "verdict": "Blocked",
+    "file": "cutover-garbled-name.json"
+  },
+  {
     "scenario": "sample-100",
     "variant": "clean",
     "verdict": "Passed",
@@ -76,5 +142,41 @@
     "variant": "missing-field",
     "verdict": "Blocked",
     "file": "sample-100-missing-field.json"
+  },
+  {
+    "scenario": "sample-100",
+    "variant": "zero-subtotal",
+    "verdict": "Blocked",
+    "file": "sample-100-zero-subtotal.json"
+  },
+  {
+    "scenario": "sample-100",
+    "variant": "garbled-name",
+    "verdict": "Blocked",
+    "file": "sample-100-garbled-name.json"
+  },
+  {
+    "scenario": "sample-100",
+    "variant": "split-save",
+    "verdict": "Blocked",
+    "file": "sample-100-split-save.json"
+  },
+  {
+    "scenario": "sample-100",
+    "variant": "truncate-cents",
+    "verdict": "Blocked",
+    "file": "sample-100-truncate-cents.json"
+  },
+  {
+    "scenario": "sample-100",
+    "variant": "silent-drop",
+    "verdict": "Blocked",
+    "file": "sample-100-silent-drop.json"
+  },
+  {
+    "scenario": "sample-100",
+    "variant": "no-backfill",
+    "verdict": "Blocked",
+    "file": "sample-100-no-backfill.json"
   }
 ]

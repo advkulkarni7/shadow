@@ -107,7 +107,7 @@ public sealed class Rules
             migrated.Captures.Concat(legacy.Captures.Where(c => !historyPayments.Contains(c.PaymentId))), migrated.Exceptions);
     }
 
-    // Cents by order. Expected is modern's; legacy's expected amount is given too where it differs.
+    // Cents by order: what each side should hold, and what it holds.
     private static Allocation[] Allocations(State expectedLegacy, State expectedModern, State legacy, State modern)
     {
         var a = Totals(expectedModern);
@@ -119,8 +119,7 @@ public sealed class Rules
             {
                 var forModern = a.GetValueOrDefault(id);
                 var forLegacy = e.GetValueOrDefault(id);
-                return new Allocation(id, forModern, b.GetValueOrDefault(id), c.GetValueOrDefault(id),
-                    forLegacy == forModern ? null : forLegacy);
+                return new Allocation(id, forLegacy, b.GetValueOrDefault(id), forModern, c.GetValueOrDefault(id));
             }).ToArray();
     }
 

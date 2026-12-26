@@ -31,9 +31,9 @@ public sealed partial class SqlTests
 
         // Totals match, but the allocation does not.
         Assert.Equal(new[] { "ORD-A", "ORD-B" }, result.Summary.AffectedOrders);
-        Assert.Equal(new[] { new Allocation("ORD-A", 12500, 12500, 25000), new Allocation("ORD-B", 12500, 12500, 0) },
+        Assert.Equal(new[] { new Allocation("ORD-A", 12500, 12500, 12500, 25000), new Allocation("ORD-B", 12500, 12500, 12500, 0) },
             result.Summary.CentsByOrder);
-        Assert.Equal(25000, result.Summary.CentsByOrder.Sum(x => x.Modern));
+        Assert.Equal(new CentsTotals(25000, 25000, 25000, 25000), result.Summary.CentsTotals);
         Assert.Equal(2, result.Summary.StepsByClassification[StepClass.MigrationRegression]);
         Assert.Empty(result.Summary.LegacyDefectsFixed);
     }
@@ -123,27 +123,52 @@ public sealed partial class SqlTests
         Assert.Equal("Blocked", result.Verdict);
     }
 
-    // The first request that can trigger each variant, worked out from the scenario alone and
-    // from how each variant is built, never from Shadow's output.
-    private static string? FirstTrigger(string variant, Checkout[] requests)
+    // The first step that can trigger each variant, worked out from the scenario alone and from how
+    // each variant is built, never from Shadow's output. MIGRATION is step 0, which only a history has.
+    private static string? FirstTrigger(string variant, Scenario scenario)
     {
-        HashSet<string> placed = [];
-        foreach (var r in requests)
+        var clean = scenario.History.Where(h => Migration.Problem(h) is null).ToArray();
+        var atMigration = variant switch
         {
-            var isNew = placed.Add(r.OrderId!);
+            "truncate-cents" => clean.Any(h => h.Discount * 100m % 1 >= 0.5m),           // It cuts the half cent off.
+            "silent-drop" => scenario.History.Any(h => Migration.Problem(h) is not null),   // It drops a dirty row.
+            "garbled-name" => clean.Any(h => !Windows1252.Fits(h.CustomerName)),          // Its varchar column loses the name.
+            _ => false
+        };
+        if (atMigration) return Checkout.Migration.RequestId;
+
+        // Kinds as the contract defines them, from the request and the orders accepted before it.
+        static Checkout Payload(Checkout r) => r with { RequestId = "", Fault = null };
+        var accepted = clean.ToDictionary(h => h.OrderId,
+            h => new Checkout("", h.OrderId, h.CustomerId, h.PaymentId, h.Tier, (long)(h.Subtotal * 100m), h.CustomerName));
+        var payments = accepted.Values.Select(c => c.PaymentId!).ToHashSet();
+        var migrated = clean.Where(h => h.Discount * 100m % 1 == 0).SelectMany(h => new[] { h.OrderId, h.PaymentId }).ToHashSet();
+        foreach (var r in scenario.Requests)
+        {
+            var valid = Validation.Problem(r) is null;
+            var known = valid ? accepted.GetValueOrDefault(r.OrderId!) : null;
+            var isNew = valid && known is null && !payments.Contains(r.PaymentId!) && r.Fault is null;
+            var failed = valid && known is null && !payments.Contains(r.PaymentId!) && r.Fault is not null;
+            var retry = known is not null && known == Payload(r);
             var triggers = variant switch
             {
-                "mispost" => isNew && placed.Count == 2,          // The second order's capture goes to the first.
-                "duplicate" => !isNew,                             // A retry writes another capture.
-                "no-gold" => isNew && r.Tier == "Gold",
+                "mispost" => isNew && accepted.Count > 0,        // Its capture goes to the earliest order already there.
+                "duplicate" => retry,                             // A retry writes another capture.
+                "no-gold" => isNew && r.Tier == "Gold" && r.SubtotalCents >= 5,
                 "rounding" => isNew && r.Tier == "Gold" && r.SubtotalCents % 20 == 5,
-                "missing-field" => true,                           // Every receipt lacks customerId.
-                "zero-subtotal" => r.SubtotalCents == 0,           // Modern accepts a zero subtotal.
-                "garbled-name" => isNew && !Windows1252.Fits(r.CustomerName!), // Its varchar column loses the name.
-                "split-save" => isNew && r.Fault == Fault.PaymentWriteFails,  // The order is saved before the payment fails.
+                "missing-field" => isNew || retry,               // Every receipt lacks customerId.
+                "zero-subtotal" => r.SubtotalCents == 0 && Validation.Problem(r with { SubtotalCents = 1 }) is null,
+                "garbled-name" => isNew && !Windows1252.Fits(r.CustomerName!),
+                "split-save" => failed,                           // The order is saved before the payment fails.
+                "no-backfill" => valid && (migrated.Contains(r.OrderId!) || migrated.Contains(r.PaymentId!)), // No idempotency row.
                 _ => false
             };
             if (triggers) return r.RequestId;
+            if (isNew)
+            {
+                accepted.Add(r.OrderId!, Payload(r));
+                payments.Add(r.PaymentId!);
+            }
         }
         return null;
     }
@@ -160,16 +185,17 @@ public sealed partial class SqlTests
     [InlineData("split-save")]
     [InlineData("truncate-cents")]
     [InlineData("silent-drop")]
+    [InlineData("no-backfill")]
     public async Task On_sample_100_clean_passes_and_each_variant_is_first_flagged_at_its_trigger(string variant)
     {
-        var requests = Requests("sample-100");
+        var scenario = Load("sample-100");
         var report = await Experiment.RunAsync(fixture.Value, "sample-100", variant);
         Assert.Null(report.Error);
         Assert.Null(report.Stopped);
-        Assert.Equal(requests.Length, report.Steps.Length);
+        Assert.Equal(scenario.Requests.Length + 1, report.Steps.Length);
         Assert.All(report.Steps, s => Assert.Empty(s.Check.LegacyViolations));
 
-        var first = FirstTrigger(variant, requests);
+        var first = FirstTrigger(variant, scenario);
         if (first is null)
         {
             Assert.Equal("Passed", report.Verdict);

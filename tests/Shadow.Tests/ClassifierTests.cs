@@ -136,7 +136,7 @@ public sealed class ClassifierTests
     [Fact]
     public void The_summary_lists_each_issue_once_with_where_it_was_seen()
     {
-        Allocation[] final = [new("ORD-A", 12500, 12500, 25000), new("ORD-B", 12500, 12500, 0)];
+        Allocation[] final = [new("ORD-A", 12500, 12500, 12500, 25000), new("ORD-B", 12500, 12500, 12500, 0)];
         var steps = new[]
         {
             At("REQ-1", Check()),
@@ -155,6 +155,7 @@ public sealed class ClassifierTests
         Assert.Equal(new[] { "Legacy|CAPTURE_OWNER|PAY-B|orderId" }, summary.LegacyDefectsFixed);
         Assert.Equal(new[] { "ORD-A", "ORD-B" }, summary.AffectedOrders);
         Assert.Equal(final, summary.CentsByOrder);
+        Assert.Equal(new CentsTotals(25000, 25000, 25000, 25000), summary.CentsTotals);
         Assert.Equal(1, summary.StepsByClassification[StepClass.Passed]);
         Assert.Equal(2, summary.StepsByClassification[StepClass.MigrationRegression]);
         Assert.Equal(1, summary.StepsByClassification[StepClass.LegacyDefectFixed]);
