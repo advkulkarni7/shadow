@@ -4,7 +4,7 @@
 |---:|---:|---:|---:|---:|---:|
 | **11** | **0** | **0** | 4 | 0 | 0 of 14 |
 
-Shadow blocked all 11 mutants whose behavior differed from the unmutated builds. In all 44 scenario runs where a mutant differed, Shadow's first block was the first step where it differed. It never blocked a mutant on a scenario where that mutant behaved normally. With 11 scored mutants, this is consistent with a true detection rate as low as about **76%** (one-sided 95% Clopper-Pearson bound). The other 4 mutants never behaved differently on these scenarios, so nothing could be detected; they are listed below and not scored.
+Shadow blocked all 11 mutants whose behavior differed from the unmutated builds. In all 44 scenario runs where a mutant differed, Shadow's first block was the first step where it differed. It never blocked a mutant on a scenario where that mutant behaved normally. With 11 scored mutants, this is consistent with a true detection rate as low as about **76%** (one-sided 95% Clopper-Pearson bound). The other 4 mutants were equivalent on these scenarios: no difference in any reply or table. Each needs an input the scenarios never send. They are listed below and not scored.
 
 These are **generated mutants**, like the first evaluation's, not defects written by someone else. They come from the same script and operators, with a new seed fixed before any build. They say how Shadow reacts to small, mechanical changes in modern's checkout and in the migrator, not to defects that a person introduced without Shadow in mind. The first evaluation's results are in [evaluation-results.md](evaluation-results.md) and are unchanged.
 
@@ -59,12 +59,14 @@ The script listed 182 candidates, 90 in modern and 92 in the migrator, and shuff
 
 ## Why four mutants were equivalent
 
+Each was equivalent on these scenarios: no difference in any reply or table, at any step. Each would change behavior only for an input the scenarios never send.
+
 - **M01** removes the 409 for a request whose order ID belongs to one accepted order and whose payment ID belongs to another. No scenario sends such a request.
 - **M08** drops the whole-cents check on a history ticket's subtotal. No history ticket has a subtotal with a fraction of a cent: the generated and hand-written sub-cent amounts are all discounts.
-- **M09** changes only the reason text of an exception. The contract says the reason is for people, and Shadow checks which tickets are listed, not why.
+- **M09** changes the reason text written for a history ticket whose name is not 1 to 100 code units. No history ticket has such a name, so that text is never written.
 - **M11** treats a 100-unit name as dirty. No history ticket has a name of exactly 100 code units.
 
-Each points to a gap in the scenarios, not in Shadow's rules: a request whose two IDs belong to two different orders, a history ticket with a sub-cent subtotal, and a history name at the length limit.
+The inputs they need are a request whose two IDs belong to two different orders, a history ticket with a sub-cent subtotal, a history name outside 1 to 100 code units, and a history name of exactly 100. They stay as limits: adding scenarios for them now would reopen this evaluation.
 
 ## The V1 blind spot
 
@@ -83,7 +85,7 @@ The first evaluation found 4 equivalent mutants, M01, M02, M03 and M06, because 
 
 - **The mutants are generated and simple.** Each is one small textual change in one file, chosen by the same developer's script, scope and operators.
 - **Eleven scored mutants give a wide bound.** 11 of 11 detected is consistent with a true rate as low as about 76%.
-- **Only observable behavior on seven scenarios counts.** A mutant counts as equivalent if these scenarios never expose it, and three of the four equivalent ones show what the scenarios do not send.
+- **Only observable behavior on seven scenarios counts.** A mutant counts as equivalent when it makes no difference in any reply or table on these scenarios, and all four equivalent ones show inputs the scenarios do not send.
 - **No fixes followed.** Nothing in Shadow was changed because of these results.
 
 ## Reproduce

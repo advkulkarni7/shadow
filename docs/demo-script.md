@@ -28,7 +28,7 @@ Say: "Before any request, Shadow checks the migration itself, row by row: every 
 
 On screen: click **Next new finding**. It goes to REQ-4: "Modern answered ORD-H2 with HTTP 500 instead of a receipt."
 
-Say: "Then a customer retries an order from before go-live, and modern fails. The migration never filled in modern's idempotency table, so modern doesn't recognize its own old order. Only replaying traffic on top of the migrated data shows that."
+Say: "After go-live, customers retrying an old order get an error. The migration never filled in modern's idempotency table, so modern doesn't recognize its own old orders. Only replaying traffic on top of the migrated data shows that."
 
 **1:15 · What the customer sees** (about 20 seconds)
 

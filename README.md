@@ -68,7 +68,7 @@ A run is **Blocked** (exit code 2) if any step blocks, otherwise **Inconclusive*
 
 Both evaluations use generated mutants: a script with generic operators, and a seed and scope fixed before any build. The ground truth is recorded independently of Shadow's rules before Shadow sees any mutant, and a mutant counts as detected only where its behavior actually differed.
 
-**V2: 11 of 11 behavior-changing mutants detected**, over modern's checkout and the migrator, each at the first step where its behavior changed (44 of 44 scenario runs). With 11 scored mutants, that is consistent with a true detection rate as low as about **76%** (one-sided 95% bound). A further **4 of the 15 mutants were equivalent** on this data, and three of them point to inputs the scenarios never send. Clean runs raised **no false alarms** (0 of 14). [V2 results, method and limits](docs/evaluation-results-v2.md).
+**V2: 11 of 11 behavior-changing mutants detected**, over modern's checkout and the migrator, each at the first step where its behavior changed (44 of 44 scenario runs). With 11 scored mutants, that is consistent with a true detection rate as low as about **76%** (one-sided 95% bound). The other **4 of the 15 mutants were equivalent on these scenarios: no difference in any reply or table**. Each needs an input the scenarios never send, listed under [Final limits](#final-limits). Clean runs raised **no false alarms** (0 of 14). [V2 results, method and limits](docs/evaluation-results-v2.md).
 
 **V1: 8 of 8 behavior-changing mutants detected**, each at the first request where its behavior changed. With only 8 scored mutants, that result is consistent with a true detection rate as low as about **69%** (one-sided 95% bound). A further **4 of the 12 mutants were equivalent** on this data. They change only input validation or how a reused order or payment ID is judged, and the V1 scenarios never sent invalid or conflicting requests, so nothing could have been detected. Clean runs raised **no false alarms** (0 of 6). **M07** shows why the ledger matters: it changed the capture amount to `GrossCents + SavingCents`. Its receipts were identical to the correct build's, and only the committed capture was wrong. Shadow blocked it at the first Gold order with a single `CAPTURE_AMOUNT` issue. [V1 results, method and limits](docs/evaluation-results.md).
 
@@ -82,7 +82,7 @@ You need the .NET 10 SDK and Docker with Linux containers on an x64 machine. Tes
 dotnet restore --locked-mode
 dotnet run --project src/Shadow.Runner -- mispost sample-100     # Blocked: exit code 2
 dotnet run --project src/Shadow.Runner -- clean sample-100       # Passed: exit code 0
-dotnet run --project src/Shadow.Runner -- no-backfill cutover    # step 0 passes, the first retry of an old order does not
+dotnet run --project src/Shadow.Runner -- no-backfill cutover    # step 0 passes; after go-live, customers retrying an old order get an error
 dotnet test                                                       # all tests, including SQL Server
 ```
 
@@ -107,6 +107,7 @@ Shadow is complete, and these stay outside it:
 - **1,000 or more orders.** Each step stores both full ledgers, so reports grow quadratically; the largest recorded run is 7.6 MB for 130 orders. A starting checkpoint plus per-step changes would be needed.
 - **Other databases, or anything instead of Change Tracking.** The evidence comes from SQL Server Change Tracking, which collapses several writes to one row within a step into one change.
 - **Authentication and AI features.** Northstar has neither.
+- **Inputs the scenarios never send.** Four of the V2 mutants were equivalent on these scenarios: no difference in any reply or table. Each needs an input no scenario sends: a request whose order ID and payment ID belong to two different accepted orders, a history ticket with a sub-cent subtotal, a history name outside 1 to 100 code units, or one of exactly 100. Adding scenarios for them now would reopen the evaluation.
 
 Two more hold for what is built: Northstar is a synthetic store with one checkout endpoint and no real payments, taxes or stock, and both evaluations use generated mutants written by the same developer as Shadow.
 
@@ -131,7 +132,7 @@ Two more hold for what is built: Northstar is a synthetic store with one checkou
 | split-save | failures | REQ-2 | PARTIAL_WRITE, ORDER_STATE; CAPTURE_COUNT at REQ-3 | Modern commits the order before writing the payment. When the payment write fails, it answers 500 but leaves the order behind. Sent again, the order is found and answered with a correct receipt, yet the payment is never charged |
 | truncate-cents | cutover | MIGRATION | ORDER_STATE, CAPTURE_AMOUNT | The migrator cuts off a sub-cent discount instead of rounding it half up: $10.005 becomes 1,000 cents, not 1,001, so the capture is a cent too high. A discount below half a cent comes out the same either way |
 | silent-drop | cutover | MIGRATION | EXCEPTION_MISSING | The migrator leaves the five dirty tickets out without listing them in MigrationExceptions |
-| no-backfill | cutover | REQ-4 | HTTP_STATUS, RECEIPT_CONTRACT; HTTP_STATUS at REQ-5 | The migrator skips modern's idempotency table. Step 0 passes, because that table is modern's own bookkeeping and the contract does not judge it. Modern recognizes retries only through it, so the first retry of a pre-cutover order looks new, breaks the unique order code and gets 500, and so does the conflict that follows |
+| no-backfill | cutover | REQ-4 | HTTP_STATUS, RECEIPT_CONTRACT; HTTP_STATUS at REQ-5 | The migrator skips modern's idempotency table. Step 0 passes, because that table is modern's own bookkeeping and the contract does not judge it. After go-live, customers retrying an old order get an error: modern recognizes retries only through that table, so the retry looks new, breaks the unique order code and gets 500, and so does the conflict that follows |
 
 Every request has a kind under the contract: a new order, an exact retry, an invalid request (HTTP 400), a conflict (HTTP 409) or a failed checkout (any HTTP 5xx). Shadow works it out from the request and the orders accepted before it, prints it on each step and records it in the report. A rejected request must write nothing; if it does, REJECTED_WROTE fires. A failed checkout must write nothing either; if it leaves rows behind, PARTIAL_WRITE fires.
 
