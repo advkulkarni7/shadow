@@ -1,0 +1,24 @@
+{
+  "seed": 20261227,
+  "keep": 15,
+  "files": [
+    {
+      "file": "src/Northstar.Modern/Program.cs",
+      "scope": [
+        { "name": "checkout handler", "start": "app.MapPost(\"/checkout\"", "end": "});" },
+        { "name": "Receipt helper", "start": "static IResult Receipt(", "end": "}" },
+        { "name": "Checkout.Valid helper", "start": "record Checkout(", "end": "}" }
+      ]
+    },
+    {
+      "file": "src/Northstar.Migrator/Program.cs",
+      "scope": [
+        { "name": "migration", "start": "List<Ticket> tickets = [];", "end": "return 0;" },
+        { "name": "Execute helper", "start": "async Task Execute(", "end": "await command.ExecuteNonQueryAsync();" },
+        { "name": "Ticket.Problem helper", "start": "record Ticket(", "end": "}" },
+        { "name": "Ticket.IsId helper", "start": "private static bool IsId(", "end": "}" }
+      ]
+    }
+  ],
+  "excludeLinesContaining": ["variant"]
+}

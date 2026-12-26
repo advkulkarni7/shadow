@@ -22,3 +22,14 @@ The five deliberately switched variants are development examples. They demonstra
   - after that, a new mutant set with a new seed
   - a reviewer-written set when a reviewer is available
   - before 1,000 or more orders, a starting checkpoint plus per-request ledger changes
+
+## Second evaluation (V2)
+
+The plan in [`eval/mutation-plan-v2.json`](../eval/mutation-plan-v2.json) is fixed before any V2 mutant is built, and Shadow is frozen at the `eval-v2` tag before any mutant is scored. It uses the same seven operators and the same scope rules as the first evaluation, with a new seed, 20261227.
+
+- **Scope.** Modern's checkout handler and its helpers, which now include validation, conflicts, names and the idempotency table, and the migrator: its migration loop, its write helper and its ticket checks. Lines that mention a variant, and the blocks such lines open, stay out, and so does startup code.
+- **Candidates.** Every candidate from both files is listed, then shuffled once with the seed. They are built and started in that order until 15 have done both. A candidate that does not build or does not start is listed as invalid and never scored; any after the fifteenth are listed as not used.
+- **Ground truth.** Recorded for every kept mutant before Shadow runs on any of them. Each of the seven scenarios is replayed against the unmutated twin builds and against the mutant. A scenario with a history seeds legacy's tickets, runs the migrator and dumps modern's database after the migration as step 0. A request that carries a payment fault gets the same temporary trigger Shadow uses. A modern mutant runs with the unmutated migrator, and a migrator mutant with the unmutated modern app.
+- **Scoring.** The frozen Shadow runs every scenario against every mutant. A mutant is detected only if Shadow blocks at a step where its behaviour differed. The results report detected, missed, inconclusive, equivalent and invalid counts, false alarms on clean runs from the source tree and from the twin builds, a one-sided 95% lower bound, whether the first block is the first difference, and how many New violations appear at steps where the mutant did not differ.
+- **The V1 blind spot.** The four V1 mutants that were equivalent (M01, M02, M03 and M06, which changed only validation or conflict paths) are ported to the V2 code, the same one-line change at the same logical site, and scored the same way. They are reported apart from the headline result.
+
