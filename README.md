@@ -108,6 +108,7 @@ Shadow is complete, and these stay outside it:
 - **Other databases, or anything instead of Change Tracking.** The evidence comes from SQL Server Change Tracking, which collapses several writes to one row within a step into one change.
 - **Authentication and AI features.** Northstar has neither.
 - **Inputs the scenarios never send.** Four of the V2 mutants were equivalent on these scenarios: no difference in any reply or table. Each needs an input no scenario sends: a request whose order ID and payment ID belong to two different accepted orders, a history ticket with a sub-cent subtotal, a history name outside 1 to 100 code units, or one of exactly 100. Adding scenarios for them now would reopen the evaluation.
+- **Migration exception reasons.** The reasons in MigrationExceptions are free text and aren't checked. Shadow only checks which rows are listed, so a wrong reason would go unnoticed. That is why M09 would likely be missed if a scenario reached it.
 
 Two more hold for what is built: Northstar is a synthetic store with one checkout endpoint and no real payments, taxes or stock, and both evaluations use generated mutants written by the same developer as Shadow.
 

@@ -63,7 +63,7 @@ Each was equivalent on these scenarios: no difference in any reply or table, at 
 
 - **M01** removes the 409 for a request whose order ID belongs to one accepted order and whose payment ID belongs to another. No scenario sends such a request.
 - **M08** drops the whole-cents check on a history ticket's subtotal. No history ticket has a subtotal with a fraction of a cent: the generated and hand-written sub-cent amounts are all discounts.
-- **M09** changes the reason text written for a history ticket whose name is not 1 to 100 code units. No history ticket has such a name, so that text is never written.
+- **M09** changes the reason text written for a history ticket whose name is not 1 to 100 code units. It is equivalent on these scenarios because no history name falls outside 1 to 100 code units, so that text is never written. If a scenario sent one, only the exception's reason text would differ. The contract doesn't check reason text, so Shadow would likely miss it.
 - **M11** treats a 100-unit name as dirty. No history ticket has a name of exactly 100 code units.
 
 The inputs they need are a request whose two IDs belong to two different orders, a history ticket with a sub-cent subtotal, a history name outside 1 to 100 code units, and a history name of exactly 100. They stay as limits: adding scenarios for them now would reopen this evaluation.
