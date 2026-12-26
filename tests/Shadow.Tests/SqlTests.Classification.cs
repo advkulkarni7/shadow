@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Shadow.Core;
+using Shadow.Runner;
 
 namespace Shadow.Tests;
 
@@ -63,5 +65,59 @@ public sealed partial class SqlTests
         Assert.Contains(result.Summary.Issues, i => i.Rule == rule && i.FirstStep == first);
         Assert.All(result.Summary.Issues, i => Assert.Equal(Side.Modern, i.Side));
         Assert.Equal("Blocked", result.Verdict);
+    }
+
+    // The first request that can trigger each variant, worked out from the scenario alone and
+    // from how each variant is built, never from Shadow's output.
+    private static string? FirstTrigger(string variant, Checkout[] requests)
+    {
+        HashSet<string> placed = [];
+        foreach (var r in requests)
+        {
+            var isNew = placed.Add(r.OrderId);
+            var triggers = variant switch
+            {
+                "mispost" => isNew && placed.Count == 2,          // The second order's capture goes to the first.
+                "duplicate" => !isNew,                             // A retry writes another capture.
+                "no-gold" => isNew && r.Tier == "Gold",
+                "rounding" => isNew && r.Tier == "Gold" && r.SubtotalCents % 20 == 5,
+                "missing-field" => true,                           // Every receipt lacks customerId.
+                _ => false
+            };
+            if (triggers) return r.RequestId;
+        }
+        return null;
+    }
+
+    [Theory]
+    [InlineData("clean")]
+    [InlineData("mispost")]
+    [InlineData("duplicate")]
+    [InlineData("rounding")]
+    [InlineData("no-gold")]
+    [InlineData("missing-field")]
+    public async Task On_sample_100_clean_passes_and_each_variant_is_first_flagged_at_its_trigger(string variant)
+    {
+        var requests = JsonSerializer.Deserialize<Checkout[]>(
+            await File.ReadAllTextAsync(Scenarios.PathOf(fixture.Value.Root, "sample-100")), Experiment.Json)!;
+        var report = await Experiment.RunAsync(fixture.Value, "sample-100", variant);
+        Assert.Null(report.Error);
+        Assert.Null(report.Stopped);
+        Assert.Equal(requests.Length, report.Steps.Length);
+        Assert.All(report.Steps, s => Assert.Empty(s.Check.LegacyViolations));
+
+        var first = FirstTrigger(variant, requests);
+        if (first is null)
+        {
+            Assert.Equal("Passed", report.Verdict);
+            Assert.Empty(report.Summary.Groups);
+            return;
+        }
+        var index = Array.FindIndex(report.Steps, s => s.Request.RequestId == first);
+        Assert.All(report.Steps[..index], s => Assert.Equal(StepClass.Passed, s.Check.Classification));
+        Assert.Equal(StepClass.MigrationRegression, report.Steps[index].Check.Classification);
+        // Groups are in order of first appearance, so no group started before the trigger.
+        Assert.Equal(first, report.Summary.Groups[0].FirstStep);
+        Assert.Equal("Blocked", report.Verdict);
     }
 }

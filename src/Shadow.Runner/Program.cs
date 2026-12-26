@@ -1,26 +1,69 @@
+using System.Globalization;
 using System.Text.Json;
 using Shadow.Runner;
 
-var variant = args.FirstOrDefault() ?? "clean";
-var scenario = args.ElementAtOrDefault(1) ?? (variant is "rounding" or "no-gold" ? "gold" : "checkout");
-if (args.Length > 2 || !Experiment.Variants.Contains(variant) || scenario is not ("checkout" or "gold"))
+return args.FirstOrDefault() switch
 {
-    Console.Error.WriteLine("Usage: dotnet run --project src/Shadow.Runner -- [clean|mispost|duplicate|rounding|no-gold|missing-field] [checkout|gold]");
+    "generate" => Generate(args[1..]),
+    _ => await RunAsync(args)
+};
+
+// Replays one scenario against legacy and one modern variant, and saves the report in results/.
+static async Task<int> RunAsync(string[] args)
+{
+    var variant = args.FirstOrDefault() ?? "clean";
+    var scenario = args.ElementAtOrDefault(1) ?? (variant is "rounding" or "no-gold" ? "gold" : "checkout");
+    if (args.Length > 2 || !Experiment.Variants.Contains(variant) || !Scenarios.IsValidName(scenario)) return Usage();
+    try
+    {
+        Scenarios.PathOf(Lab.FindRoot(), scenario); // Fail on a missing scenario before starting SQL Server.
+    }
+    catch (FileNotFoundException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 64;
+    }
+    try
+    {
+        await using var lab = await Lab.OpenAsync();
+        var report = await Experiment.RunAsync(lab, scenario, variant);
+        Printer.Print(report);
+        var directory = Directory.CreateDirectory(Path.Combine(lab.Root, "results"));
+        var file = Path.Combine(directory.FullName, $"{scenario}-{variant}-{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(file, JsonSerializer.Serialize(report, Experiment.Json));
+        Console.WriteLine("Evidence: " + file);
+        return ExitCode(report.Verdict);
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine("Inconclusive. Check Docker or SHADOW_SQL. " + ex.Message);
+        return 3;
+    }
+}
+
+// generate --seed 42 --orders 100 --out scenarios/sample-100.json
+static int Generate(string[] args)
+{
+    if (args.Length != 6 || args[0] != "--seed" || args[2] != "--orders" || args[4] != "--out" ||
+        !ulong.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var seed) ||
+        !int.TryParse(args[3], NumberStyles.None, CultureInfo.InvariantCulture, out var orders) ||
+        orders is < Generator.MinOrders or > Generator.MaxOrders)
+        return Usage();
+    File.WriteAllText(args[5], Generator.Generate(seed, orders)); // UTF-8 without a byte order mark.
+    Console.WriteLine("Wrote " + args[5]);
+    return 0;
+}
+
+static int ExitCode(string verdict) => verdict switch { "Passed" => 0, "Blocked" => 2, _ => 3 };
+
+static int Usage()
+{
+    Console.Error.WriteLine($"""
+        Usage:
+          dotnet run --project src/Shadow.Runner -- [VARIANT] [SCENARIO]
+            VARIANT is one of: {string.Join(", ", Experiment.Variants)}
+            SCENARIO is the name of a file in scenarios/ without .json, such as checkout, gold or sample-100
+          dotnet run --project src/Shadow.Runner -- generate --seed N --orders {Generator.MinOrders}-{Generator.MaxOrders} --out FILE
+        """);
     return 64;
-}
-try
-{
-    await using var lab = await Lab.OpenAsync();
-    var report = await Experiment.RunAsync(lab, scenario, variant);
-    Printer.Print(report);
-    var directory = Directory.CreateDirectory(Path.Combine(lab.Root, "results"));
-    var file = Path.Combine(directory.FullName, $"{scenario}-{variant}-{Guid.NewGuid():N}.json");
-    await File.WriteAllTextAsync(file, JsonSerializer.Serialize(report, Experiment.Json));
-    Console.WriteLine("Evidence: " + file);
-    return report.Verdict switch { "Passed" => 0, "Blocked" => 2, _ => 3 };
-}
-catch (Exception ex)
-{
-    Console.Error.WriteLine("Inconclusive. Check Docker or SHADOW_SQL. " + ex.Message);
-    return 3;
 }

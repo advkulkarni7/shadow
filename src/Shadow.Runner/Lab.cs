@@ -17,9 +17,15 @@ public sealed class Lab : IAsyncDisposable
     {
         this.container = container;
         master = new SqlConnectionStringBuilder(server) { InitialCatalog = "master", Pooling = false }.ConnectionString;
+        Root = FindRoot();
+    }
+
+    // The source tree this build came from: the nearest folder above the binaries with Shadow.slnx.
+    public static string FindRoot()
+    {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null && !File.Exists(Path.Combine(dir.FullName, "Shadow.slnx"))) dir = dir.Parent;
-        Root = dir?.FullName ?? throw new DirectoryNotFoundException("Run from a built Shadow source tree.");
+        return dir?.FullName ?? throw new DirectoryNotFoundException("Run from a built Shadow source tree.");
     }
 
     public static async Task<Lab> OpenAsync()

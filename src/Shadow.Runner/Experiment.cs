@@ -13,9 +13,8 @@ public static class Experiment
     public static async Task<Report> RunAsync(Lab lab, string scenario, string variant,
         DelegatingHandler? modernIntercept = null)
     {
-        if (scenario is not ("checkout" or "gold") || !Variants.Contains(variant))
-            throw new ArgumentException("Unknown scenario or variant.");
-        var file = Path.Combine(lab.Root, "scenarios", scenario + ".json");
+        if (!Variants.Contains(variant)) throw new ArgumentException("Unknown variant.");
+        var file = Scenarios.PathOf(lab.Root, scenario);
         var inputs = JsonSerializer.Deserialize<Checkout[]>(await File.ReadAllTextAsync(file), Json);
         if (inputs is not { Length: > 0 }) throw new InvalidDataException("Empty scenario.");
         List<Step> steps = [];
