@@ -34,7 +34,7 @@ flowchart LR
     J --> O["Report: step classes, issue groups,<br/>cents by order"] --> V["Viewer"]
 ```
 
-1. The runner starts both apps, each on a fresh, disposable SQL Server database. It then sends the scenario's requests one at a time.
+1. The runner starts both apps, each on a fresh, disposable SQL Server database. If the scenario has a history, it writes those legacy tickets straight into legacy's database, runs the migrator once, and checks the result as step 0. It then sends the scenario's requests one at a time.
 2. After every request it reads both databases inside a snapshot transaction. It takes the full ledger, plus the keys that SQL Server Change Tracking says changed.
 3. Two adapters translate each schema into one model keyed by business IDs: order and payment IDs, never physical keys.
 4. Independent [rules](src/Shadow.Core/Rules.cs) check each side's receipt and ledger against [the written contract](docs/northstar-v2.md). Each violation has a rule ID, such as `CAPTURE_OWNER`, a business key and the expected and actual values.
@@ -112,6 +112,8 @@ The [live viewer](https://advkulkarni7.github.io/shadow/) has the same recorded 
 | zero-subtotal | rejects | REQ-6 | HTTP_STATUS, REJECTED_WROTE, ORDER_STATE, UNEXPECTED_CAPTURE | Modern accepts a subtotal of 0 and writes an order and a $0.00 capture |
 | garbled-name | names | REQ-7 | ORDER_STATE on customerName; HTTP_STATUS and RECEIPT_CONTRACT at REQ-14 | Modern stores names in varchar(100) instead of nvarchar(100). Names that fit Windows-1252 pass. Others are stored with characters replaced: "Łukasz Wiśniewski" became "Lukasz Wisniewski", Devanagari and Chinese became question marks. The first receipt still showed the right name, because it comes from the object in memory, so only the ledger shows the damage. The retry of a damaged order then gets 409, because the stored name no longer matches |
 | split-save | failures | REQ-2 | PARTIAL_WRITE, ORDER_STATE; CAPTURE_COUNT at REQ-3 | Modern commits the order before writing the payment. When the payment write fails, it answers 500 but leaves the order behind. Sent again, the order is found and answered with a correct receipt, yet the payment is never charged |
+| truncate-cents | cutover | MIGRATION | ORDER_STATE, CAPTURE_AMOUNT | The migrator cuts off a sub-cent discount instead of rounding it half up: $10.005 becomes 1,000 cents, not 1,001, so the capture is a cent too high. A discount below half a cent comes out the same either way |
+| silent-drop | cutover | MIGRATION | EXCEPTION_MISSING | The migrator leaves the five dirty tickets out without listing them in MigrationExceptions |
 
 Every request has a kind under the contract: a new order, an exact retry, an invalid request (HTTP 400), a conflict (HTTP 409) or a failed checkout (any HTTP 5xx). Shadow works it out from the request and the orders accepted before it, prints it on each step and records it in the report. A rejected request must write nothing; if it does, REJECTED_WROTE fires. A failed checkout must write nothing either; if it leaves rows behind, PARTIAL_WRITE fires.
 
@@ -126,6 +128,8 @@ Every request has a kind under the contract: a new order, an exact retry, an inv
 `scenarios/names.json` is hand-written too. Every request carries a customer name, which the contract says must be stored and returned exactly as sent, and is 1 to 100 UTF-16 code units. REQ-1 to REQ-6 hold names that fit Windows-1252: ASCII, accented Latin letters, a one-letter name, a 100-unit name and a name with leading and trailing spaces. From REQ-7 on come names outside it: Polish, Devanagari, Chinese, an emoji, an accent written as a separate combining character, and 50 emoji that make exactly 100 code units. Two exact retries close it.
 
 `scenarios/failures.json` makes a checkout fail partway. Its REQ-2 carries the fault `payment-write-fails`: before that request Shadow installs a temporary trigger on each side's payment table (legacy's `Tickets`, modern's `Captures`) that refuses the insert, and removes it once the step's evidence is read, so neither app changes. REQ-3 sends the same order again without the fault, and REQ-4 retries it. On clean, the failed checkout gets HTTP 500 on both sides and writes nothing, and REQ-3 succeeds as a new order. The two sides fail for different reasons, both a failed payment write: modern's capture insert hits the trigger, while legacy's insert is refused before that, because EF Core reads the new identity key back with an `OUTPUT` clause, which SQL Server does not allow on a table with a trigger. The tests check the outcome, never the error text.
+
+`scenarios/cutover.json` has a history: ten tickets legacy recorded before go-live. Five are clean, among them a $10.005 discount from an older pricing rule, a $1.234 one and the name 王芳. Five are dirty: a payment that does not equal subtotal minus discount, an empty customer ID, a lowercase order ID, a zero subtotal and a negative one. Shadow writes them straight into legacy's `Tickets` table, runs the migrator, and checks step 0: every clean ticket must be copied exactly, with its discount rounded half up and its capture the subtotal minus that discount, and every dirty one listed in `MigrationExceptions`. After the cutover the two ledgers differ on purpose, so each side is judged against its own expected ledger, and legacy is compared with modern through the migration rules. Three requests follow. On this scenario garbled-name is caught at step 0 too: 王芳 is migrated as `??`.
 
 `examples/` holds the recorded reports the viewer shows: quick demos on `checkout` and `gold`, and every variant on `sample-100`. [`examples/index.json`](examples/index.json) lists them. Record them again with `dotnet run --project src/Shadow.Runner -- record`.
 
@@ -152,8 +156,9 @@ The look borrows from an accountant's ledger. Reconciled values get a tick, wron
 
 ### Architecture
 
-- **Northstar.Legacy** stores one ticket per order with a numeric identity, business keys, a Gold flag and decimal dollar amounts.
-- **Northstar.Modern** stores purchases and captures in separate tables. A GUID foreign key defines each capture's owner, and money is in integer cents.
+- **Northstar.Legacy** stores one ticket per order with a numeric identity, business keys, a Gold flag and decimal dollar amounts to four places.
+- **Northstar.Modern** stores purchases and captures in separate tables. A GUID foreign key defines each capture's owner, and money is in integer cents. Its `MigrationExceptions` table lists the legacy tickets the migration left out.
+- **Northstar.Migrator** is the cutover migration, a console program run once as its own process. It reads legacy's tickets and writes modern's tables in one transaction.
 - **Shadow.Core** has no dependency on the apps, SQL Server or EF Core. It holds the model, the contract rules and the classifier.
 - **Shadow.Runner** owns both app processes, the disposable databases, the Change Tracking readers and the two adapters, and writes the reports.
 - **Shadow.Tests** covers the rules and classifier in isolation and the real HTTP and SQL boundaries, including injected faults.

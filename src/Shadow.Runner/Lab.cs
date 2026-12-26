@@ -63,12 +63,7 @@ public sealed class Lab : IAsyncDisposable
             await ExecuteAsync(master, $"ALTER DATABASE [{name}] SET ALLOW_SNAPSHOT_ISOLATION ON");
             await ExecuteAsync(master, $"ALTER DATABASE [{name}] SET CHANGE_TRACKING = ON (CHANGE_RETENTION = 1 DAYS, AUTO_CLEANUP = ON)");
             var app = modern ? "Northstar.Modern" : "Northstar.Legacy";
-#if DEBUG
-            const string configuration = "Debug";
-#else
-            const string configuration = "Release";
-#endif
-            var folder = candidate ?? Path.Combine(Root, "src", app, "bin", configuration, "net10.0");
+            var folder = candidate ?? Path.Combine(Root, "src", app, "bin", Configuration, "net10.0");
             await sandbox.StartAsync(folder, app, modern ? variant : "clean");
             return sandbox;
         }
@@ -77,6 +72,44 @@ public sealed class Lab : IAsyncDisposable
             await sandbox.DisposeAsync();
             throw;
         }
+    }
+
+#if DEBUG
+    private const string Configuration = "Debug";
+#else
+    private const string Configuration = "Release";
+#endif
+
+    // Runs the cutover migration once, as its own process like the apps, from this tree's build of
+    // Northstar.Migrator or from `folder`, another build of it. Its exit code and output stand in for
+    // modern's reply at step 0; if it does not finish in time, that reply counts as lost.
+    public async Task<Reply> MigrateAsync(string legacy, string modern, string variant, string? folder = null)
+    {
+        folder ??= Path.Combine(Root, "src", "Northstar.Migrator", "bin", Configuration, "net10.0");
+        var start = new ProcessStartInfo("dotnet")
+        {
+            WorkingDirectory = folder, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true
+        };
+        start.ArgumentList.Add("Northstar.Migrator.dll");
+        start.Environment.Remove("SHADOW_SQL");
+        start.Environment["ConnectionStrings__Legacy"] = legacy;
+        start.Environment["ConnectionStrings__Modern"] = modern;
+        start.Environment["NORTHSTAR_VARIANT"] = variant;
+        using var process = Process.Start(start) ?? throw new Exception("Failed to start Northstar.Migrator");
+        var output = process.StandardOutput.ReadToEndAsync();
+        var errors = process.StandardError.ReadToEndAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            await process.WaitForExitAsync();
+            return Reply.Lost("The migrator did not finish within 60 seconds.");
+        }
+        return Reply.Received(process.ExitCode, (await output + await errors).Trim());
     }
 
     /// <summary>A candidate build folder must exist and hold a built Northstar.Modern.dll.</summary>

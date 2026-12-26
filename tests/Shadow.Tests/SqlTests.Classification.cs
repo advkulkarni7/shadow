@@ -81,6 +81,23 @@ public sealed partial class SqlTests
     [InlineData("split-save", "gold", null, null)]
     [InlineData("split-save", "rejects", null, null)]
     [InlineData("split-save", "names", null, null)]
+    // On cutover.json, step 0 (MIGRATION) migrates the history; then REQ-1 and REQ-2 are new
+    // orders (REQ-2 Gold with a half-cent discount) and REQ-3 retries REQ-1. mispost sends REQ-1's
+    // payment to the earliest order by code, a migrated one. The migration variants act at step 0.
+    [InlineData("clean", "cutover", null, null)]
+    [InlineData("mispost", "cutover", "REQ-1", RuleId.CaptureOwner)]
+    [InlineData("duplicate", "cutover", "REQ-3", RuleId.CaptureCount)]
+    [InlineData("rounding", "cutover", "REQ-2", RuleId.CaptureAmount)]
+    [InlineData("no-gold", "cutover", "REQ-2", RuleId.OrderState)]
+    [InlineData("missing-field", "cutover", "REQ-1", RuleId.ReceiptContract)]
+    [InlineData("zero-subtotal", "cutover", null, null)]
+    [InlineData("split-save", "cutover", null, null)]
+    [InlineData("truncate-cents", "cutover", "MIGRATION", RuleId.OrderState)]
+    [InlineData("silent-drop", "cutover", "MIGRATION", RuleId.ExceptionMissing)]
+    [InlineData("garbled-name", "cutover", "MIGRATION", RuleId.OrderState)]
+    // Without a history there is no migration, so the migration variants pass.
+    [InlineData("truncate-cents", "checkout", null, null)]
+    [InlineData("silent-drop", "failures", null, null)]
     public async Task Each_variant_is_first_flagged_at_the_request_that_triggers_it(
         string variant, string scenario, string? first, string? rule)
     {
@@ -137,6 +154,8 @@ public sealed partial class SqlTests
     [InlineData("zero-subtotal")]
     [InlineData("garbled-name")]
     [InlineData("split-save")]
+    [InlineData("truncate-cents")]
+    [InlineData("silent-drop")]
     public async Task On_sample_100_clean_passes_and_each_variant_is_first_flagged_at_its_trigger(string variant)
     {
         var requests = Requests("sample-100");

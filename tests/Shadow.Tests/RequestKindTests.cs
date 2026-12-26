@@ -247,7 +247,7 @@ public sealed class RequestKindTests
     public void A_scenario_keeps_a_left_out_field_missing_and_needs_a_request_id_per_request()
     {
         var read = Scenarios.Read("""[{ "requestId":"REQ-1", "orderId":"ORD-A", "paymentId":"PAY-A", "tier":"Gold", "subtotalCents":5 }]""");
-        Assert.Equal(new Checkout("REQ-1", "ORD-A", null, "PAY-A", "Gold", 5, null), Assert.Single(read));
+        Assert.Equal(new Checkout("REQ-1", "ORD-A", null, "PAY-A", "Gold", 5, null), Assert.Single(read.Requests));
         Assert.Throws<InvalidDataException>(() => Scenarios.Read("""[{ "orderId":"ORD-A" }]"""));
         Assert.Throws<InvalidDataException>(() => Scenarios.Read("""[{ "requestId":"" }]"""));
         Assert.Throws<InvalidDataException>(() => Scenarios.Read("""[{ "requestId":"REQ-1" }, { "requestId":"REQ-1" }]"""));

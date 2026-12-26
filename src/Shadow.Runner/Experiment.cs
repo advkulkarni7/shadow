@@ -8,7 +8,8 @@ public static class Experiment
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, NewLine = "\n" };
     public static readonly string[] Variants =
-        ["clean", "mispost", "duplicate", "rounding", "no-gold", "missing-field", "zero-subtotal", "garbled-name", "split-save"];
+        ["clean", "mispost", "duplicate", "rounding", "no-gold", "missing-field", "zero-subtotal", "garbled-name", "split-save",
+         "truncate-cents", "silent-drop"];
 
     // `modernIntercept` is for tests: it injects faults between Shadow and the modern app.
     // `candidate` runs the modern app from another build folder, such as a mutant under evaluation.
@@ -17,7 +18,8 @@ public static class Experiment
     {
         if (!Variants.Contains(variant)) throw new ArgumentException("Unknown variant.");
         var file = Scenarios.PathOf(lab.Root, scenario);
-        var inputs = Scenarios.Read(await File.ReadAllTextAsync(file));
+        var loaded = Scenarios.Read(await File.ReadAllTextAsync(file));
+        var inputs = loaded.Requests;
         List<Step> steps = [];
         string? stopped = null;
         try
@@ -27,16 +29,28 @@ public static class Experiment
             IProjection legacyTables = new LegacyProjection(), modernTables = new ModernProjection();
             var left = new TrackingReader(legacy.Connection, legacyTables);
             var right = new TrackingReader(modern.Connection, modernTables);
+            // The history goes straight into legacy's database before Change Tracking starts, so the
+            // first tracked changes are the migration's.
+            if (loaded.History.Length > 0) await LegacyHistory.SeedAsync(legacy.Connection, loaded.History);
             var initial = await left.StartAsync();
             var modernStart = await right.StartAsync();
-            if (!initial.Equivalent(modernStart) || !initial.Equivalent(State.Empty))
-                throw new InvalidDataException("Seed mismatch. Expected two empty ledgers.");
+            if (!initial.Equivalent(Migration.Legacy(loaded.History)) || !modernStart.Equivalent(State.Empty))
+                throw new InvalidDataException("Seed mismatch. Expected legacy to hold exactly the history and modern to be empty.");
+            var rules = new Rules(loaded.History);
+
+            // Step 0: migrate the history, then check legacy and modern against the migration rules.
+            if (loaded.History.Length > 0)
+            {
+                var migrated = await lab.MigrateAsync(legacy.Connection, modern.Connection, variant);
+                var old = await left.AfterAsync(Reply.Received(0, ""));
+                var next = await right.AfterAsync(migrated);
+                steps.Add(new Step(Checkout.Migration, old, next, Classifier.Track(rules.CheckMigration(old, next), null)));
+            }
 
             // CheckoutAsync never throws on what a target sends back, so both databases are read
             // and a step is recorded for every request. The run stops early only when Shadow
             // itself fails, such as on an unreadable database or a lost Change Tracking window,
             // or when missing evidence leaves later steps nothing reliable to be judged against.
-            var rules = new Rules();
             foreach (var input in inputs)
             {
                 Observation old, next;

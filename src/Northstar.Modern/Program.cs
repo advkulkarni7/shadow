@@ -4,10 +4,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<Store>(options => options.UseSqlServer(
     builder.Configuration.GetConnectionString("Store") ?? throw new InvalidOperationException("Set ConnectionStrings__Store.")));
 
-// One known teaching variant per process. A request can never toggle the variant.
+// One known teaching variant per process. A request can never toggle the variant. truncate-cents
+// and silent-drop are the migrator's; this app accepts their names and behaves as clean.
 var variant = builder.Configuration["NORTHSTAR_VARIANT"] ?? "clean";
 if (variant is not ("clean" or "mispost" or "duplicate" or "rounding" or "no-gold" or "missing-field" or "zero-subtotal"
-    or "garbled-name" or "split-save"))
+    or "garbled-name" or "split-save" or "truncate-cents" or "silent-drop"))
     throw new InvalidOperationException("Unknown teaching variant.");
 // The zero-subtotal variant's off-by-one: validation lets a subtotal of 0 through.
 if (variant == "zero-subtotal") Checkout.LowestSubtotalCents = 0;

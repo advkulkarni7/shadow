@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Northstar.Legacy/Northstar.Legacy.csproj" />
+    <Project Path="src/Northstar.Migrator/Northstar.Migrator.csproj" />
     <Project Path="src/Northstar.Modern/Northstar.Modern.csproj" />
     <Project Path="src/Shadow.Core/Shadow.Core.csproj" />
     <Project Path="src/Shadow.Runner/Shadow.Runner.csproj" />

@@ -132,7 +132,7 @@ public sealed class FailureTests
     public void A_scenario_names_only_known_faults()
     {
         var read = Scenarios.Read("""[{ "requestId":"REQ-1", "orderId":"ORD-A", "fault":"payment-write-fails" }]""");
-        Assert.Equal(Fault.PaymentWriteFails, Assert.Single(read).Fault);
+        Assert.Equal(Fault.PaymentWriteFails, Assert.Single(read.Requests).Fault);
         Assert.Throws<InvalidDataException>(() => Scenarios.Read("""[{ "requestId":"REQ-1", "fault":"disk-full" }]"""));
     }
 

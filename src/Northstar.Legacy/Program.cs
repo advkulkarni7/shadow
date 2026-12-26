@@ -72,7 +72,8 @@ sealed class Ticket
     [MaxLength(100)] public required string BuyerName { get; init; } // nvarchar(100): the name exactly as sent
     [MaxLength(48)] public required string Remittance { get; init; }
     public bool IsGold { get; init; }
-    [Precision(19, 2)] public decimal Gross { get; init; }
-    [Precision(19, 2)] public decimal Discount { get; init; }
-    [Precision(19, 2)] public decimal Paid { get; init; }
+    // Four decimal places: an older pricing rule left sub-cent discounts. This checkout writes whole cents.
+    [Precision(19, 4)] public decimal Gross { get; init; }
+    [Precision(19, 4)] public decimal Discount { get; init; }
+    [Precision(19, 4)] public decimal Paid { get; init; }
 }

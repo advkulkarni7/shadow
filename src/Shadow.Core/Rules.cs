@@ -12,34 +12,73 @@ public sealed class Rules
     // but their values are never compared.
     public static readonly string[] IgnoredReceiptFields = ["receiptId", "processedAtUtc"];
 
+    // The history as written into legacy, and what a correct migration makes of it in modern.
+    private readonly State legacyHistory;
+    private readonly State modernHistory;
+    private readonly HashSet<string> historyKeys;
+
+    // Every accepted order and its capture as modern holds them: the migrated clean history rows,
+    // then each new order. A retry or a conflict is judged against these.
     private readonly Dictionary<string, Order> orders = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Capture> payments = new(StringComparer.Ordinal);
+
+    // The orders placed by requests, which both sides hold the same way.
+    private readonly List<(Order Order, Capture Capture)> placed = [];
+
+    public Rules(IEnumerable<HistoryRow>? history = null)
+    {
+        var rows = (history ?? []).ToArray();
+        legacyHistory = Migration.Legacy(rows);
+        modernHistory = Migration.Modern(rows);
+        historyKeys = rows.Select(r => r.OrderId).ToHashSet(StringComparer.Ordinal);
+        foreach (var order in modernHistory.Orders) orders.Add(order.OrderId, order);
+        foreach (var capture in modernHistory.Captures) payments.Add(capture.PaymentId, capture);
+    }
+
+    // Each side is judged against its own expected ledger. They differ only where the history has
+    // a row the migration rounds or leaves out.
+    private State ExpectedLegacy() => State.From(legacyHistory.Orders.Concat(placed.Select(p => p.Order)),
+        legacyHistory.Captures.Concat(placed.Select(p => p.Capture)));
+
+    private State ExpectedModern() => State.From(orders.Values, payments.Values, modernHistory.Exceptions);
+
+    // Step 0: the migration. It has no request and no reply. Legacy must still hold exactly its
+    // history, and modern exactly the migrated rows and the exceptions, and nothing else.
+    public Assessment CheckMigration(Observation legacy, Observation modern)
+    {
+        var expectedLegacy = ExpectedLegacy();
+        var expectedModern = ExpectedModern();
+        var left = new Findings(Side.Legacy);
+        var right = new Findings(Side.Modern);
+        CheckLedger(left, legacy, expectedLegacy, Checkout.Migration, RequestKind.Migration, Checkout.Migration.RequestId);
+        CheckLedger(right, modern, expectedModern, Checkout.Migration, RequestKind.Migration, Checkout.Migration.RequestId);
+        return new Assessment(RequestKind.Migration, null, AsModern(legacy.State).Equivalent(modern.State),
+            Allocations(expectedLegacy, expectedModern, legacy.State, modern.State), true, true,
+            left.All.ToArray(), right.All.ToArray(), [], []);
+    }
 
     public Assessment Check(Checkout input, Observation legacy, Observation modern)
     {
         var kind = KindOf(input);
-        // Only a new order changes the expected ledger. A retry expects its original receipt.
+        // Only a new order changes the expected ledgers. A retry expects its original receipt,
+        // which for an order from before the cutover is its history row as the migration converts it.
         Order? order = null;
         if (kind == RequestKind.New)
         {
             order = OrderFor(input);
+            var capture = new Capture(order.PaymentReference, order.OrderId, order.SubtotalCents - order.DiscountCents);
             orders.Add(order.OrderId, order);
-            payments.Add(order.PaymentReference,
-                new Capture(order.PaymentReference, order.OrderId, order.SubtotalCents - order.DiscountCents));
+            payments.Add(capture.PaymentId, capture);
+            placed.Add((order, capture));
         }
         else if (kind == RequestKind.Retry) order = orders[input.OrderId!];
 
-        var expected = State.From(orders.Values, payments.Values);
+        var expectedLegacy = ExpectedLegacy();
+        var expectedModern = ExpectedModern();
         var receipt = order is null ? null : ReceiptFor(order);
-        var left = Evaluate(Side.Legacy, legacy, expected, receipt, input, kind);
-        var right = Evaluate(Side.Modern, modern, expected, receipt, input, kind);
-
-        var a = Totals(expected);
-        var b = Totals(legacy.State);
-        var c = Totals(modern.State);
-        var allocations = a.Keys.Union(b.Keys).Union(c.Keys).Order(StringComparer.Ordinal)
-            .Select(id => new Allocation(id, a.GetValueOrDefault(id),
-                b.GetValueOrDefault(id), c.GetValueOrDefault(id))).ToArray();
+        var left = Evaluate(Side.Legacy, legacy, expectedLegacy, receipt, input, kind);
+        var right = Evaluate(Side.Modern, modern, expectedModern, receipt, input, kind);
+        var allocations = Allocations(expectedLegacy, expectedModern, legacy.State, modern.State);
 
         // Receipts can only be compared when both replies arrived. Without an expected receipt only
         // the statuses are compared, and for a failed request any two 5xx statuses agree.
@@ -50,9 +89,39 @@ public sealed class Rules
                 : legacy.Status == modern.Status ||
                   (kind == RequestKind.Failed && IsServerError(legacy.Status) && IsServerError(modern.Status))
             : null;
-        return new Assessment(kind, receiptsMatch, legacy.State.Equivalent(modern.State), allocations,
+        return new Assessment(kind, receiptsMatch, AsModern(legacy.State).Equivalent(modern.State), allocations,
             legacy.TransportError is null, modern.TransportError is null,
             left.Violations, right.Violations, left.MissingRows, right.MissingRows);
+    }
+
+    // Legacy's ledger as modern should hold it, so the two can be compared: each history ticket
+    // converted by the migration rules, and every row written after the cutover as it is. Without
+    // a history this changes nothing.
+    private State AsModern(State legacy)
+    {
+        bool fromHistory(Order o) => historyKeys.Contains(o.OrderId);
+        var historyPayments = legacy.Orders.Where(fromHistory).Select(o => o.PaymentReference).ToHashSet(StringComparer.Ordinal);
+        var migrated = Migration.Apply(State.From(legacy.Orders.Where(fromHistory),
+            legacy.Captures.Where(c => historyPayments.Contains(c.PaymentId))));
+        return State.From(migrated.Orders.Concat(legacy.Orders.Where(o => !fromHistory(o))),
+            migrated.Captures.Concat(legacy.Captures.Where(c => !historyPayments.Contains(c.PaymentId))), migrated.Exceptions);
+    }
+
+    // Cents by order. Expected is modern's; legacy's expected amount is given too where it differs.
+    private static Allocation[] Allocations(State expectedLegacy, State expectedModern, State legacy, State modern)
+    {
+        var a = Totals(expectedModern);
+        var e = Totals(expectedLegacy);
+        var b = Totals(legacy);
+        var c = Totals(modern);
+        return a.Keys.Union(e.Keys).Union(b.Keys).Union(c.Keys).Order(StringComparer.Ordinal)
+            .Select(id =>
+            {
+                var forModern = a.GetValueOrDefault(id);
+                var forLegacy = e.GetValueOrDefault(id);
+                return new Allocation(id, forModern, b.GetValueOrDefault(id), c.GetValueOrDefault(id),
+                    forLegacy == forModern ? null : forLegacy);
+            }).ToArray();
     }
 
     // The request's kind under the contract, from the request and the orders accepted before it:
@@ -86,7 +155,7 @@ public sealed class Rules
 
     private static bool IsServerError(int status) => status is >= 500 and <= 599;
 
-    private static Dictionary<string,long> Totals(State state) => state.Captures
+    private static Dictionary<string, decimal> Totals(State state) => state.Captures
         .GroupBy(x => x.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Cents));
 
     private static JsonNode? BusinessReceipt(JsonElement value)
@@ -100,6 +169,7 @@ public sealed class Rules
     // Collects one side's violations for one step.
     private sealed class Findings(string side)
     {
+        public string Side => side;
         public List<Violation> All { get; } = [];
 
         public void Add(string rule, string key, string field, object? expected, object? actual, string message,
@@ -113,7 +183,7 @@ public sealed class Rules
     // lost reply. The request may never have arrived, or its write may still be in flight, so
     // their absence proves nothing. Rows that are present but wrong are still violations.
     // `receipt` is the expected receipt, or null for a rejected or failed request.
-    private static (Violation[] Violations, string[] MissingRows) Evaluate(string side, Observation actual,
+    private (Violation[] Violations, string[] MissingRows) Evaluate(string side, Observation actual,
         State expected, JsonObject? receipt, Checkout input, string kind)
     {
         var found = new Findings(side);
@@ -202,7 +272,7 @@ public sealed class Rules
     }
 
     // Returns the rows that are missing without proof. Everything else goes into the findings.
-    private static List<string> CheckLedger(Findings f, Observation actual, State expected, Checkout input,
+    private List<string> CheckLedger(Findings f, Observation actual, State expected, Checkout input,
         string kind, string key)
     {
         var lost = actual.TransportError is not null;
@@ -254,6 +324,24 @@ public sealed class Rules
             f.Add(RuleId.UnexpectedCapture, extra.PaymentId, "exists", false, true,
                 $"Unexpected capture {extra.PaymentId} on {extra.OrderId}.", extra.OrderId);
 
+        // The migration's exceptions: every dirty history row listed once, and nothing else.
+        var listed = actual.State.Exceptions.GroupBy(x => x.LegacyKey, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+        foreach (var want in expected.Exceptions.Where(x => !listed.ContainsKey(x.LegacyKey)))
+            f.Add(RuleId.ExceptionMissing, want.LegacyKey, "listed", true, false,
+                $"{want.LegacyKey}: a dirty history row is not listed as a migration exception ({want.Reason}).", want.LegacyKey);
+        var dirty = expected.Exceptions.Select(x => x.LegacyKey).ToHashSet(StringComparer.Ordinal);
+        foreach (var (legacyKey, count) in listed)
+        {
+            if (!dirty.Contains(legacyKey))
+                f.Add(RuleId.ExceptionUnexpected, legacyKey, "listed", false, true,
+                    $"{legacyKey}: listed as a migration exception, but {(historyKeys.Contains(legacyKey) ? "the row is clean" : "legacy has no such row")}.",
+                    legacyKey);
+            else if (count > 1)
+                f.Add(RuleId.ExceptionUnexpected, legacyKey, "count", 1, count,
+                    $"{legacyKey}: listed {count} times as a migration exception.", legacyKey);
+        }
+
         if (kind == RequestKind.Retry && actual.ChangedKeys.Length > 0)
             f.Add(RuleId.RetryWrote, key, "changedKeys", 0, actual.ChangedKeys.Length,
                 "Retry wrote to the ledger.", input.OrderId);
@@ -267,12 +355,15 @@ public sealed class Rules
                 input.OrderId);
         // Inserts under the requested order are what a new order writes. After a retry, a rejected
         // request or a failed one they are reported once, by RETRY_WROTE, REJECTED_WROTE or PARTIAL_WRITE.
+        // At step 0 every insert into modern is the migration's, judged by the ledger checks above.
+        var migrationWrites = kind == RequestKind.Migration && f.Side == Side.Modern;
         foreach (var change in actual.ChangedKeys)
         {
-            if (change.Operation == "I" && change.CurrentOwner == input.OrderId) continue;
+            if (change.Operation == "I" && (migrationWrites || change.CurrentOwner == input.OrderId)) continue;
             var moved = $"{change.PreviousOwner ?? "none"} -> {change.CurrentOwner ?? "none"}";
+            var allowed = kind == RequestKind.New ? $"I none -> {input.OrderId}" : migrationWrites ? "inserts only" : "no change";
             f.Add(RuleId.UnexpectedChange, change.CurrentOwner ?? change.PreviousOwner ?? "none", change.Table,
-                kind == RequestKind.New ? $"I none -> {input.OrderId}" : "no change", $"{change.Operation} {moved}",
+                allowed, $"{change.Operation} {moved}",
                 $"Unexpected {change.Operation} on {change.Table}, owner {moved}.", change.PreviousOwner, change.CurrentOwner);
         }
         return missing;

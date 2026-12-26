@@ -4,6 +4,7 @@
     <ProjectReference Include="../Shadow.Core/Shadow.Core.csproj" />
     <ProjectReference Include="../Northstar.Legacy/Northstar.Legacy.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Northstar.Modern/Northstar.Modern.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../Northstar.Migrator/Northstar.Migrator.csproj" ReferenceOutputAssembly="false" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.4" />
     <PackageReference Include="Testcontainers.MsSql" Version="4.17.0" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />

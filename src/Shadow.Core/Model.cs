@@ -9,6 +9,24 @@ public sealed record Checkout(string RequestId, string? OrderId, string? Custome
     string? PaymentId, string? Tier, long? SubtotalCents, string? CustomerName)
 {
     public string? Fault { get; init; }
+
+    // Step 0 of a scenario with history is the migration. It has no request, only this name.
+    public static Checkout Migration { get; } = new("MIGRATION", null, null, null, null, null, null);
+}
+
+// One legacy ticket written before go-live, as a scenario's history lists it, in legacy's own
+// units: dollars with up to four decimal places. Dirty rows are allowed, such as an empty
+// customer ID or a payment that does not equal subtotal minus discount.
+public sealed record HistoryRow(string OrderId, string CustomerId, string CustomerName, string PaymentId,
+    string Tier, decimal Subtotal, decimal Discount, decimal Paid);
+
+// Amounts are cents as decimals, so legacy's sub-cent amounts are held exactly: $10.005 is
+// 1000.5 cents. Everything written through a checkout is whole cents.
+public static class Cents
+{
+    // Dollars to cents, exactly. Dividing by 1.000... drops trailing zeros, so a decimal(19,4)
+    // value of $100.0500 reads as 10005 cents, not 10005.0000.
+    public static decimal FromDollars(decimal dollars) => dollars * 100m / 1.0000000000000000000000000000m;
 }
 
 // The faults a scenario can set up for one request. Shadow injects them on both sides.
@@ -27,28 +45,45 @@ public static class RequestKind
 {
     public const string New = "New", Retry = "Retry", Invalid = "Invalid", Conflict = "Conflict", Failed = "Failed";
 
+    // Step 0: the migration of a scenario's history, before the first request.
+    public const string Migration = "Migration";
+
     public static bool IsRejected(string kind) => kind is Invalid or Conflict;
 }
 
 // CustomerName is held exactly as stored. Record equality compares it ordinally, code unit by code unit.
 public sealed record Order(string OrderId, string CustomerId, string PaymentReference, string Tier,
-    long SubtotalCents, long DiscountCents, string CustomerName);
-public sealed record Capture(string PaymentId, string OrderId, long Cents);
+    decimal SubtotalCents, decimal DiscountCents, string CustomerName);
+public sealed record Capture(string PaymentId, string OrderId, decimal Cents);
 
+// A legacy ticket the migration left out of modern, as modern's MigrationExceptions table lists it.
+public sealed record MigrationException(string LegacyKey, string Reason);
+
+// One side's committed ledger. Exceptions exist only in modern, after a migration.
 public sealed record State(Order[] Orders, Capture[] Captures)
 {
+    public MigrationException[] Exceptions { get; init; } = [];
+
     public static State Empty => new([], []);
 
-    public static State From(IEnumerable<Order> orders, IEnumerable<Capture> captures) =>
+    public static State From(IEnumerable<Order> orders, IEnumerable<Capture> captures,
+        IEnumerable<MigrationException>? exceptions = null) =>
         new(orders.OrderBy(x => x.OrderId, StringComparer.Ordinal).ToArray(),
             captures.OrderBy(x => x.PaymentId, StringComparer.Ordinal)
                 .ThenBy(x => x.OrderId, StringComparer.Ordinal)
-                .ThenBy(x => x.Cents).ToArray());
+                .ThenBy(x => x.Cents).ToArray())
+        {
+            Exceptions = (exceptions ?? []).OrderBy(x => x.LegacyKey, StringComparer.Ordinal)
+                .ThenBy(x => x.Reason, StringComparer.Ordinal).ToArray()
+        };
 
+    // The same orders and captures, and the same legacy keys listed as exceptions. The reason
+    // text is for people, so it is not compared.
     public bool Equivalent(State other) =>
-        Orders.SequenceEqual(other.Orders) && Captures.SequenceEqual(other.Captures);
+        Orders.SequenceEqual(other.Orders) && Captures.SequenceEqual(other.Captures) &&
+        Exceptions.Select(x => x.LegacyKey).SequenceEqual(other.Exceptions.Select(x => x.LegacyKey));
 
-    public long TotalCents => Captures.Sum(x => x.Cents);
+    public decimal TotalCents => Captures.Sum(x => x.Cents);
 }
 
 public sealed record ChangedKey(string Table, string Key, string Operation, long Version,
@@ -86,7 +121,10 @@ public sealed record Reply(int Status, string Body, JsonElement Receipt, string?
 
 public sealed record Observation(int Status, string Body, JsonElement Receipt, string? TransportError,
     State State, long StartVersion, long EndVersion, ChangedKey[] ChangedKeys);
-public sealed record Allocation(string OrderId, long Expected, long Legacy, long Modern);
+// Cents by order. Expected is what modern should hold. LegacyExpected is what legacy should hold
+// when that differs, for a history row the migration rounds or leaves out; otherwise it is null.
+public sealed record Allocation(string OrderId, decimal Expected, decimal Legacy, decimal Modern,
+    decimal? LegacyExpected = null);
 
 public static class Side
 {
@@ -100,7 +138,8 @@ public static class RuleId
         CaptureOwner = "CAPTURE_OWNER", CaptureCount = "CAPTURE_COUNT", CaptureAmount = "CAPTURE_AMOUNT",
         OrderState = "ORDER_STATE", ReceiptContract = "RECEIPT_CONTRACT", ReceiptMetadata = "RECEIPT_METADATA",
         HttpStatus = "HTTP_STATUS", RetryWrote = "RETRY_WROTE", UnexpectedChange = "UNEXPECTED_CHANGE",
-        UnexpectedCapture = "UNEXPECTED_CAPTURE", RejectedWrote = "REJECTED_WROTE", PartialWrite = "PARTIAL_WRITE";
+        UnexpectedCapture = "UNEXPECTED_CAPTURE", RejectedWrote = "REJECTED_WROTE", PartialWrite = "PARTIAL_WRITE",
+        ExceptionMissing = "EXCEPTION_MISSING", ExceptionUnexpected = "EXCEPTION_UNEXPECTED";
 
     // Rules about what happened at one step: the reply it got and the writes it made. They never
     // carry over to the next step, so a match there is a new occurrence and always New.
@@ -138,7 +177,8 @@ public static class StepClass
 }
 
 // Kind is the request's kind under the contract (RequestKind).
-// ReceiptsMatch is null when either reply was lost, so the receipts could not be compared. For a
+// ReceiptsMatch is null when either reply was lost, so the receipts could not be compared, and at
+// step 0, the migration, which has no replies. For a
 // rejected or failed request it compares the statuses alone, because those bodies are not judged:
 // equal codes, or for a failed request any two 5xx codes.
 // LegacyReplied and ModernReplied are false when that side's reply never arrived.

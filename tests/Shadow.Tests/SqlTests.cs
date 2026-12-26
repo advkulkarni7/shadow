@@ -27,13 +27,16 @@ public sealed partial class SqlTests(SqlLab fixture) : IClassFixture<SqlLab>
     {
         var report = await Experiment.RunAsync(fixture.Value, scenario, variant, modernFault);
         Assert.Null(report.Error);
-        Assert.Equal(Requests(scenario).Length, report.Steps.Length);
+        // One step per request, after step 0 when the scenario has a history to migrate.
+        var loaded = Load(scenario);
+        Assert.Equal(loaded.Requests.Length + (loaded.History.Length > 0 ? 1 : 0), report.Steps.Length);
         Assert.All(report.Steps, s => Assert.Empty(s.Check.LegacyViolations));
         return report;
     }
 
-    private Checkout[] Requests(string scenario) =>
-        Scenarios.Read(File.ReadAllText(Scenarios.PathOf(fixture.Value.Root, scenario)));
+    private Scenario Load(string scenario) => Scenarios.Read(File.ReadAllText(Scenarios.PathOf(fixture.Value.Root, scenario)));
+
+    private Checkout[] Requests(string scenario) => Load(scenario).Requests;
 
     [Fact]
     public async Task Clean_has_two_distinct_physical_models_and_an_idempotent_retry()

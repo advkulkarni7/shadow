@@ -5,6 +5,8 @@ sealed class Store(DbContextOptions<Store> options) : DbContext(options)
 {
     public DbSet<Purchase> Purchases => Set<Purchase>();
     public DbSet<Capture> Captures => Set<Capture>();
+    // Written only by the cutover migration (Northstar.Migrator): the legacy tickets it left out.
+    public DbSet<SkippedTicket> MigrationExceptions => Set<SkippedTicket>();
 
     // The garbled-name variant stores names in varchar(100) instead of nvarchar(100). A varchar
     // column holds only the characters of the database collation's code page, Windows-1252 here.
@@ -37,4 +39,12 @@ sealed class Capture
     public Purchase Purchase { get; init; } = null!;
     [MaxLength(48)] public required string PaymentId { get; init; }
     public long AmountCents { get; init; }
+}
+
+// A legacy ticket the migration did not copy, with its legacy order ID and why.
+sealed class SkippedTicket
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    [MaxLength(48)] public required string LegacyKey { get; init; }
+    [MaxLength(200)] public required string Reason { get; init; }
 }

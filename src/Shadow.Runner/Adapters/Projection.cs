@@ -36,20 +36,19 @@ public sealed class LegacyProjection : IProjection
         while (await rows.ReadAsync())
         {
             var id = rows.GetString(1);
+            // Amounts are read exactly, never rounded: a history row can hold fractions of a cent.
             orders.Add(new Order(id, rows.GetString(2), rows.GetString(3), rows.GetBoolean(4) ? "Gold" : "Standard",
-                Cents(rows.GetDecimal(5)), Cents(rows.GetDecimal(6)), rows.GetString(8)));
-            captures.Add(new Capture(rows.GetString(3), id, Cents(rows.GetDecimal(7))));
+                Cents.FromDollars(rows.GetDecimal(5)), Cents.FromDollars(rows.GetDecimal(6)), rows.GetString(8)));
+            captures.Add(new Capture(rows.GetString(3), id, Cents.FromDollars(rows.GetDecimal(7))));
             owners.Add(("Tickets", rows.GetString(0)), id);
         }
         return new Projection(State.From(orders, captures), owners);
     }
-
-    private static long Cents(decimal dollars) => checked((long)(dollars * 100m));
 }
 
 public sealed class ModernProjection : IProjection
 {
-    public TrackedTable[] Tables => [new("Purchases", "Id"), new("Captures", "Id")];
+    public TrackedTable[] Tables => [new("Purchases", "Id"), new("Captures", "Id"), new("MigrationExceptions", "Id")];
     public PaymentTable Payments => new("Captures", "PaymentId");
 
     public async Task<Projection> ReadAsync(SqlConnection db, SqlTransaction tx)
@@ -62,6 +61,7 @@ public sealed class ModernProjection : IProjection
             FROM dbo.Purchases;
             SELECT CONVERT(varchar(64),c.Id), c.PaymentId, p.Code, c.AmountCents
             FROM dbo.Captures c LEFT JOIN dbo.Purchases p ON c.PurchaseId = p.Id;
+            SELECT CONVERT(varchar(64),Id), LegacyKey, Reason FROM dbo.MigrationExceptions;
             """;
         await using var query = new SqlCommand(sql, db, tx);
         await using var rows = await query.ExecuteReaderAsync();
@@ -80,6 +80,15 @@ public sealed class ModernProjection : IProjection
             captures.Add(new Capture(rows.GetString(1), owner, rows.GetInt64(3)));
             owners.Add(("Captures", rows.GetString(0)), owner);
         }
-        return new Projection(State.From(orders, captures), owners);
+
+        // The migration's exceptions. Each is owned by the legacy order ID it lists.
+        List<MigrationException> exceptions = [];
+        await rows.NextResultAsync();
+        while (await rows.ReadAsync())
+        {
+            exceptions.Add(new MigrationException(rows.GetString(1), rows.GetString(2)));
+            owners.Add(("MigrationExceptions", rows.GetString(0)), rows.GetString(1));
+        }
+        return new Projection(State.From(orders, captures, exceptions), owners);
     }
 }

@@ -2,11 +2,12 @@
 
 These are the rules for the synthetic Northstar store. Each HTTP request is a single synchronous operation. All writes are local to the target's database. There are no real payment providers, taxes, shipping, stock movements or background tasks in this slice.
 
-Version 2.0 replaces [1.0](northstar-v1.md), which is kept because the V1 evaluation was judged against it. 2.0 keeps every 1.0 rule and adds three things:
+Version 2.0 replaces [1.0](northstar-v1.md), which is kept because the V1 evaluation was judged against it. 2.0 keeps every 1.0 rule and adds four things:
 
 - **Request kinds.** Every request is a new order, an exact retry, an invalid request, a conflict or a failed checkout, and the contract says what each one must return and write. 1.0 judged only new orders and exact retries.
 - **Customer names.** Each request carries the customer's name, which must be stored and returned exactly as sent.
 - **Failed checkouts.** A checkout the store cannot complete must leave nothing behind.
+- **The cutover.** Legacy's existing tickets are migrated into modern before any request, and the migration has rules of its own.
 
 ## Request
 
@@ -56,6 +57,46 @@ A new order writes an order and its payment. When the store cannot complete a ch
 
 A scenario can mark a request with a fault. The only fault is `payment-write-fails`: writing that request's payment fails on both sides. Shadow sets it up itself, without changing either app. Before the request it installs a temporary trigger on each side's payment table that refuses an insert for that payment ID, and it removes the trigger after reading that step's evidence. Each side's payment write is the row that holds the payment: legacy's `Tickets` row and modern's `Captures` row. A fault matters only to a request that would write a payment, a new order. An exact retry or a rejected request writes no payment, so a fault on it changes nothing.
 
+## The cutover
+
+A scenario can start with a **history**: tickets that legacy recorded before go-live. Shadow writes them straight into legacy's database, not through its checkout, then runs the migration, which copies legacy's data into modern once, then replays the scenario's requests on top. A scenario without history has no migration.
+
+Legacy keeps amounts in dollars with four decimal places, because an older pricing rule left sub-cent discounts. Legacy's checkout still writes whole cents. Some history rows are dirty: legacy's checkout would refuse them today.
+
+### Clean and dirty rows
+
+A history row is clean when every rule below holds. Otherwise it is dirty, and the first rule it breaks is its reason.
+
+1. Its order ID is an ID, as defined for requests.
+2. Its payment ID is an ID.
+3. Its customer ID is an ID. An empty one is not.
+4. Its customer name is 1 to 100 UTF-16 code units.
+5. Its subtotal is a whole number of cents from $0.01 to $1,000,000.00.
+6. Its discount is from $0 up to the subtotal. It may hold fractions of a cent.
+7. Its payment equals the subtotal minus the discount exactly.
+
+### The migration
+
+- Every clean row becomes exactly one order and one capture in modern. The order, payment and customer IDs, the tier and the customer name are copied exactly, the name character for character. The subtotal is converted to cents. The discount is converted to cents and rounded half up to a whole cent, so $10.005 becomes 1,001 cents. The capture belongs to that order and equals the subtotal minus that rounded discount; legacy's stored payment is not copied.
+- Every dirty row is left out of modern and listed in modern's `MigrationExceptions` table, with its legacy order ID and a reason. A dirty row is never dropped silently and never fixed.
+- Nothing else is written to modern, and nothing at all to legacy.
+
+The reason is written for people. Shadow checks which legacy order IDs are listed, not the reason text.
+
+### Step 0
+
+Before the migration, legacy must hold exactly the history and modern must be empty. Otherwise Shadow cannot judge the run, and it stops with an error. Shadow then checks the migration as step 0, before the first request:
+
+- Legacy still holds exactly the history, and the migration changed nothing there.
+- Every history row is either migrated exactly or listed as an exception, never both and never neither.
+- Modern holds nothing else: no extra order, capture or exception.
+
+Step 0 has no request and no reply. Its classification follows the same table as any step.
+
+### After the cutover
+
+The two ledgers now differ on purpose: dirty rows exist only in legacy, and sub-cent amounts are rounded in modern. So each side is judged against its own expected ledger. Legacy's holds every history row exactly as written; modern's holds the migrated rows and the exceptions. Every new order is added to both. To compare legacy with modern, Shadow first applies the migration rules to legacy's ledger. Legacy's amounts are read exactly, never rounded, so a conversion error stays visible.
+
 ## Price and payment rules
 
 1. Standard receives no discount. Gold receives 10% of the subtotal, with the discount rounded once to the nearest cent. A half cent rounds up. Subtract that discount from the original subtotal. A subtotal of 1,005 cents yields a 101-cent discount and 904 cents due.
@@ -104,7 +145,9 @@ Each violation records its side (Legacy or Modern), a rule ID, the business key 
 | RETRY_WROTE | An exact retry changed the ledger. |
 | REJECTED_WROTE | An invalid request or a conflict changed the ledger. |
 | PARTIAL_WRITE | A failed request changed the ledger: it left some or all of its rows behind. |
-| UNEXPECTED_CHANGE | A row changed in any way other than an insert for the requested order. |
+| EXCEPTION_MISSING | A dirty history row is not listed in `MigrationExceptions`. |
+| EXCEPTION_UNEXPECTED | `MigrationExceptions` lists a legacy order ID that is clean, unknown or listed more than once. |
+| UNEXPECTED_CHANGE | A row changed in any way other than an insert for the requested order. At step 0, modern's inserts are what the migration writes and are judged by the ledger rules; any update or delete there, and any change to legacy, is unexpected. |
 
 The rows a wrongly accepted request leaves behind are judged by the ledger rules as well. For example, an invalid request that writes an order and a capture breaks HTTP_STATUS and REJECTED_WROTE at its own step, and ORDER_STATE and UNEXPECTED_CAPTURE for as long as the rows stay.
 
