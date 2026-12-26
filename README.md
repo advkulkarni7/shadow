@@ -32,7 +32,7 @@ dotnet test
 
 A passed experiment exits with **0**. Every replayed request gets a step, whatever the targets answer, and both databases are read after it. The JSON keeps each side's status, raw response body and any transport error. An empty or malformed body violates the contract. A reply that never arrives, because of a timeout or a dropped connection, is missing evidence, so the database decides:
 
-- Rows that are present but wrong, such as a capture on the wrong order, block the step.
+- Rows that are present but wrong, such as a capture on the wrong order, prove a violation as they would with a reply.
 - If rows that the new order should have written are missing, nothing is proven. The request may never have arrived, or its write may still be in flight. The step is **Inconclusive** and the run stops there, with the reason in `stopped`.
 - If the ledger is correct, the step is Inconclusive and the run continues.
 
@@ -50,16 +50,20 @@ The Release build and the full test suite pass on both paths: an existing SQL Se
 
 Use `dotnet run --project src/Shadow.Runner -- VARIANT [SCENARIO]`. The table shows the default scenario and expected first failure. The CLI selects a known variant of the modern API when it starts. The control stays clean.
 
-| Variant | Fixture | First failing request | What to inspect |
-|---|---|---|---|
-| clean | checkout | None | Two captures and a retry with zero writes |
-| mispost | checkout | REQ-2 | PAY-B belongs to ORD-A in the candidate |
-| duplicate | checkout | REQ-3 | Retry creates a second capture for PAY-B |
-| rounding | gold | REQ-4 | Discount of 100 cents instead of 101 cents |
-| no-gold | gold | REQ-4 | Gold discount missing |
-| missing-field | checkout | REQ-1 | Missing customerId, correct ledger |
+| Variant | Fixture | First failing request | Rules that fire | What to inspect |
+|---|---|---|---|---|
+| clean | checkout | None | None | Two captures and a retry with zero writes |
+| mispost | checkout | REQ-2 | CAPTURE_OWNER, UNEXPECTED_CHANGE | PAY-B belongs to ORD-A in the candidate |
+| duplicate | checkout | REQ-3 | CAPTURE_COUNT, RETRY_WROTE | Retry creates a second capture for PAY-B |
+| rounding | gold | REQ-4 | ORDER_STATE, CAPTURE_AMOUNT, RECEIPT_CONTRACT | Discount of 100 cents instead of 101 cents |
+| no-gold | gold | REQ-4 | ORDER_STATE, CAPTURE_AMOUNT, RECEIPT_CONTRACT | Gold discount missing |
+| missing-field | checkout | REQ-1 | RECEIPT_CONTRACT | Missing customerId, correct ledger |
 
-Run `clean gold` to verify the clean price calculation. A mismatched fixture may never activate the selected defect. A pass applies only to the actual inputs. Each step shows the current state, so a discrepancy that persists after the next step is still the original discrepancy.
+Run `clean gold` to verify the clean price calculation. A mismatched fixture may never activate the selected defect. A pass applies only to the actual inputs.
+
+### Reading a report
+
+Each step is classified as Passed, MigrationRegression, LegacyDefectFixed, SharedViolation, NeedsReview or Inconclusive. Each violation names its side, rule, business key and field, with the expected and actual values. Every step checks the full ledger, so a defect stays visible after the step that caused it. Each violation is therefore marked **New** the first time it appears and **Persisting** after that. The console output and the JSON end with a summary: every unique issue with its first and last step, the affected orders, and cents by order. Regressions, shared violations and NeedsReview block. Legacy defects that modern fixes are listed but never block. See [the classification rules](docs/northstar-v1.md#violations-and-classification).
 
 ## Architecture and boundaries
 

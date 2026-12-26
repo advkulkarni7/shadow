@@ -30,11 +30,47 @@ A disagreement is evidence of a difference. Approval also requires both targets 
 
 Read both databases after every request, whatever the HTTP outcome, and keep a step for every request that is replayed. Record each reply's status, raw body and any transport error. An empty or malformed response body violates the contract. A reply that never arrives, because of a timeout or a dropped connection, is missing evidence, and only the database can decide that step:
 
-- Rows that are present but wrong prove a violation: a wrong owner or amount, an extra or duplicate capture, or an unexpected change. The step is Blocked.
+- Rows that are present but wrong prove a violation: a wrong owner or amount, an extra or duplicate capture, or an unexpected change. The step is classified like any other violation.
 - If rows that the new order should have written are missing, nothing is proven. The request may never have arrived, or its write may still be in flight. The step is Inconclusive and the run stops there, because later steps would be judged against the wrong state.
 - If the ledger matches the contract, the step is Inconclusive and the run continues.
 
 A retry's rows were written by an earlier request, so a missing one is always a violation. Apart from the case above, stop a run early only when Shadow itself cannot gather evidence: a failed setup, an unreadable database or an invalid Change Tracking window.
+
+## Violations and classification
+
+Each violation records its side (Legacy or Modern), a rule ID, the business key it concerns (an order or payment ID), the field compared, the expected and actual values, a readable message and the orders it touches.
+
+| Rule | Violated when |
+|---|---|
+| HTTP_STATUS | The reply is not HTTP 200. |
+| RECEIPT_CONTRACT | The body is empty, not valid JSON or not an object, or a business field is missing, wrong or extra. |
+| RECEIPT_METADATA | `receiptId` is not a UUID string, or `processedAtUtc` is not a UTC timestamp. |
+| ORDER_STATE | An order is missing, unexpected or has a wrong field. |
+| CAPTURE_COUNT | A payment does not have exactly one capture. |
+| CAPTURE_OWNER | A capture belongs to the wrong order. |
+| CAPTURE_AMOUNT | A capture has the wrong amount. |
+| UNEXPECTED_CAPTURE | A capture exists for a payment that was never requested. |
+| RETRY_WROTE | An exact retry changed the ledger. |
+| UNEXPECTED_CHANGE | A row changed in any way other than an insert for the requested order. |
+
+A violation's fingerprint is its side, rule, key and field. It leaves out the values, so a defect whose amount changes from step to step stays one issue. Every step compares the full ledger, so a defect at one step shows up again at every later step. A violation is New when the previous step on the same side lacked its fingerprint, and Persisting when it had it.
+
+Each step gets one classification:
+
+| Classification | When | Effect on the run |
+|---|---|---|
+| Passed | Both sides satisfy the contract and match each other. | None |
+| MigrationRegression | Modern violates the contract and legacy does not. | Blocks |
+| LegacyDefectFixed | Legacy violates the contract and modern does not. | Reported, never blocks |
+| SharedViolation | Both sides violate the contract. | Blocks |
+| NeedsReview | Both sides satisfy the contract but differ, so the rules do not cover the difference. | Blocks |
+| Inconclusive | Evidence is missing and nothing is proven. | The run cannot pass |
+
+A proven modern violation is a regression even when legacy's reply was lost. Every other classification needs the evidence it claims, so it is Inconclusive while that evidence is missing. With this contract, every field has exactly one correct value, so NeedsReview cannot occur yet. It guards against a future rule that allows more than one correct answer.
+
+The run is Blocked if any step is a migration regression, a shared violation or needs review. Otherwise it is Inconclusive if any step is. Otherwise it passes. Legacy defects that modern fixes are listed separately. The runner exits with 0 for Passed, 2 for Blocked and 3 for Inconclusive.
+
+Each report ends with a summary. It lists every unique issue by fingerprint with its first step, last step and number of steps, the affected orders, the number of steps in each classification, and cents by order (expected, legacy and modern) after the last step.
 
 ## Reproducibility
 
