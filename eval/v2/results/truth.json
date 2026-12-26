@@ -1,0 +1,1340 @@
+{
+  "method": "Each scenario replayed against the unmutated twin builds and each mutant, comparing every reply (receiptId and processedAtUtc masked) and every step\u0027s database change (primary keys dropped, foreign keys translated to the referenced row\u0027s business key). A scenario with a history seeds legacy\u0027s tickets and runs the migrator first, and modern\u0027s database after it is step 0. Two runs of the unmutated builds matched.",
+  "mutants": [
+    {
+      "id": "M01",
+      "file": "src/Northstar.Modern/Program.cs",
+      "operator": "RETURN",
+      "line": 30,
+      "before": "if (prior.Count \u003E 1) return Results.Conflict();",
+      "after": "if (prior.Count \u003E 1) { }",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [],
+          "examples": []
+        }
+      ]
+    },
+    {
+      "id": "M02",
+      "file": "src/Northstar.Modern/Program.cs",
+      "operator": "COMPARE",
+      "line": 31,
+      "before": "var order = prior.Count == 0 ? null : await db.Purchases.SingleAsync(p =\u003E p.Id == prior[0]);",
+      "after": "var order = prior.Count == 0 ? null : await db.Purchases.SingleAsync(p =\u003E p.Id != prior[0]);",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [
+            "REQ-3"
+          ],
+          "examples": [
+            "REQ-3: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022customerName\u0022:\u0022Ben Smith\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}"
+          ]
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [
+            "REQ-11",
+            "REQ-12",
+            "REQ-13"
+          ],
+          "examples": [
+            "REQ-11: reply was 500 , not 409 ",
+            "REQ-12: reply was 500 , not 409 ",
+            "REQ-13: reply was 500 , not 200 {\u0022customerId\u0022:\u0022CUS-A\u0022,\u0022customerName\u0022:\u0022Ada Okafor\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-A\u0022,\u0022paymentId\u0022:\u0022PAY-A\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}"
+          ]
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [
+            "REQ-13",
+            "REQ-14"
+          ],
+          "examples": [
+            "REQ-13: reply was 500 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022customerName\u0022:\u0022Jos\\u00E9 N\\u00FA\\u00F1ez\u0022,\u0022discountCents\u0022:1000,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9000}",
+            "REQ-14: reply was 500 , not 200 {\u0022customerId\u0022:\u0022CUS-H\u0022,\u0022customerName\u0022:\u0022\\u092A\\u094D\\u0930\\u093F\\u092F\\u093E \\u0936\\u0930\\u094D\\u092E\\u093E\u0022,\u0022discountCents\u0022:880,\u0022orderId\u0022:\u0022ORD-H\u0022,\u0022paymentId\u0022:\u0022PAY-H\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:8800,\u0022totalCents\u0022:7920}"
+          ]
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [
+            "REQ-4"
+          ],
+          "examples": [
+            "REQ-4: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022customerName\u0022:\u0022Ben Smith\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:8000,\u0022totalCents\u0022:8000}"
+          ]
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [
+            "REQ-3",
+            "REQ-4",
+            "REQ-5"
+          ],
+          "examples": [
+            "REQ-3: reply was 500 , not 200 {\u0022customerId\u0022:\u0022CUS-N1\u0022,\u0022customerName\u0022:\u0022Ada Okafor\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-N1\u0022,\u0022paymentId\u0022:\u0022PAY-N1\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:5000,\u0022totalCents\u0022:5000}",
+            "REQ-4: reply was 500 , not 200 {\u0022customerId\u0022:\u0022CUS-H2\u0022,\u0022customerName\u0022:\u0022Alan Turing\u0022,\u0022discountCents\u0022:500,\u0022orderId\u0022:\u0022ORD-H2\u0022,\u0022paymentId\u0022:\u0022PAY-H2\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9500}",
+            "REQ-5: reply was 500 , not 409 "
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0002",
+            "REQ-0005",
+            "REQ-0006",
+            "REQ-0008",
+            "REQ-0013",
+            "REQ-0021",
+            "REQ-0037",
+            "REQ-0040",
+            "REQ-0046",
+            "REQ-0064",
+            "REQ-0066",
+            "REQ-0083",
+            "REQ-0085",
+            "REQ-0087",
+            "REQ-0089",
+            "REQ-0091",
+            "REQ-0097",
+            "REQ-0101",
+            "REQ-0107",
+            "REQ-0108",
+            "REQ-0121"
+          ],
+          "examples": [
+            "REQ-0002: reply was 500 , not 200 {\u0022customerId\u0022:\u0022CUS-0015\u0022,\u0022customerName\u0022:\u0022Zo\\u00EB M\\u00FCller\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0001\u0022,\u0022paymentId\u0022:\u0022PAY-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:4611,\u0022totalCents\u0022:4611}",
+            "REQ-0005: reply was 500 , not 200 {\u0022customerId\u0022:\u0022CUS-0015\u0022,\u0022customerName\u0022:\u0022Zo\\u00EB M\\u00FCller\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0001\u0022,\u0022paymentId\u0022:\u0022PAY-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:4611,\u0022totalCents\u0022:4611}",
+            "REQ-0006: reply was 500 , not 200 {\u0022customerId\u0022:\u0022CUS-0014\u0022,\u0022customerName\u0022:\u0022Sam Silva\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-H-0001\u0022,\u0022paymentId\u0022:\u0022PAY-H-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:614,\u0022totalCents\u0022:614}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M03",
+      "file": "src/Northstar.Migrator/Program.cs",
+      "operator": "CONST",
+      "line": 30,
+      "before": "rows.GetBoolean(4), rows.GetDecimal(5), rows.GetDecimal(6), rows.GetDecimal(7)));",
+      "after": "rows.GetBoolean(4), rows.GetDecimal(5), rows.GetDecimal(7), rows.GetDecimal(7)));",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [
+            "MIGRATION",
+            "REQ-4",
+            "REQ-5"
+          ],
+          "examples": [
+            "MIGRATION: database change was \u002B[MigrationExceptions(LegacyKey=ORD-D1, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-D2, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-D4, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-D5, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H1, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H2, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H3, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H4, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H5, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ord-d3, Reason=order ID is not in the current format)] -[], not \u002B[Captures(AmountCents=1111, PaymentId=PAY-H4, PurchaseId-\u003ECode=ORD-H4); Captures(AmountCents=12000, PaymentId=PAY-H1, PurchaseId-\u003ECode=ORD-H1); Captures(AmountCents=6400, PaymentId=PAY-H5, PurchaseId-\u003ECode=ORD-H5); Captures(AmountCents=9004, PaymentId=PAY-H3, PurchaseId-\u003ECode=ORD-H3); Captures(AmountCents=9500, PaymentId=PAY-H2, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-H1, Kind=order, PurchaseId-\u003ECode=ORD-H1); IdempotencyKeys(BusinessKey=ORD-H2, Kind=order, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-H3, Kind=order, PurchaseId-\u003ECode=ORD-H3); IdempotencyKeys(BusinessKey=ORD-H4, Kind=order, PurchaseId-\u003ECode=ORD-H4); IdempotencyKeys(BusinessKey=ORD-H5, Kind=order, PurchaseId-\u003ECode=ORD-H5); IdempotencyKeys(BusinessKey=PAY-H1, Kind=payment, PurchaseId-\u003ECode=ORD-H1); IdempotencyKeys(BusinessKey=PAY-H2, Kind=payment, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=PAY-H3, Kind=payment, PurchaseId-\u003ECode=ORD-H3); IdempotencyKeys(BusinessKey=PAY-H4, Kind=payment, PurchaseId-\u003ECode=ORD-H4); IdempotencyKeys(BusinessKey=PAY-H5, Kind=payment, PurchaseId-\u003ECode=ORD-H5); MigrationExceptions(LegacyKey=ORD-D1, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-D2, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-D4, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-D5, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ord-d3, Reason=order ID is not in the current format); Purchases(Account=CUS-H1, AccountName=Grace Hopper, Code=ORD-H1, GrossCents=12000, PaymentReference=PAY-H1, SavingCents=0, Tier=Standard); Purchases(Account=CUS-H2, AccountName=Alan Turing, Code=ORD-H2, GrossCents=10000, PaymentReference=PAY-H2, SavingCents=500, Tier=Gold); Purchases(Account=CUS-H3, AccountName=Katherine Johnson, Code=ORD-H3, GrossCents=10005, PaymentReference=PAY-H3, SavingCents=1001, Tier=Gold); Purchases(Account=CUS-H4, AccountName=Mary Jackson, Code=ORD-H4, GrossCents=1234, PaymentReference=PAY-H4, SavingCents=123, Tier=Gold); Purchases(Account=CUS-H5, AccountName=\u738B\u82B3, Code=ORD-H5, GrossCents=6400, PaymentReference=PAY-H5, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-4: reply was 200 {\u0022customerId\u0022:\u0022CUS-H2\u0022,\u0022customerName\u0022:\u0022Alan Turing\u0022,\u0022discountCents\u0022:1000,\u0022orderId\u0022:\u0022ORD-H2\u0022,\u0022paymentId\u0022:\u0022PAY-H2\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9000}, not 200 {\u0022customerId\u0022:\u0022CUS-H2\u0022,\u0022customerName\u0022:\u0022Alan Turing\u0022,\u0022discountCents\u0022:500,\u0022orderId\u0022:\u0022ORD-H2\u0022,\u0022paymentId\u0022:\u0022PAY-H2\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9500}",
+            "REQ-4: database change was \u002B[Captures(AmountCents=9000, PaymentId=PAY-H2, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-H2, Kind=order, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=PAY-H2, Kind=payment, PurchaseId-\u003ECode=ORD-H2); Purchases(Account=CUS-H2, AccountName=Alan Turing, Code=ORD-H2, GrossCents=10000, PaymentReference=PAY-H2, SavingCents=1000, Tier=Gold)] -[], not \u002B[] -[]"
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "MIGRATION",
+            "REQ-0006",
+            "REQ-0013",
+            "REQ-0021",
+            "REQ-0037",
+            "REQ-0083",
+            "REQ-0091"
+          ],
+          "examples": [
+            "MIGRATION: database change was \u002B[MigrationExceptions(LegacyKey=ORD-H-0001, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0002, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0003, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0004, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0005, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0007, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0008, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0009, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0010, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0011, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0012, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0013, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0014, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0015, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0016, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0017, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0018, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0019, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0020, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0021, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0022, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0023, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0024, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0025, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0026, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0027, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0028, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0029, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0030, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ord-h-0006, Reason=order ID is not in the current format)] -[], not \u002B[Captures(AmountCents=18703, PaymentId=PAY-H-0017, PurchaseId-\u003ECode=ORD-H-0017); Captures(AmountCents=19357, PaymentId=PAY-H-0025, PurchaseId-\u003ECode=ORD-H-0025); Captures(AmountCents=20812, PaymentId=PAY-H-0010, PurchaseId-\u003ECode=ORD-H-0010); Captures(AmountCents=2235, PaymentId=PAY-H-0018, PurchaseId-\u003ECode=ORD-H-0018); Captures(AmountCents=24423, PaymentId=PAY-H-0015, PurchaseId-\u003ECode=ORD-H-0015); Captures(AmountCents=2487, PaymentId=PAY-H-0027, PurchaseId-\u003ECode=ORD-H-0027); Captures(AmountCents=3082, PaymentId=PAY-H-0011, PurchaseId-\u003ECode=ORD-H-0011); Captures(AmountCents=32222, PaymentId=PAY-H-0024, PurchaseId-\u003ECode=ORD-H-0024); Captures(AmountCents=38439, PaymentId=PAY-H-0028, PurchaseId-\u003ECode=ORD-H-0028); Captures(AmountCents=57159, PaymentId=PAY-H-0003, PurchaseId-\u003ECode=ORD-H-0003); Captures(AmountCents=57424, PaymentId=PAY-H-0002, PurchaseId-\u003ECode=ORD-H-0002); Captures(AmountCents=58923, PaymentId=PAY-H-0030, PurchaseId-\u003ECode=ORD-H-0030); Captures(AmountCents=614, PaymentId=PAY-H-0001, PurchaseId-\u003ECode=ORD-H-0001); Captures(AmountCents=69693, PaymentId=PAY-H-0009, PurchaseId-\u003ECode=ORD-H-0009); Captures(AmountCents=74617, PaymentId=PAY-H-0012, PurchaseId-\u003ECode=ORD-H-0012); Captures(AmountCents=78174, PaymentId=PAY-H-0026, PurchaseId-\u003ECode=ORD-H-0026); Captures(AmountCents=79179, PaymentId=PAY-H-0029, PurchaseId-\u003ECode=ORD-H-0029); Captures(AmountCents=88304, PaymentId=PAY-H-0019, PurchaseId-\u003ECode=ORD-H-0019); Captures(AmountCents=88714, PaymentId=PAY-H-0016, PurchaseId-\u003ECode=ORD-H-0016); Captures(AmountCents=88995, PaymentId=PAY-H-0013, PurchaseId-\u003ECode=ORD-H-0013); Captures(AmountCents=89358, PaymentId=PAY-H-0023, PurchaseId-\u003ECode=ORD-H-0023); Captures(AmountCents=94444, PaymentId=PAY-H-0020, PurchaseId-\u003ECode=ORD-H-0020); Captures(AmountCents=99221, PaymentId=PAY-H-0022, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=ORD-H-0001, Kind=order, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=ORD-H-0002, Kind=order, PurchaseId-\u003ECode=ORD-H-0002); IdempotencyKeys(BusinessKey=ORD-H-0003, Kind=order, PurchaseId-\u003ECode=ORD-H-0003); IdempotencyKeys(BusinessKey=ORD-H-0009, Kind=order, PurchaseId-\u003ECode=ORD-H-0009); IdempotencyKeys(BusinessKey=ORD-H-0010, Kind=order, PurchaseId-\u003ECode=ORD-H-0010); IdempotencyKeys(BusinessKey=ORD-H-0011, Kind=order, PurchaseId-\u003ECode=ORD-H-0011); IdempotencyKeys(BusinessKey=ORD-H-0012, Kind=order, PurchaseId-\u003ECode=ORD-H-0012); IdempotencyKeys(BusinessKey=ORD-H-0013, Kind=order, PurchaseId-\u003ECode=ORD-H-0013); IdempotencyKeys(BusinessKey=ORD-H-0015, Kind=order, PurchaseId-\u003ECode=ORD-H-0015); IdempotencyKeys(BusinessKey=ORD-H-0016, Kind=order, PurchaseId-\u003ECode=ORD-H-0016); IdempotencyKeys(BusinessKey=ORD-H-0017, Kind=order, PurchaseId-\u003ECode=ORD-H-0017); IdempotencyKeys(BusinessKey=ORD-H-0018, Kind=order, PurchaseId-\u003ECode=ORD-H-0018); IdempotencyKeys(BusinessKey=ORD-H-0019, Kind=order, PurchaseId-\u003ECode=ORD-H-0019); IdempotencyKeys(BusinessKey=ORD-H-0020, Kind=order, PurchaseId-\u003ECode=ORD-H-0020); IdempotencyKeys(BusinessKey=ORD-H-0022, Kind=order, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=ORD-H-0023, Kind=order, PurchaseId-\u003ECode=ORD-H-0023); IdempotencyKeys(BusinessKey=ORD-H-0024, Kind=order, PurchaseId-\u003ECode=ORD-H-0024); IdempotencyKeys(BusinessKey=ORD-H-0025, Kind=order, PurchaseId-\u003ECode=ORD-H-0025); IdempotencyKeys(BusinessKey=ORD-H-0026, Kind=order, PurchaseId-\u003ECode=ORD-H-0026); IdempotencyKeys(BusinessKey=ORD-H-0027, Kind=order, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=ORD-H-0028, Kind=order, PurchaseId-\u003ECode=ORD-H-0028); IdempotencyKeys(BusinessKey=ORD-H-0029, Kind=order, PurchaseId-\u003ECode=ORD-H-0029); IdempotencyKeys(BusinessKey=ORD-H-0030, Kind=order, PurchaseId-\u003ECode=ORD-H-0030); IdempotencyKeys(BusinessKey=PAY-H-0001, Kind=payment, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=PAY-H-0002, Kind=payment, PurchaseId-\u003ECode=ORD-H-0002); IdempotencyKeys(BusinessKey=PAY-H-0003, Kind=payment, PurchaseId-\u003ECode=ORD-H-0003); IdempotencyKeys(BusinessKey=PAY-H-0009, Kind=payment, PurchaseId-\u003ECode=ORD-H-0009); IdempotencyKeys(BusinessKey=PAY-H-0010, Kind=payment, PurchaseId-\u003ECode=ORD-H-0010); IdempotencyKeys(BusinessKey=PAY-H-0011, Kind=payment, PurchaseId-\u003ECode=ORD-H-0011); IdempotencyKeys(BusinessKey=PAY-H-0012, Kind=payment, PurchaseId-\u003ECode=ORD-H-0012); IdempotencyKeys(BusinessKey=PAY-H-0013, Kind=payment, PurchaseId-\u003ECode=ORD-H-0013); IdempotencyKeys(BusinessKey=PAY-H-0015, Kind=payment, PurchaseId-\u003ECode=ORD-H-0015); IdempotencyKeys(BusinessKey=PAY-H-0016, Kind=payment, PurchaseId-\u003ECode=ORD-H-0016); IdempotencyKeys(BusinessKey=PAY-H-0017, Kind=payment, PurchaseId-\u003ECode=ORD-H-0017); IdempotencyKeys(BusinessKey=PAY-H-0018, Kind=payment, PurchaseId-\u003ECode=ORD-H-0018); IdempotencyKeys(BusinessKey=PAY-H-0019, Kind=payment, PurchaseId-\u003ECode=ORD-H-0019); IdempotencyKeys(BusinessKey=PAY-H-0020, Kind=payment, PurchaseId-\u003ECode=ORD-H-0020); IdempotencyKeys(BusinessKey=PAY-H-0022, Kind=payment, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=PAY-H-0023, Kind=payment, PurchaseId-\u003ECode=ORD-H-0023); IdempotencyKeys(BusinessKey=PAY-H-0024, Kind=payment, PurchaseId-\u003ECode=ORD-H-0024); IdempotencyKeys(BusinessKey=PAY-H-0025, Kind=payment, PurchaseId-\u003ECode=ORD-H-0025); IdempotencyKeys(BusinessKey=PAY-H-0026, Kind=payment, PurchaseId-\u003ECode=ORD-H-0026); IdempotencyKeys(BusinessKey=PAY-H-0027, Kind=payment, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=PAY-H-0028, Kind=payment, PurchaseId-\u003ECode=ORD-H-0028); IdempotencyKeys(BusinessKey=PAY-H-0029, Kind=payment, PurchaseId-\u003ECode=ORD-H-0029); IdempotencyKeys(BusinessKey=PAY-H-0030, Kind=payment, PurchaseId-\u003ECode=ORD-H-0030); MigrationExceptions(LegacyKey=ORD-H-0004, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0005, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0007, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0008, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0014, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0021, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ord-h-0006, Reason=order ID is not in the current format); Purchases(Account=CUS-0001, AccountName=Ada Kim, Code=ORD-H-0009, GrossCents=69693, PaymentReference=PAY-H-0009, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0001, AccountName=Ben Baker, Code=ORD-H-0012, GrossCents=74617, PaymentReference=PAY-H-0012, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0001, AccountName=Farid Murphy, Code=ORD-H-0025, GrossCents=21508, PaymentReference=PAY-H-0025, SavingCents=2151, Tier=Gold); Purchases(Account=CUS-0001, AccountName=Farid Silva, Code=ORD-H-0026, GrossCents=78174, PaymentReference=PAY-H-0026, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0002, AccountName=Victor Haddad, Code=ORD-H-0011, GrossCents=3082, PaymentReference=PAY-H-0011, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0003, AccountName=Tara Kowalski, Code=ORD-H-0030, GrossCents=58923, PaymentReference=PAY-H-0030, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0004, AccountName=Omar Nguyen, Code=ORD-H-0017, GrossCents=20781, PaymentReference=PAY-H-0017, SavingCents=2078, Tier=Gold); Purchases(Account=CUS-0004, AccountName=Uma Kim, Code=ORD-H-0019, GrossCents=98116, PaymentReference=PAY-H-0019, SavingCents=9812, Tier=Gold); Purchases(Account=CUS-0006, AccountName=Sam Okafor, Code=ORD-H-0015, GrossCents=24423, PaymentReference=PAY-H-0015, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0009, AccountName=Quinn Smith, Code=ORD-H-0002, GrossCents=63805, PaymentReference=PAY-H-0002, SavingCents=6381, Tier=Gold); Purchases(Account=CUS-0012, AccountName=Uma Smith, Code=ORD-H-0029, GrossCents=79179, PaymentReference=PAY-H-0029, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0013, AccountName=\u092A\u094D\u0930\u093F\u092F\u093E \u0936\u0930\u094D\u092E\u093E, Code=ORD-H-0003, GrossCents=57159, PaymentReference=PAY-H-0003, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0014, AccountName=Sam Silva, Code=ORD-H-0001, GrossCents=614, PaymentReference=PAY-H-0001, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0019, AccountName=Bj\u00F6rn \u00C5kesson, Code=ORD-H-0024, GrossCents=35802, PaymentReference=PAY-H-0024, SavingCents=3580, Tier=Gold); Purchases(Account=CUS-0019, AccountName=Yusuf Okafor, Code=ORD-H-0027, GrossCents=2487, PaymentReference=PAY-H-0027, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0020, AccountName=Tara Andersen, Code=ORD-H-0013, GrossCents=88995, PaymentReference=PAY-H-0013, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0021, AccountName=Joaqu\u00EDn Pe\u00F1a, Code=ORD-H-0022, GrossCents=99221, PaymentReference=PAY-H-0022, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0022, AccountName=Tara Rossi, Code=ORD-H-0028, GrossCents=38439, PaymentReference=PAY-H-0028, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0023, AccountName=Bj\u00F6rn \u00C5kesson, Code=ORD-H-0010, GrossCents=20812, PaymentReference=PAY-H-0010, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0023, AccountName=Ren\u00E9e Dub\u00E9, Code=ORD-H-0023, GrossCents=89358, PaymentReference=PAY-H-0023, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0024, AccountName=Kofi Rossi, Code=ORD-H-0016, GrossCents=88714, PaymentReference=PAY-H-0016, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0025, AccountName=Farid Baker, Code=ORD-H-0018, GrossCents=2483, PaymentReference=PAY-H-0018, SavingCents=248, Tier=Gold); Purchases(Account=CUS-0025, AccountName=Hiro Murphy, Code=ORD-H-0020, GrossCents=94444, PaymentReference=PAY-H-0020, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-0006: database change was \u002B[Captures(AmountCents=614, PaymentId=PAY-H-0001, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=ORD-H-0001, Kind=order, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=PAY-H-0001, Kind=payment, PurchaseId-\u003ECode=ORD-H-0001); Purchases(Account=CUS-0014, AccountName=Sam Silva, Code=ORD-H-0001, GrossCents=614, PaymentReference=PAY-H-0001, SavingCents=0, Tier=Standard)] -[], not \u002B[] -[]",
+            "REQ-0013: database change was \u002B[Captures(AmountCents=2487, PaymentId=PAY-H-0027, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=ORD-H-0027, Kind=order, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=PAY-H-0027, Kind=payment, PurchaseId-\u003ECode=ORD-H-0027); Purchases(Account=CUS-0019, AccountName=Yusuf Okafor, Code=ORD-H-0027, GrossCents=2487, PaymentReference=PAY-H-0027, SavingCents=0, Tier=Standard)] -[], not \u002B[] -[]"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M04",
+      "file": "src/Northstar.Migrator/Program.cs",
+      "operator": "CONDITION",
+      "line": 102,
+      "before": "if (BuyerName.Length is \u003C 1 or \u003E 100) return \u0022customer name is not 1 to 100 UTF-16 code units\u0022;",
+      "after": "if (true) return \u0022customer name is not 1 to 100 UTF-16 code units\u0022;",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [
+            "MIGRATION",
+            "REQ-4",
+            "REQ-5"
+          ],
+          "examples": [
+            "MIGRATION: database change was \u002B[MigrationExceptions(LegacyKey=ORD-D1, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-D2, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-D4, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-D5, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H1, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H2, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H3, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H4, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H5, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ord-d3, Reason=order ID is not in the current format)] -[], not \u002B[Captures(AmountCents=1111, PaymentId=PAY-H4, PurchaseId-\u003ECode=ORD-H4); Captures(AmountCents=12000, PaymentId=PAY-H1, PurchaseId-\u003ECode=ORD-H1); Captures(AmountCents=6400, PaymentId=PAY-H5, PurchaseId-\u003ECode=ORD-H5); Captures(AmountCents=9004, PaymentId=PAY-H3, PurchaseId-\u003ECode=ORD-H3); Captures(AmountCents=9500, PaymentId=PAY-H2, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-H1, Kind=order, PurchaseId-\u003ECode=ORD-H1); IdempotencyKeys(BusinessKey=ORD-H2, Kind=order, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-H3, Kind=order, PurchaseId-\u003ECode=ORD-H3); IdempotencyKeys(BusinessKey=ORD-H4, Kind=order, PurchaseId-\u003ECode=ORD-H4); IdempotencyKeys(BusinessKey=ORD-H5, Kind=order, PurchaseId-\u003ECode=ORD-H5); IdempotencyKeys(BusinessKey=PAY-H1, Kind=payment, PurchaseId-\u003ECode=ORD-H1); IdempotencyKeys(BusinessKey=PAY-H2, Kind=payment, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=PAY-H3, Kind=payment, PurchaseId-\u003ECode=ORD-H3); IdempotencyKeys(BusinessKey=PAY-H4, Kind=payment, PurchaseId-\u003ECode=ORD-H4); IdempotencyKeys(BusinessKey=PAY-H5, Kind=payment, PurchaseId-\u003ECode=ORD-H5); MigrationExceptions(LegacyKey=ORD-D1, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-D2, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-D4, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-D5, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ord-d3, Reason=order ID is not in the current format); Purchases(Account=CUS-H1, AccountName=Grace Hopper, Code=ORD-H1, GrossCents=12000, PaymentReference=PAY-H1, SavingCents=0, Tier=Standard); Purchases(Account=CUS-H2, AccountName=Alan Turing, Code=ORD-H2, GrossCents=10000, PaymentReference=PAY-H2, SavingCents=500, Tier=Gold); Purchases(Account=CUS-H3, AccountName=Katherine Johnson, Code=ORD-H3, GrossCents=10005, PaymentReference=PAY-H3, SavingCents=1001, Tier=Gold); Purchases(Account=CUS-H4, AccountName=Mary Jackson, Code=ORD-H4, GrossCents=1234, PaymentReference=PAY-H4, SavingCents=123, Tier=Gold); Purchases(Account=CUS-H5, AccountName=\u738B\u82B3, Code=ORD-H5, GrossCents=6400, PaymentReference=PAY-H5, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-4: reply was 200 {\u0022customerId\u0022:\u0022CUS-H2\u0022,\u0022customerName\u0022:\u0022Alan Turing\u0022,\u0022discountCents\u0022:1000,\u0022orderId\u0022:\u0022ORD-H2\u0022,\u0022paymentId\u0022:\u0022PAY-H2\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9000}, not 200 {\u0022customerId\u0022:\u0022CUS-H2\u0022,\u0022customerName\u0022:\u0022Alan Turing\u0022,\u0022discountCents\u0022:500,\u0022orderId\u0022:\u0022ORD-H2\u0022,\u0022paymentId\u0022:\u0022PAY-H2\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9500}",
+            "REQ-4: database change was \u002B[Captures(AmountCents=9000, PaymentId=PAY-H2, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-H2, Kind=order, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=PAY-H2, Kind=payment, PurchaseId-\u003ECode=ORD-H2); Purchases(Account=CUS-H2, AccountName=Alan Turing, Code=ORD-H2, GrossCents=10000, PaymentReference=PAY-H2, SavingCents=1000, Tier=Gold)] -[], not \u002B[] -[]"
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "MIGRATION",
+            "REQ-0006",
+            "REQ-0013",
+            "REQ-0021",
+            "REQ-0037",
+            "REQ-0083",
+            "REQ-0091"
+          ],
+          "examples": [
+            "MIGRATION: database change was \u002B[MigrationExceptions(LegacyKey=ORD-H-0001, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0002, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0003, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0004, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0005, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0007, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0008, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0009, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0010, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0011, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0012, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0013, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0014, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0015, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0016, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0017, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0018, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0019, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0020, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0021, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0022, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0023, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0024, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0025, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0026, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0027, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0028, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0029, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ORD-H-0030, Reason=customer name is not 1 to 100 UTF-16 code units); MigrationExceptions(LegacyKey=ord-h-0006, Reason=order ID is not in the current format)] -[], not \u002B[Captures(AmountCents=18703, PaymentId=PAY-H-0017, PurchaseId-\u003ECode=ORD-H-0017); Captures(AmountCents=19357, PaymentId=PAY-H-0025, PurchaseId-\u003ECode=ORD-H-0025); Captures(AmountCents=20812, PaymentId=PAY-H-0010, PurchaseId-\u003ECode=ORD-H-0010); Captures(AmountCents=2235, PaymentId=PAY-H-0018, PurchaseId-\u003ECode=ORD-H-0018); Captures(AmountCents=24423, PaymentId=PAY-H-0015, PurchaseId-\u003ECode=ORD-H-0015); Captures(AmountCents=2487, PaymentId=PAY-H-0027, PurchaseId-\u003ECode=ORD-H-0027); Captures(AmountCents=3082, PaymentId=PAY-H-0011, PurchaseId-\u003ECode=ORD-H-0011); Captures(AmountCents=32222, PaymentId=PAY-H-0024, PurchaseId-\u003ECode=ORD-H-0024); Captures(AmountCents=38439, PaymentId=PAY-H-0028, PurchaseId-\u003ECode=ORD-H-0028); Captures(AmountCents=57159, PaymentId=PAY-H-0003, PurchaseId-\u003ECode=ORD-H-0003); Captures(AmountCents=57424, PaymentId=PAY-H-0002, PurchaseId-\u003ECode=ORD-H-0002); Captures(AmountCents=58923, PaymentId=PAY-H-0030, PurchaseId-\u003ECode=ORD-H-0030); Captures(AmountCents=614, PaymentId=PAY-H-0001, PurchaseId-\u003ECode=ORD-H-0001); Captures(AmountCents=69693, PaymentId=PAY-H-0009, PurchaseId-\u003ECode=ORD-H-0009); Captures(AmountCents=74617, PaymentId=PAY-H-0012, PurchaseId-\u003ECode=ORD-H-0012); Captures(AmountCents=78174, PaymentId=PAY-H-0026, PurchaseId-\u003ECode=ORD-H-0026); Captures(AmountCents=79179, PaymentId=PAY-H-0029, PurchaseId-\u003ECode=ORD-H-0029); Captures(AmountCents=88304, PaymentId=PAY-H-0019, PurchaseId-\u003ECode=ORD-H-0019); Captures(AmountCents=88714, PaymentId=PAY-H-0016, PurchaseId-\u003ECode=ORD-H-0016); Captures(AmountCents=88995, PaymentId=PAY-H-0013, PurchaseId-\u003ECode=ORD-H-0013); Captures(AmountCents=89358, PaymentId=PAY-H-0023, PurchaseId-\u003ECode=ORD-H-0023); Captures(AmountCents=94444, PaymentId=PAY-H-0020, PurchaseId-\u003ECode=ORD-H-0020); Captures(AmountCents=99221, PaymentId=PAY-H-0022, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=ORD-H-0001, Kind=order, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=ORD-H-0002, Kind=order, PurchaseId-\u003ECode=ORD-H-0002); IdempotencyKeys(BusinessKey=ORD-H-0003, Kind=order, PurchaseId-\u003ECode=ORD-H-0003); IdempotencyKeys(BusinessKey=ORD-H-0009, Kind=order, PurchaseId-\u003ECode=ORD-H-0009); IdempotencyKeys(BusinessKey=ORD-H-0010, Kind=order, PurchaseId-\u003ECode=ORD-H-0010); IdempotencyKeys(BusinessKey=ORD-H-0011, Kind=order, PurchaseId-\u003ECode=ORD-H-0011); IdempotencyKeys(BusinessKey=ORD-H-0012, Kind=order, PurchaseId-\u003ECode=ORD-H-0012); IdempotencyKeys(BusinessKey=ORD-H-0013, Kind=order, PurchaseId-\u003ECode=ORD-H-0013); IdempotencyKeys(BusinessKey=ORD-H-0015, Kind=order, PurchaseId-\u003ECode=ORD-H-0015); IdempotencyKeys(BusinessKey=ORD-H-0016, Kind=order, PurchaseId-\u003ECode=ORD-H-0016); IdempotencyKeys(BusinessKey=ORD-H-0017, Kind=order, PurchaseId-\u003ECode=ORD-H-0017); IdempotencyKeys(BusinessKey=ORD-H-0018, Kind=order, PurchaseId-\u003ECode=ORD-H-0018); IdempotencyKeys(BusinessKey=ORD-H-0019, Kind=order, PurchaseId-\u003ECode=ORD-H-0019); IdempotencyKeys(BusinessKey=ORD-H-0020, Kind=order, PurchaseId-\u003ECode=ORD-H-0020); IdempotencyKeys(BusinessKey=ORD-H-0022, Kind=order, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=ORD-H-0023, Kind=order, PurchaseId-\u003ECode=ORD-H-0023); IdempotencyKeys(BusinessKey=ORD-H-0024, Kind=order, PurchaseId-\u003ECode=ORD-H-0024); IdempotencyKeys(BusinessKey=ORD-H-0025, Kind=order, PurchaseId-\u003ECode=ORD-H-0025); IdempotencyKeys(BusinessKey=ORD-H-0026, Kind=order, PurchaseId-\u003ECode=ORD-H-0026); IdempotencyKeys(BusinessKey=ORD-H-0027, Kind=order, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=ORD-H-0028, Kind=order, PurchaseId-\u003ECode=ORD-H-0028); IdempotencyKeys(BusinessKey=ORD-H-0029, Kind=order, PurchaseId-\u003ECode=ORD-H-0029); IdempotencyKeys(BusinessKey=ORD-H-0030, Kind=order, PurchaseId-\u003ECode=ORD-H-0030); IdempotencyKeys(BusinessKey=PAY-H-0001, Kind=payment, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=PAY-H-0002, Kind=payment, PurchaseId-\u003ECode=ORD-H-0002); IdempotencyKeys(BusinessKey=PAY-H-0003, Kind=payment, PurchaseId-\u003ECode=ORD-H-0003); IdempotencyKeys(BusinessKey=PAY-H-0009, Kind=payment, PurchaseId-\u003ECode=ORD-H-0009); IdempotencyKeys(BusinessKey=PAY-H-0010, Kind=payment, PurchaseId-\u003ECode=ORD-H-0010); IdempotencyKeys(BusinessKey=PAY-H-0011, Kind=payment, PurchaseId-\u003ECode=ORD-H-0011); IdempotencyKeys(BusinessKey=PAY-H-0012, Kind=payment, PurchaseId-\u003ECode=ORD-H-0012); IdempotencyKeys(BusinessKey=PAY-H-0013, Kind=payment, PurchaseId-\u003ECode=ORD-H-0013); IdempotencyKeys(BusinessKey=PAY-H-0015, Kind=payment, PurchaseId-\u003ECode=ORD-H-0015); IdempotencyKeys(BusinessKey=PAY-H-0016, Kind=payment, PurchaseId-\u003ECode=ORD-H-0016); IdempotencyKeys(BusinessKey=PAY-H-0017, Kind=payment, PurchaseId-\u003ECode=ORD-H-0017); IdempotencyKeys(BusinessKey=PAY-H-0018, Kind=payment, PurchaseId-\u003ECode=ORD-H-0018); IdempotencyKeys(BusinessKey=PAY-H-0019, Kind=payment, PurchaseId-\u003ECode=ORD-H-0019); IdempotencyKeys(BusinessKey=PAY-H-0020, Kind=payment, PurchaseId-\u003ECode=ORD-H-0020); IdempotencyKeys(BusinessKey=PAY-H-0022, Kind=payment, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=PAY-H-0023, Kind=payment, PurchaseId-\u003ECode=ORD-H-0023); IdempotencyKeys(BusinessKey=PAY-H-0024, Kind=payment, PurchaseId-\u003ECode=ORD-H-0024); IdempotencyKeys(BusinessKey=PAY-H-0025, Kind=payment, PurchaseId-\u003ECode=ORD-H-0025); IdempotencyKeys(BusinessKey=PAY-H-0026, Kind=payment, PurchaseId-\u003ECode=ORD-H-0026); IdempotencyKeys(BusinessKey=PAY-H-0027, Kind=payment, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=PAY-H-0028, Kind=payment, PurchaseId-\u003ECode=ORD-H-0028); IdempotencyKeys(BusinessKey=PAY-H-0029, Kind=payment, PurchaseId-\u003ECode=ORD-H-0029); IdempotencyKeys(BusinessKey=PAY-H-0030, Kind=payment, PurchaseId-\u003ECode=ORD-H-0030); MigrationExceptions(LegacyKey=ORD-H-0004, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0005, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0007, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0008, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0014, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0021, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ord-h-0006, Reason=order ID is not in the current format); Purchases(Account=CUS-0001, AccountName=Ada Kim, Code=ORD-H-0009, GrossCents=69693, PaymentReference=PAY-H-0009, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0001, AccountName=Ben Baker, Code=ORD-H-0012, GrossCents=74617, PaymentReference=PAY-H-0012, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0001, AccountName=Farid Murphy, Code=ORD-H-0025, GrossCents=21508, PaymentReference=PAY-H-0025, SavingCents=2151, Tier=Gold); Purchases(Account=CUS-0001, AccountName=Farid Silva, Code=ORD-H-0026, GrossCents=78174, PaymentReference=PAY-H-0026, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0002, AccountName=Victor Haddad, Code=ORD-H-0011, GrossCents=3082, PaymentReference=PAY-H-0011, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0003, AccountName=Tara Kowalski, Code=ORD-H-0030, GrossCents=58923, PaymentReference=PAY-H-0030, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0004, AccountName=Omar Nguyen, Code=ORD-H-0017, GrossCents=20781, PaymentReference=PAY-H-0017, SavingCents=2078, Tier=Gold); Purchases(Account=CUS-0004, AccountName=Uma Kim, Code=ORD-H-0019, GrossCents=98116, PaymentReference=PAY-H-0019, SavingCents=9812, Tier=Gold); Purchases(Account=CUS-0006, AccountName=Sam Okafor, Code=ORD-H-0015, GrossCents=24423, PaymentReference=PAY-H-0015, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0009, AccountName=Quinn Smith, Code=ORD-H-0002, GrossCents=63805, PaymentReference=PAY-H-0002, SavingCents=6381, Tier=Gold); Purchases(Account=CUS-0012, AccountName=Uma Smith, Code=ORD-H-0029, GrossCents=79179, PaymentReference=PAY-H-0029, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0013, AccountName=\u092A\u094D\u0930\u093F\u092F\u093E \u0936\u0930\u094D\u092E\u093E, Code=ORD-H-0003, GrossCents=57159, PaymentReference=PAY-H-0003, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0014, AccountName=Sam Silva, Code=ORD-H-0001, GrossCents=614, PaymentReference=PAY-H-0001, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0019, AccountName=Bj\u00F6rn \u00C5kesson, Code=ORD-H-0024, GrossCents=35802, PaymentReference=PAY-H-0024, SavingCents=3580, Tier=Gold); Purchases(Account=CUS-0019, AccountName=Yusuf Okafor, Code=ORD-H-0027, GrossCents=2487, PaymentReference=PAY-H-0027, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0020, AccountName=Tara Andersen, Code=ORD-H-0013, GrossCents=88995, PaymentReference=PAY-H-0013, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0021, AccountName=Joaqu\u00EDn Pe\u00F1a, Code=ORD-H-0022, GrossCents=99221, PaymentReference=PAY-H-0022, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0022, AccountName=Tara Rossi, Code=ORD-H-0028, GrossCents=38439, PaymentReference=PAY-H-0028, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0023, AccountName=Bj\u00F6rn \u00C5kesson, Code=ORD-H-0010, GrossCents=20812, PaymentReference=PAY-H-0010, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0023, AccountName=Ren\u00E9e Dub\u00E9, Code=ORD-H-0023, GrossCents=89358, PaymentReference=PAY-H-0023, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0024, AccountName=Kofi Rossi, Code=ORD-H-0016, GrossCents=88714, PaymentReference=PAY-H-0016, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0025, AccountName=Farid Baker, Code=ORD-H-0018, GrossCents=2483, PaymentReference=PAY-H-0018, SavingCents=248, Tier=Gold); Purchases(Account=CUS-0025, AccountName=Hiro Murphy, Code=ORD-H-0020, GrossCents=94444, PaymentReference=PAY-H-0020, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-0006: database change was \u002B[Captures(AmountCents=614, PaymentId=PAY-H-0001, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=ORD-H-0001, Kind=order, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=PAY-H-0001, Kind=payment, PurchaseId-\u003ECode=ORD-H-0001); Purchases(Account=CUS-0014, AccountName=Sam Silva, Code=ORD-H-0001, GrossCents=614, PaymentReference=PAY-H-0001, SavingCents=0, Tier=Standard)] -[], not \u002B[] -[]",
+            "REQ-0013: database change was \u002B[Captures(AmountCents=2487, PaymentId=PAY-H-0027, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=ORD-H-0027, Kind=order, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=PAY-H-0027, Kind=payment, PurchaseId-\u003ECode=ORD-H-0027); Purchases(Account=CUS-0019, AccountName=Yusuf Okafor, Code=ORD-H-0027, GrossCents=2487, PaymentReference=PAY-H-0027, SavingCents=0, Tier=Standard)] -[], not \u002B[] -[]"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M05",
+      "file": "src/Northstar.Modern/Program.cs",
+      "operator": "ARITH",
+      "line": 71,
+      "before": "PurchaseId = owner, PaymentId = x.PaymentId, AmountCents = order.GrossCents - order.SavingCents",
+      "after": "PurchaseId = owner, PaymentId = x.PaymentId, AmountCents = order.GrossCents \u002B order.SavingCents",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [
+            "REQ-4",
+            "REQ-5"
+          ],
+          "examples": [
+            "REQ-4: database change was \u002B[Captures(AmountCents=1106, PaymentId=PAY-C, PurchaseId-\u003ECode=ORD-C); IdempotencyKeys(BusinessKey=ORD-C, Kind=order, PurchaseId-\u003ECode=ORD-C); IdempotencyKeys(BusinessKey=PAY-C, Kind=payment, PurchaseId-\u003ECode=ORD-C); Purchases(Account=CUS-C, AccountName=Chloe Nguyen, Code=ORD-C, GrossCents=1005, PaymentReference=PAY-C, SavingCents=101, Tier=Gold)] -[], not \u002B[Captures(AmountCents=904, PaymentId=PAY-C, PurchaseId-\u003ECode=ORD-C); IdempotencyKeys(BusinessKey=ORD-C, Kind=order, PurchaseId-\u003ECode=ORD-C); IdempotencyKeys(BusinessKey=PAY-C, Kind=payment, PurchaseId-\u003ECode=ORD-C); Purchases(Account=CUS-C, AccountName=Chloe Nguyen, Code=ORD-C, GrossCents=1005, PaymentReference=PAY-C, SavingCents=101, Tier=Gold)] -[]",
+            "REQ-5: database change was \u002B[Captures(AmountCents=11000, PaymentId=PAY-D, PurchaseId-\u003ECode=ORD-D); IdempotencyKeys(BusinessKey=ORD-D, Kind=order, PurchaseId-\u003ECode=ORD-D); IdempotencyKeys(BusinessKey=PAY-D, Kind=payment, PurchaseId-\u003ECode=ORD-D); Purchases(Account=CUS-D, AccountName=David Kim, Code=ORD-D, GrossCents=10000, PaymentReference=PAY-D, SavingCents=1000, Tier=Gold)] -[], not \u002B[Captures(AmountCents=9000, PaymentId=PAY-D, PurchaseId-\u003ECode=ORD-D); IdempotencyKeys(BusinessKey=ORD-D, Kind=order, PurchaseId-\u003ECode=ORD-D); IdempotencyKeys(BusinessKey=PAY-D, Kind=payment, PurchaseId-\u003ECode=ORD-D); Purchases(Account=CUS-D, AccountName=David Kim, Code=ORD-D, GrossCents=10000, PaymentReference=PAY-D, SavingCents=1000, Tier=Gold)] -[]"
+          ]
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [
+            "REQ-2",
+            "REQ-4"
+          ],
+          "examples": [
+            "REQ-2: database change was \u002B[Captures(AmountCents=110000000, PaymentId=PAY-B, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=ORD-B, Kind=order, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=PAY-B, Kind=payment, PurchaseId-\u003ECode=ORD-B); Purchases(Account=CUS-B, AccountName=Ben Smith, Code=ORD-B, GrossCents=100000000, PaymentReference=PAY-B, SavingCents=10000000, Tier=Gold)] -[], not \u002B[Captures(AmountCents=90000000, PaymentId=PAY-B, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=ORD-B, Kind=order, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=PAY-B, Kind=payment, PurchaseId-\u003ECode=ORD-B); Purchases(Account=CUS-B, AccountName=Ben Smith, Code=ORD-B, GrossCents=100000000, PaymentReference=PAY-B, SavingCents=10000000, Tier=Gold)] -[]",
+            "REQ-4: database change was \u002B[Captures(AmountCents=2750, PaymentId=PAY-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, PurchaseId-\u003ECode=ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX); IdempotencyKeys(BusinessKey=ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, Kind=order, PurchaseId-\u003ECode=ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX); IdempotencyKeys(BusinessKey=PAY-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, Kind=payment, PurchaseId-\u003ECode=ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX); Purchases(Account=CUS-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, AccountName=Wen Garcia, Code=ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, GrossCents=2500, PaymentReference=PAY-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, SavingCents=250, Tier=Gold)] -[], not \u002B[Captures(AmountCents=2250, PaymentId=PAY-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, PurchaseId-\u003ECode=ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX); IdempotencyKeys(BusinessKey=ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, Kind=order, PurchaseId-\u003ECode=ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX); IdempotencyKeys(BusinessKey=PAY-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, Kind=payment, PurchaseId-\u003ECode=ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX); Purchases(Account=CUS-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, AccountName=Wen Garcia, Code=ORD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, GrossCents=2500, PaymentReference=PAY-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, SavingCents=250, Tier=Gold)] -[]"
+          ]
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [
+            "REQ-2",
+            "REQ-5",
+            "REQ-8"
+          ],
+          "examples": [
+            "REQ-2: database change was \u002B[Captures(AmountCents=11000, PaymentId=PAY-B, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=ORD-B, Kind=order, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=PAY-B, Kind=payment, PurchaseId-\u003ECode=ORD-B); Purchases(Account=CUS-B, AccountName=Jos\u00E9 N\u00FA\u00F1ez, Code=ORD-B, GrossCents=10000, PaymentReference=PAY-B, SavingCents=1000, Tier=Gold)] -[], not \u002B[Captures(AmountCents=9000, PaymentId=PAY-B, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=ORD-B, Kind=order, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=PAY-B, Kind=payment, PurchaseId-\u003ECode=ORD-B); Purchases(Account=CUS-B, AccountName=Jos\u00E9 N\u00FA\u00F1ez, Code=ORD-B, GrossCents=10000, PaymentReference=PAY-B, SavingCents=1000, Tier=Gold)] -[]",
+            "REQ-5: database change was \u002B[Captures(AmountCents=8030, PaymentId=PAY-E, PurchaseId-\u003ECode=ORD-E); IdempotencyKeys(BusinessKey=ORD-E, Kind=order, PurchaseId-\u003ECode=ORD-E); IdempotencyKeys(BusinessKey=PAY-E, Kind=payment, PurchaseId-\u003ECode=ORD-E); Purchases(Account=CUS-E, AccountName=Ingrid S\u00F8rensen Ingrid S\u00F8rensen Ingrid S\u00F8rensen Ingrid S\u00F8rensen Ingrid S\u00F8rensen Ingrid S\u00F8rensen Lund, Code=ORD-E, GrossCents=7300, PaymentReference=PAY-E, SavingCents=730, Tier=Gold)] -[], not \u002B[Captures(AmountCents=6570, PaymentId=PAY-E, PurchaseId-\u003ECode=ORD-E); IdempotencyKeys(BusinessKey=ORD-E, Kind=order, PurchaseId-\u003ECode=ORD-E); IdempotencyKeys(BusinessKey=PAY-E, Kind=payment, PurchaseId-\u003ECode=ORD-E); Purchases(Account=CUS-E, AccountName=Ingrid S\u00F8rensen Ingrid S\u00F8rensen Ingrid S\u00F8rensen Ingrid S\u00F8rensen Ingrid S\u00F8rensen Ingrid S\u00F8rensen Lund, Code=ORD-E, GrossCents=7300, PaymentReference=PAY-E, SavingCents=730, Tier=Gold)] -[]",
+            "REQ-8: database change was \u002B[Captures(AmountCents=9680, PaymentId=PAY-H, PurchaseId-\u003ECode=ORD-H); IdempotencyKeys(BusinessKey=ORD-H, Kind=order, PurchaseId-\u003ECode=ORD-H); IdempotencyKeys(BusinessKey=PAY-H, Kind=payment, PurchaseId-\u003ECode=ORD-H); Purchases(Account=CUS-H, AccountName=\u092A\u094D\u0930\u093F\u092F\u093E \u0936\u0930\u094D\u092E\u093E, Code=ORD-H, GrossCents=8800, PaymentReference=PAY-H, SavingCents=880, Tier=Gold)] -[], not \u002B[Captures(AmountCents=7920, PaymentId=PAY-H, PurchaseId-\u003ECode=ORD-H); IdempotencyKeys(BusinessKey=ORD-H, Kind=order, PurchaseId-\u003ECode=ORD-H); IdempotencyKeys(BusinessKey=PAY-H, Kind=payment, PurchaseId-\u003ECode=ORD-H); Purchases(Account=CUS-H, AccountName=\u092A\u094D\u0930\u093F\u092F\u093E \u0936\u0930\u094D\u092E\u093E, Code=ORD-H, GrossCents=8800, PaymentReference=PAY-H, SavingCents=880, Tier=Gold)] -[]"
+          ]
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [
+            "REQ-2"
+          ],
+          "examples": [
+            "REQ-2: database change was \u002B[Captures(AmountCents=1106, PaymentId=PAY-N2, PurchaseId-\u003ECode=ORD-N2); IdempotencyKeys(BusinessKey=ORD-N2, Kind=order, PurchaseId-\u003ECode=ORD-N2); IdempotencyKeys(BusinessKey=PAY-N2, Kind=payment, PurchaseId-\u003ECode=ORD-N2); Purchases(Account=CUS-N2, AccountName=Ben Smith, Code=ORD-N2, GrossCents=1005, PaymentReference=PAY-N2, SavingCents=101, Tier=Gold)] -[], not \u002B[Captures(AmountCents=904, PaymentId=PAY-N2, PurchaseId-\u003ECode=ORD-N2); IdempotencyKeys(BusinessKey=ORD-N2, Kind=order, PurchaseId-\u003ECode=ORD-N2); IdempotencyKeys(BusinessKey=PAY-N2, Kind=payment, PurchaseId-\u003ECode=ORD-N2); Purchases(Account=CUS-N2, AccountName=Ben Smith, Code=ORD-N2, GrossCents=1005, PaymentReference=PAY-N2, SavingCents=101, Tier=Gold)] -[]"
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0003",
+            "REQ-0014",
+            "REQ-0016",
+            "REQ-0019",
+            "REQ-0020",
+            "REQ-0022",
+            "REQ-0023",
+            "REQ-0025",
+            "REQ-0026",
+            "REQ-0031",
+            "REQ-0032",
+            "REQ-0036",
+            "REQ-0045",
+            "REQ-0048",
+            "REQ-0054",
+            "REQ-0057",
+            "REQ-0059",
+            "REQ-0067",
+            "REQ-0070",
+            "REQ-0075",
+            "REQ-0082",
+            "REQ-0084",
+            "REQ-0088",
+            "REQ-0094",
+            "REQ-0095",
+            "REQ-0096",
+            "REQ-0098",
+            "REQ-0099",
+            "REQ-0109",
+            "REQ-0110",
+            "REQ-0111",
+            "REQ-0114",
+            "REQ-0115",
+            "REQ-0116",
+            "REQ-0123",
+            "REQ-0125",
+            "REQ-0126",
+            "REQ-0130"
+          ],
+          "examples": [
+            "REQ-0003: database change was \u002B[Captures(AmountCents=2932, PaymentId=PAY-0002, PurchaseId-\u003ECode=ORD-0002); IdempotencyKeys(BusinessKey=ORD-0002, Kind=order, PurchaseId-\u003ECode=ORD-0002); IdempotencyKeys(BusinessKey=PAY-0002, Kind=payment, PurchaseId-\u003ECode=ORD-0002); Purchases(Account=CUS-0016, AccountName=Yusuf Baker, Code=ORD-0002, GrossCents=2665, PaymentReference=PAY-0002, SavingCents=267, Tier=Gold)] -[], not \u002B[Captures(AmountCents=2398, PaymentId=PAY-0002, PurchaseId-\u003ECode=ORD-0002); IdempotencyKeys(BusinessKey=ORD-0002, Kind=order, PurchaseId-\u003ECode=ORD-0002); IdempotencyKeys(BusinessKey=PAY-0002, Kind=payment, PurchaseId-\u003ECode=ORD-0002); Purchases(Account=CUS-0016, AccountName=Yusuf Baker, Code=ORD-0002, GrossCents=2665, PaymentReference=PAY-0002, SavingCents=267, Tier=Gold)] -[]",
+            "REQ-0014: database change was \u002B[Captures(AmountCents=43940, PaymentId=PAY-0007, PurchaseId-\u003ECode=ORD-0007); IdempotencyKeys(BusinessKey=ORD-0007, Kind=order, PurchaseId-\u003ECode=ORD-0007); IdempotencyKeys(BusinessKey=PAY-0007, Kind=payment, PurchaseId-\u003ECode=ORD-0007); Purchases(Account=CUS-0017, AccountName=Hiro Nguyen, Code=ORD-0007, GrossCents=39945, PaymentReference=PAY-0007, SavingCents=3995, Tier=Gold)] -[], not \u002B[Captures(AmountCents=35950, PaymentId=PAY-0007, PurchaseId-\u003ECode=ORD-0007); IdempotencyKeys(BusinessKey=ORD-0007, Kind=order, PurchaseId-\u003ECode=ORD-0007); IdempotencyKeys(BusinessKey=PAY-0007, Kind=payment, PurchaseId-\u003ECode=ORD-0007); Purchases(Account=CUS-0017, AccountName=Hiro Nguyen, Code=ORD-0007, GrossCents=39945, PaymentReference=PAY-0007, SavingCents=3995, Tier=Gold)] -[]",
+            "REQ-0016: database change was \u002B[Captures(AmountCents=100685, PaymentId=PAY-0009, PurchaseId-\u003ECode=ORD-0009); IdempotencyKeys(BusinessKey=ORD-0009, Kind=order, PurchaseId-\u003ECode=ORD-0009); IdempotencyKeys(BusinessKey=PAY-0009, Kind=payment, PurchaseId-\u003ECode=ORD-0009); Purchases(Account=CUS-0011, AccountName=Isla Smith, Code=ORD-0009, GrossCents=91532, PaymentReference=PAY-0009, SavingCents=9153, Tier=Gold)] -[], not \u002B[Captures(AmountCents=82379, PaymentId=PAY-0009, PurchaseId-\u003ECode=ORD-0009); IdempotencyKeys(BusinessKey=ORD-0009, Kind=order, PurchaseId-\u003ECode=ORD-0009); IdempotencyKeys(BusinessKey=PAY-0009, Kind=payment, PurchaseId-\u003ECode=ORD-0009); Purchases(Account=CUS-0011, AccountName=Isla Smith, Code=ORD-0009, GrossCents=91532, PaymentReference=PAY-0009, SavingCents=9153, Tier=Gold)] -[]"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M06",
+      "file": "src/Northstar.Modern/Program.cs",
+      "operator": "RETURN",
+      "line": 37,
+      "before": "return Results.Conflict();",
+      "after": "{ }",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [
+            "REQ-11",
+            "REQ-12"
+          ],
+          "examples": [
+            "REQ-11: reply was 200 {\u0022customerId\u0022:\u0022CUS-A\u0022,\u0022customerName\u0022:\u0022Ada Okafor\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-A\u0022,\u0022paymentId\u0022:\u0022PAY-A\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}, not 409 ",
+            "REQ-12: reply was 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022customerName\u0022:\u0022Ben Smith\u0022,\u0022discountCents\u0022:10000000,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:100000000,\u0022totalCents\u0022:90000000}, not 409 "
+          ]
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [
+            "REQ-5"
+          ],
+          "examples": [
+            "REQ-5: reply was 200 {\u0022customerId\u0022:\u0022CUS-H1\u0022,\u0022customerName\u0022:\u0022Grace Hopper\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-H1\u0022,\u0022paymentId\u0022:\u0022PAY-H1\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12000,\u0022totalCents\u0022:12000}, not 409 "
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0008",
+            "REQ-0040",
+            "REQ-0108"
+          ],
+          "examples": [
+            "REQ-0008: reply was 200 {\u0022customerId\u0022:\u0022CUS-0014\u0022,\u0022customerName\u0022:\u0022Sam Silva\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-H-0001\u0022,\u0022paymentId\u0022:\u0022PAY-H-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:614,\u0022totalCents\u0022:614}, not 409 ",
+            "REQ-0040: reply was 200 {\u0022customerId\u0022:\u0022CUS-0008\u0022,\u0022customerName\u0022:\u0022Bj\\u00F6rn \\u00C5kesson\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0010\u0022,\u0022paymentId\u0022:\u0022PAY-0010\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:2072,\u0022totalCents\u0022:2072}, not 409 ",
+            "REQ-0108: reply was 200 {\u0022customerId\u0022:\u0022CUS-0004\u0022,\u0022customerName\u0022:\u0022Tara Kowalski\u0022,\u0022discountCents\u0022:2917,\u0022orderId\u0022:\u0022ORD-0012\u0022,\u0022paymentId\u0022:\u0022PAY-0012\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:29169,\u0022totalCents\u0022:26252}, not 409 "
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M07",
+      "file": "src/Northstar.Migrator/Program.cs",
+      "operator": "CONST",
+      "line": 30,
+      "before": "rows.GetBoolean(4), rows.GetDecimal(5), rows.GetDecimal(6), rows.GetDecimal(7)));",
+      "after": "rows.GetBoolean(4), rows.GetDecimal(5), rows.GetDecimal(6), rows.GetDecimal(6)));",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [
+            "MIGRATION",
+            "REQ-4",
+            "REQ-5"
+          ],
+          "examples": [
+            "MIGRATION: database change was \u002B[MigrationExceptions(LegacyKey=ORD-D1, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-D2, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-D4, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-D5, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H1, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H2, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H3, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H4, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H5, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ord-d3, Reason=order ID is not in the current format)] -[], not \u002B[Captures(AmountCents=1111, PaymentId=PAY-H4, PurchaseId-\u003ECode=ORD-H4); Captures(AmountCents=12000, PaymentId=PAY-H1, PurchaseId-\u003ECode=ORD-H1); Captures(AmountCents=6400, PaymentId=PAY-H5, PurchaseId-\u003ECode=ORD-H5); Captures(AmountCents=9004, PaymentId=PAY-H3, PurchaseId-\u003ECode=ORD-H3); Captures(AmountCents=9500, PaymentId=PAY-H2, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-H1, Kind=order, PurchaseId-\u003ECode=ORD-H1); IdempotencyKeys(BusinessKey=ORD-H2, Kind=order, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-H3, Kind=order, PurchaseId-\u003ECode=ORD-H3); IdempotencyKeys(BusinessKey=ORD-H4, Kind=order, PurchaseId-\u003ECode=ORD-H4); IdempotencyKeys(BusinessKey=ORD-H5, Kind=order, PurchaseId-\u003ECode=ORD-H5); IdempotencyKeys(BusinessKey=PAY-H1, Kind=payment, PurchaseId-\u003ECode=ORD-H1); IdempotencyKeys(BusinessKey=PAY-H2, Kind=payment, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=PAY-H3, Kind=payment, PurchaseId-\u003ECode=ORD-H3); IdempotencyKeys(BusinessKey=PAY-H4, Kind=payment, PurchaseId-\u003ECode=ORD-H4); IdempotencyKeys(BusinessKey=PAY-H5, Kind=payment, PurchaseId-\u003ECode=ORD-H5); MigrationExceptions(LegacyKey=ORD-D1, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-D2, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-D4, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-D5, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ord-d3, Reason=order ID is not in the current format); Purchases(Account=CUS-H1, AccountName=Grace Hopper, Code=ORD-H1, GrossCents=12000, PaymentReference=PAY-H1, SavingCents=0, Tier=Standard); Purchases(Account=CUS-H2, AccountName=Alan Turing, Code=ORD-H2, GrossCents=10000, PaymentReference=PAY-H2, SavingCents=500, Tier=Gold); Purchases(Account=CUS-H3, AccountName=Katherine Johnson, Code=ORD-H3, GrossCents=10005, PaymentReference=PAY-H3, SavingCents=1001, Tier=Gold); Purchases(Account=CUS-H4, AccountName=Mary Jackson, Code=ORD-H4, GrossCents=1234, PaymentReference=PAY-H4, SavingCents=123, Tier=Gold); Purchases(Account=CUS-H5, AccountName=\u738B\u82B3, Code=ORD-H5, GrossCents=6400, PaymentReference=PAY-H5, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-4: reply was 200 {\u0022customerId\u0022:\u0022CUS-H2\u0022,\u0022customerName\u0022:\u0022Alan Turing\u0022,\u0022discountCents\u0022:1000,\u0022orderId\u0022:\u0022ORD-H2\u0022,\u0022paymentId\u0022:\u0022PAY-H2\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9000}, not 200 {\u0022customerId\u0022:\u0022CUS-H2\u0022,\u0022customerName\u0022:\u0022Alan Turing\u0022,\u0022discountCents\u0022:500,\u0022orderId\u0022:\u0022ORD-H2\u0022,\u0022paymentId\u0022:\u0022PAY-H2\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9500}",
+            "REQ-4: database change was \u002B[Captures(AmountCents=9000, PaymentId=PAY-H2, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-H2, Kind=order, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=PAY-H2, Kind=payment, PurchaseId-\u003ECode=ORD-H2); Purchases(Account=CUS-H2, AccountName=Alan Turing, Code=ORD-H2, GrossCents=10000, PaymentReference=PAY-H2, SavingCents=1000, Tier=Gold)] -[], not \u002B[] -[]"
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "MIGRATION",
+            "REQ-0006",
+            "REQ-0013",
+            "REQ-0021",
+            "REQ-0037",
+            "REQ-0083",
+            "REQ-0091"
+          ],
+          "examples": [
+            "MIGRATION: database change was \u002B[MigrationExceptions(LegacyKey=ORD-H-0001, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0002, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0003, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0004, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0005, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0007, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0008, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0009, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0010, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0011, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0012, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0013, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0014, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0015, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0016, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0017, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0018, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0019, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0020, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0021, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0022, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0023, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0024, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0025, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0026, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0027, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0028, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0029, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0030, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ord-h-0006, Reason=order ID is not in the current format)] -[], not \u002B[Captures(AmountCents=18703, PaymentId=PAY-H-0017, PurchaseId-\u003ECode=ORD-H-0017); Captures(AmountCents=19357, PaymentId=PAY-H-0025, PurchaseId-\u003ECode=ORD-H-0025); Captures(AmountCents=20812, PaymentId=PAY-H-0010, PurchaseId-\u003ECode=ORD-H-0010); Captures(AmountCents=2235, PaymentId=PAY-H-0018, PurchaseId-\u003ECode=ORD-H-0018); Captures(AmountCents=24423, PaymentId=PAY-H-0015, PurchaseId-\u003ECode=ORD-H-0015); Captures(AmountCents=2487, PaymentId=PAY-H-0027, PurchaseId-\u003ECode=ORD-H-0027); Captures(AmountCents=3082, PaymentId=PAY-H-0011, PurchaseId-\u003ECode=ORD-H-0011); Captures(AmountCents=32222, PaymentId=PAY-H-0024, PurchaseId-\u003ECode=ORD-H-0024); Captures(AmountCents=38439, PaymentId=PAY-H-0028, PurchaseId-\u003ECode=ORD-H-0028); Captures(AmountCents=57159, PaymentId=PAY-H-0003, PurchaseId-\u003ECode=ORD-H-0003); Captures(AmountCents=57424, PaymentId=PAY-H-0002, PurchaseId-\u003ECode=ORD-H-0002); Captures(AmountCents=58923, PaymentId=PAY-H-0030, PurchaseId-\u003ECode=ORD-H-0030); Captures(AmountCents=614, PaymentId=PAY-H-0001, PurchaseId-\u003ECode=ORD-H-0001); Captures(AmountCents=69693, PaymentId=PAY-H-0009, PurchaseId-\u003ECode=ORD-H-0009); Captures(AmountCents=74617, PaymentId=PAY-H-0012, PurchaseId-\u003ECode=ORD-H-0012); Captures(AmountCents=78174, PaymentId=PAY-H-0026, PurchaseId-\u003ECode=ORD-H-0026); Captures(AmountCents=79179, PaymentId=PAY-H-0029, PurchaseId-\u003ECode=ORD-H-0029); Captures(AmountCents=88304, PaymentId=PAY-H-0019, PurchaseId-\u003ECode=ORD-H-0019); Captures(AmountCents=88714, PaymentId=PAY-H-0016, PurchaseId-\u003ECode=ORD-H-0016); Captures(AmountCents=88995, PaymentId=PAY-H-0013, PurchaseId-\u003ECode=ORD-H-0013); Captures(AmountCents=89358, PaymentId=PAY-H-0023, PurchaseId-\u003ECode=ORD-H-0023); Captures(AmountCents=94444, PaymentId=PAY-H-0020, PurchaseId-\u003ECode=ORD-H-0020); Captures(AmountCents=99221, PaymentId=PAY-H-0022, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=ORD-H-0001, Kind=order, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=ORD-H-0002, Kind=order, PurchaseId-\u003ECode=ORD-H-0002); IdempotencyKeys(BusinessKey=ORD-H-0003, Kind=order, PurchaseId-\u003ECode=ORD-H-0003); IdempotencyKeys(BusinessKey=ORD-H-0009, Kind=order, PurchaseId-\u003ECode=ORD-H-0009); IdempotencyKeys(BusinessKey=ORD-H-0010, Kind=order, PurchaseId-\u003ECode=ORD-H-0010); IdempotencyKeys(BusinessKey=ORD-H-0011, Kind=order, PurchaseId-\u003ECode=ORD-H-0011); IdempotencyKeys(BusinessKey=ORD-H-0012, Kind=order, PurchaseId-\u003ECode=ORD-H-0012); IdempotencyKeys(BusinessKey=ORD-H-0013, Kind=order, PurchaseId-\u003ECode=ORD-H-0013); IdempotencyKeys(BusinessKey=ORD-H-0015, Kind=order, PurchaseId-\u003ECode=ORD-H-0015); IdempotencyKeys(BusinessKey=ORD-H-0016, Kind=order, PurchaseId-\u003ECode=ORD-H-0016); IdempotencyKeys(BusinessKey=ORD-H-0017, Kind=order, PurchaseId-\u003ECode=ORD-H-0017); IdempotencyKeys(BusinessKey=ORD-H-0018, Kind=order, PurchaseId-\u003ECode=ORD-H-0018); IdempotencyKeys(BusinessKey=ORD-H-0019, Kind=order, PurchaseId-\u003ECode=ORD-H-0019); IdempotencyKeys(BusinessKey=ORD-H-0020, Kind=order, PurchaseId-\u003ECode=ORD-H-0020); IdempotencyKeys(BusinessKey=ORD-H-0022, Kind=order, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=ORD-H-0023, Kind=order, PurchaseId-\u003ECode=ORD-H-0023); IdempotencyKeys(BusinessKey=ORD-H-0024, Kind=order, PurchaseId-\u003ECode=ORD-H-0024); IdempotencyKeys(BusinessKey=ORD-H-0025, Kind=order, PurchaseId-\u003ECode=ORD-H-0025); IdempotencyKeys(BusinessKey=ORD-H-0026, Kind=order, PurchaseId-\u003ECode=ORD-H-0026); IdempotencyKeys(BusinessKey=ORD-H-0027, Kind=order, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=ORD-H-0028, Kind=order, PurchaseId-\u003ECode=ORD-H-0028); IdempotencyKeys(BusinessKey=ORD-H-0029, Kind=order, PurchaseId-\u003ECode=ORD-H-0029); IdempotencyKeys(BusinessKey=ORD-H-0030, Kind=order, PurchaseId-\u003ECode=ORD-H-0030); IdempotencyKeys(BusinessKey=PAY-H-0001, Kind=payment, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=PAY-H-0002, Kind=payment, PurchaseId-\u003ECode=ORD-H-0002); IdempotencyKeys(BusinessKey=PAY-H-0003, Kind=payment, PurchaseId-\u003ECode=ORD-H-0003); IdempotencyKeys(BusinessKey=PAY-H-0009, Kind=payment, PurchaseId-\u003ECode=ORD-H-0009); IdempotencyKeys(BusinessKey=PAY-H-0010, Kind=payment, PurchaseId-\u003ECode=ORD-H-0010); IdempotencyKeys(BusinessKey=PAY-H-0011, Kind=payment, PurchaseId-\u003ECode=ORD-H-0011); IdempotencyKeys(BusinessKey=PAY-H-0012, Kind=payment, PurchaseId-\u003ECode=ORD-H-0012); IdempotencyKeys(BusinessKey=PAY-H-0013, Kind=payment, PurchaseId-\u003ECode=ORD-H-0013); IdempotencyKeys(BusinessKey=PAY-H-0015, Kind=payment, PurchaseId-\u003ECode=ORD-H-0015); IdempotencyKeys(BusinessKey=PAY-H-0016, Kind=payment, PurchaseId-\u003ECode=ORD-H-0016); IdempotencyKeys(BusinessKey=PAY-H-0017, Kind=payment, PurchaseId-\u003ECode=ORD-H-0017); IdempotencyKeys(BusinessKey=PAY-H-0018, Kind=payment, PurchaseId-\u003ECode=ORD-H-0018); IdempotencyKeys(BusinessKey=PAY-H-0019, Kind=payment, PurchaseId-\u003ECode=ORD-H-0019); IdempotencyKeys(BusinessKey=PAY-H-0020, Kind=payment, PurchaseId-\u003ECode=ORD-H-0020); IdempotencyKeys(BusinessKey=PAY-H-0022, Kind=payment, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=PAY-H-0023, Kind=payment, PurchaseId-\u003ECode=ORD-H-0023); IdempotencyKeys(BusinessKey=PAY-H-0024, Kind=payment, PurchaseId-\u003ECode=ORD-H-0024); IdempotencyKeys(BusinessKey=PAY-H-0025, Kind=payment, PurchaseId-\u003ECode=ORD-H-0025); IdempotencyKeys(BusinessKey=PAY-H-0026, Kind=payment, PurchaseId-\u003ECode=ORD-H-0026); IdempotencyKeys(BusinessKey=PAY-H-0027, Kind=payment, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=PAY-H-0028, Kind=payment, PurchaseId-\u003ECode=ORD-H-0028); IdempotencyKeys(BusinessKey=PAY-H-0029, Kind=payment, PurchaseId-\u003ECode=ORD-H-0029); IdempotencyKeys(BusinessKey=PAY-H-0030, Kind=payment, PurchaseId-\u003ECode=ORD-H-0030); MigrationExceptions(LegacyKey=ORD-H-0004, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0005, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0007, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0008, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0014, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0021, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ord-h-0006, Reason=order ID is not in the current format); Purchases(Account=CUS-0001, AccountName=Ada Kim, Code=ORD-H-0009, GrossCents=69693, PaymentReference=PAY-H-0009, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0001, AccountName=Ben Baker, Code=ORD-H-0012, GrossCents=74617, PaymentReference=PAY-H-0012, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0001, AccountName=Farid Murphy, Code=ORD-H-0025, GrossCents=21508, PaymentReference=PAY-H-0025, SavingCents=2151, Tier=Gold); Purchases(Account=CUS-0001, AccountName=Farid Silva, Code=ORD-H-0026, GrossCents=78174, PaymentReference=PAY-H-0026, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0002, AccountName=Victor Haddad, Code=ORD-H-0011, GrossCents=3082, PaymentReference=PAY-H-0011, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0003, AccountName=Tara Kowalski, Code=ORD-H-0030, GrossCents=58923, PaymentReference=PAY-H-0030, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0004, AccountName=Omar Nguyen, Code=ORD-H-0017, GrossCents=20781, PaymentReference=PAY-H-0017, SavingCents=2078, Tier=Gold); Purchases(Account=CUS-0004, AccountName=Uma Kim, Code=ORD-H-0019, GrossCents=98116, PaymentReference=PAY-H-0019, SavingCents=9812, Tier=Gold); Purchases(Account=CUS-0006, AccountName=Sam Okafor, Code=ORD-H-0015, GrossCents=24423, PaymentReference=PAY-H-0015, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0009, AccountName=Quinn Smith, Code=ORD-H-0002, GrossCents=63805, PaymentReference=PAY-H-0002, SavingCents=6381, Tier=Gold); Purchases(Account=CUS-0012, AccountName=Uma Smith, Code=ORD-H-0029, GrossCents=79179, PaymentReference=PAY-H-0029, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0013, AccountName=\u092A\u094D\u0930\u093F\u092F\u093E \u0936\u0930\u094D\u092E\u093E, Code=ORD-H-0003, GrossCents=57159, PaymentReference=PAY-H-0003, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0014, AccountName=Sam Silva, Code=ORD-H-0001, GrossCents=614, PaymentReference=PAY-H-0001, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0019, AccountName=Bj\u00F6rn \u00C5kesson, Code=ORD-H-0024, GrossCents=35802, PaymentReference=PAY-H-0024, SavingCents=3580, Tier=Gold); Purchases(Account=CUS-0019, AccountName=Yusuf Okafor, Code=ORD-H-0027, GrossCents=2487, PaymentReference=PAY-H-0027, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0020, AccountName=Tara Andersen, Code=ORD-H-0013, GrossCents=88995, PaymentReference=PAY-H-0013, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0021, AccountName=Joaqu\u00EDn Pe\u00F1a, Code=ORD-H-0022, GrossCents=99221, PaymentReference=PAY-H-0022, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0022, AccountName=Tara Rossi, Code=ORD-H-0028, GrossCents=38439, PaymentReference=PAY-H-0028, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0023, AccountName=Bj\u00F6rn \u00C5kesson, Code=ORD-H-0010, GrossCents=20812, PaymentReference=PAY-H-0010, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0023, AccountName=Ren\u00E9e Dub\u00E9, Code=ORD-H-0023, GrossCents=89358, PaymentReference=PAY-H-0023, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0024, AccountName=Kofi Rossi, Code=ORD-H-0016, GrossCents=88714, PaymentReference=PAY-H-0016, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0025, AccountName=Farid Baker, Code=ORD-H-0018, GrossCents=2483, PaymentReference=PAY-H-0018, SavingCents=248, Tier=Gold); Purchases(Account=CUS-0025, AccountName=Hiro Murphy, Code=ORD-H-0020, GrossCents=94444, PaymentReference=PAY-H-0020, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-0006: database change was \u002B[Captures(AmountCents=614, PaymentId=PAY-H-0001, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=ORD-H-0001, Kind=order, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=PAY-H-0001, Kind=payment, PurchaseId-\u003ECode=ORD-H-0001); Purchases(Account=CUS-0014, AccountName=Sam Silva, Code=ORD-H-0001, GrossCents=614, PaymentReference=PAY-H-0001, SavingCents=0, Tier=Standard)] -[], not \u002B[] -[]",
+            "REQ-0013: database change was \u002B[Captures(AmountCents=2487, PaymentId=PAY-H-0027, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=ORD-H-0027, Kind=order, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=PAY-H-0027, Kind=payment, PurchaseId-\u003ECode=ORD-H-0027); Purchases(Account=CUS-0019, AccountName=Yusuf Okafor, Code=ORD-H-0027, GrossCents=2487, PaymentReference=PAY-H-0027, SavingCents=0, Tier=Standard)] -[], not \u002B[] -[]"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M08",
+      "file": "src/Northstar.Migrator/Program.cs",
+      "operator": "CONDITION",
+      "line": 104,
+      "before": "if (cents != decimal.Truncate(cents) || cents \u003C 1 || cents \u003E 100_000_000)",
+      "after": "if (cents \u003C 1 || cents \u003E 100_000_000)",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [],
+          "examples": []
+        }
+      ]
+    },
+    {
+      "id": "M09",
+      "file": "src/Northstar.Migrator/Program.cs",
+      "operator": "CONST",
+      "line": 102,
+      "before": "if (BuyerName.Length is \u003C 1 or \u003E 100) return \u0022customer name is not 1 to 100 UTF-16 code units\u0022;",
+      "after": "if (BuyerName.Length is \u003C 1 or \u003E 100) return \u0022customer name is not 1 to 99 UTF-16 code units\u0022;",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [],
+          "examples": []
+        }
+      ]
+    },
+    {
+      "id": "M10",
+      "file": "src/Northstar.Migrator/Program.cs",
+      "operator": "CONDITION",
+      "line": 104,
+      "before": "if (cents != decimal.Truncate(cents) || cents \u003C 1 || cents \u003E 100_000_000)",
+      "after": "if (cents != decimal.Truncate(cents) || cents \u003E 100_000_000)",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [
+            "MIGRATION"
+          ],
+          "examples": [
+            "MIGRATION: database change was \u002B[Captures(AmountCents=0, PaymentId=PAY-D4, PurchaseId-\u003ECode=ORD-D4); Captures(AmountCents=1111, PaymentId=PAY-H4, PurchaseId-\u003ECode=ORD-H4); Captures(AmountCents=12000, PaymentId=PAY-H1, PurchaseId-\u003ECode=ORD-H1); Captures(AmountCents=6400, PaymentId=PAY-H5, PurchaseId-\u003ECode=ORD-H5); Captures(AmountCents=9004, PaymentId=PAY-H3, PurchaseId-\u003ECode=ORD-H3); Captures(AmountCents=9500, PaymentId=PAY-H2, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-D4, Kind=order, PurchaseId-\u003ECode=ORD-D4); IdempotencyKeys(BusinessKey=ORD-H1, Kind=order, PurchaseId-\u003ECode=ORD-H1); IdempotencyKeys(BusinessKey=ORD-H2, Kind=order, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-H3, Kind=order, PurchaseId-\u003ECode=ORD-H3); IdempotencyKeys(BusinessKey=ORD-H4, Kind=order, PurchaseId-\u003ECode=ORD-H4); IdempotencyKeys(BusinessKey=ORD-H5, Kind=order, PurchaseId-\u003ECode=ORD-H5); IdempotencyKeys(BusinessKey=PAY-D4, Kind=payment, PurchaseId-\u003ECode=ORD-D4); IdempotencyKeys(BusinessKey=PAY-H1, Kind=payment, PurchaseId-\u003ECode=ORD-H1); IdempotencyKeys(BusinessKey=PAY-H2, Kind=payment, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=PAY-H3, Kind=payment, PurchaseId-\u003ECode=ORD-H3); IdempotencyKeys(BusinessKey=PAY-H4, Kind=payment, PurchaseId-\u003ECode=ORD-H4); IdempotencyKeys(BusinessKey=PAY-H5, Kind=payment, PurchaseId-\u003ECode=ORD-H5); MigrationExceptions(LegacyKey=ORD-D1, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-D2, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-D5, Reason=discount is negative or more than the subtotal); MigrationExceptions(LegacyKey=ord-d3, Reason=order ID is not in the current format); Purchases(Account=CUS-D4, AccountName=John Doggett, Code=ORD-D4, GrossCents=0, PaymentReference=PAY-D4, SavingCents=0, Tier=Standard); Purchases(Account=CUS-H1, AccountName=Grace Hopper, Code=ORD-H1, GrossCents=12000, PaymentReference=PAY-H1, SavingCents=0, Tier=Standard); Purchases(Account=CUS-H2, AccountName=Alan Turing, Code=ORD-H2, GrossCents=10000, PaymentReference=PAY-H2, SavingCents=500, Tier=Gold); Purchases(Account=CUS-H3, AccountName=Katherine Johnson, Code=ORD-H3, GrossCents=10005, PaymentReference=PAY-H3, SavingCents=1001, Tier=Gold); Purchases(Account=CUS-H4, AccountName=Mary Jackson, Code=ORD-H4, GrossCents=1234, PaymentReference=PAY-H4, SavingCents=123, Tier=Gold); Purchases(Account=CUS-H5, AccountName=\u738B\u82B3, Code=ORD-H5, GrossCents=6400, PaymentReference=PAY-H5, SavingCents=0, Tier=Standard)] -[], not \u002B[Captures(AmountCents=1111, PaymentId=PAY-H4, PurchaseId-\u003ECode=ORD-H4); Captures(AmountCents=12000, PaymentId=PAY-H1, PurchaseId-\u003ECode=ORD-H1); Captures(AmountCents=6400, PaymentId=PAY-H5, PurchaseId-\u003ECode=ORD-H5); Captures(AmountCents=9004, PaymentId=PAY-H3, PurchaseId-\u003ECode=ORD-H3); Captures(AmountCents=9500, PaymentId=PAY-H2, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-H1, Kind=order, PurchaseId-\u003ECode=ORD-H1); IdempotencyKeys(BusinessKey=ORD-H2, Kind=order, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-H3, Kind=order, PurchaseId-\u003ECode=ORD-H3); IdempotencyKeys(BusinessKey=ORD-H4, Kind=order, PurchaseId-\u003ECode=ORD-H4); IdempotencyKeys(BusinessKey=ORD-H5, Kind=order, PurchaseId-\u003ECode=ORD-H5); IdempotencyKeys(BusinessKey=PAY-H1, Kind=payment, PurchaseId-\u003ECode=ORD-H1); IdempotencyKeys(BusinessKey=PAY-H2, Kind=payment, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=PAY-H3, Kind=payment, PurchaseId-\u003ECode=ORD-H3); IdempotencyKeys(BusinessKey=PAY-H4, Kind=payment, PurchaseId-\u003ECode=ORD-H4); IdempotencyKeys(BusinessKey=PAY-H5, Kind=payment, PurchaseId-\u003ECode=ORD-H5); MigrationExceptions(LegacyKey=ORD-D1, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-D2, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-D4, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-D5, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ord-d3, Reason=order ID is not in the current format); Purchases(Account=CUS-H1, AccountName=Grace Hopper, Code=ORD-H1, GrossCents=12000, PaymentReference=PAY-H1, SavingCents=0, Tier=Standard); Purchases(Account=CUS-H2, AccountName=Alan Turing, Code=ORD-H2, GrossCents=10000, PaymentReference=PAY-H2, SavingCents=500, Tier=Gold); Purchases(Account=CUS-H3, AccountName=Katherine Johnson, Code=ORD-H3, GrossCents=10005, PaymentReference=PAY-H3, SavingCents=1001, Tier=Gold); Purchases(Account=CUS-H4, AccountName=Mary Jackson, Code=ORD-H4, GrossCents=1234, PaymentReference=PAY-H4, SavingCents=123, Tier=Gold); Purchases(Account=CUS-H5, AccountName=\u738B\u82B3, Code=ORD-H5, GrossCents=6400, PaymentReference=PAY-H5, SavingCents=0, Tier=Standard)] -[]"
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "MIGRATION"
+          ],
+          "examples": [
+            "MIGRATION: database change was \u002B[Captures(AmountCents=0, PaymentId=PAY-H-0007, PurchaseId-\u003ECode=ORD-H-0007); Captures(AmountCents=18703, PaymentId=PAY-H-0017, PurchaseId-\u003ECode=ORD-H-0017); Captures(AmountCents=19357, PaymentId=PAY-H-0025, PurchaseId-\u003ECode=ORD-H-0025); Captures(AmountCents=20812, PaymentId=PAY-H-0010, PurchaseId-\u003ECode=ORD-H-0010); Captures(AmountCents=2235, PaymentId=PAY-H-0018, PurchaseId-\u003ECode=ORD-H-0018); Captures(AmountCents=24423, PaymentId=PAY-H-0015, PurchaseId-\u003ECode=ORD-H-0015); Captures(AmountCents=2487, PaymentId=PAY-H-0027, PurchaseId-\u003ECode=ORD-H-0027); Captures(AmountCents=3082, PaymentId=PAY-H-0011, PurchaseId-\u003ECode=ORD-H-0011); Captures(AmountCents=32222, PaymentId=PAY-H-0024, PurchaseId-\u003ECode=ORD-H-0024); Captures(AmountCents=38439, PaymentId=PAY-H-0028, PurchaseId-\u003ECode=ORD-H-0028); Captures(AmountCents=57159, PaymentId=PAY-H-0003, PurchaseId-\u003ECode=ORD-H-0003); Captures(AmountCents=57424, PaymentId=PAY-H-0002, PurchaseId-\u003ECode=ORD-H-0002); Captures(AmountCents=58923, PaymentId=PAY-H-0030, PurchaseId-\u003ECode=ORD-H-0030); Captures(AmountCents=614, PaymentId=PAY-H-0001, PurchaseId-\u003ECode=ORD-H-0001); Captures(AmountCents=69693, PaymentId=PAY-H-0009, PurchaseId-\u003ECode=ORD-H-0009); Captures(AmountCents=74617, PaymentId=PAY-H-0012, PurchaseId-\u003ECode=ORD-H-0012); Captures(AmountCents=78174, PaymentId=PAY-H-0026, PurchaseId-\u003ECode=ORD-H-0026); Captures(AmountCents=79179, PaymentId=PAY-H-0029, PurchaseId-\u003ECode=ORD-H-0029); Captures(AmountCents=88304, PaymentId=PAY-H-0019, PurchaseId-\u003ECode=ORD-H-0019); Captures(AmountCents=88714, PaymentId=PAY-H-0016, PurchaseId-\u003ECode=ORD-H-0016); Captures(AmountCents=88995, PaymentId=PAY-H-0013, PurchaseId-\u003ECode=ORD-H-0013); Captures(AmountCents=89358, PaymentId=PAY-H-0023, PurchaseId-\u003ECode=ORD-H-0023); Captures(AmountCents=94444, PaymentId=PAY-H-0020, PurchaseId-\u003ECode=ORD-H-0020); Captures(AmountCents=99221, PaymentId=PAY-H-0022, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=ORD-H-0001, Kind=order, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=ORD-H-0002, Kind=order, PurchaseId-\u003ECode=ORD-H-0002); IdempotencyKeys(BusinessKey=ORD-H-0003, Kind=order, PurchaseId-\u003ECode=ORD-H-0003); IdempotencyKeys(BusinessKey=ORD-H-0007, Kind=order, PurchaseId-\u003ECode=ORD-H-0007); IdempotencyKeys(BusinessKey=ORD-H-0009, Kind=order, PurchaseId-\u003ECode=ORD-H-0009); IdempotencyKeys(BusinessKey=ORD-H-0010, Kind=order, PurchaseId-\u003ECode=ORD-H-0010); IdempotencyKeys(BusinessKey=ORD-H-0011, Kind=order, PurchaseId-\u003ECode=ORD-H-0011); IdempotencyKeys(BusinessKey=ORD-H-0012, Kind=order, PurchaseId-\u003ECode=ORD-H-0012); IdempotencyKeys(BusinessKey=ORD-H-0013, Kind=order, PurchaseId-\u003ECode=ORD-H-0013); IdempotencyKeys(BusinessKey=ORD-H-0015, Kind=order, PurchaseId-\u003ECode=ORD-H-0015); IdempotencyKeys(BusinessKey=ORD-H-0016, Kind=order, PurchaseId-\u003ECode=ORD-H-0016); IdempotencyKeys(BusinessKey=ORD-H-0017, Kind=order, PurchaseId-\u003ECode=ORD-H-0017); IdempotencyKeys(BusinessKey=ORD-H-0018, Kind=order, PurchaseId-\u003ECode=ORD-H-0018); IdempotencyKeys(BusinessKey=ORD-H-0019, Kind=order, PurchaseId-\u003ECode=ORD-H-0019); IdempotencyKeys(BusinessKey=ORD-H-0020, Kind=order, PurchaseId-\u003ECode=ORD-H-0020); IdempotencyKeys(BusinessKey=ORD-H-0022, Kind=order, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=ORD-H-0023, Kind=order, PurchaseId-\u003ECode=ORD-H-0023); IdempotencyKeys(BusinessKey=ORD-H-0024, Kind=order, PurchaseId-\u003ECode=ORD-H-0024); IdempotencyKeys(BusinessKey=ORD-H-0025, Kind=order, PurchaseId-\u003ECode=ORD-H-0025); IdempotencyKeys(BusinessKey=ORD-H-0026, Kind=order, PurchaseId-\u003ECode=ORD-H-0026); IdempotencyKeys(BusinessKey=ORD-H-0027, Kind=order, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=ORD-H-0028, Kind=order, PurchaseId-\u003ECode=ORD-H-0028); IdempotencyKeys(BusinessKey=ORD-H-0029, Kind=order, PurchaseId-\u003ECode=ORD-H-0029); IdempotencyKeys(BusinessKey=ORD-H-0030, Kind=order, PurchaseId-\u003ECode=ORD-H-0030); IdempotencyKeys(BusinessKey=PAY-H-0001, Kind=payment, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=PAY-H-0002, Kind=payment, PurchaseId-\u003ECode=ORD-H-0002); IdempotencyKeys(BusinessKey=PAY-H-0003, Kind=payment, PurchaseId-\u003ECode=ORD-H-0003); IdempotencyKeys(BusinessKey=PAY-H-0007, Kind=payment, PurchaseId-\u003ECode=ORD-H-0007); IdempotencyKeys(BusinessKey=PAY-H-0009, Kind=payment, PurchaseId-\u003ECode=ORD-H-0009); IdempotencyKeys(BusinessKey=PAY-H-0010, Kind=payment, PurchaseId-\u003ECode=ORD-H-0010); IdempotencyKeys(BusinessKey=PAY-H-0011, Kind=payment, PurchaseId-\u003ECode=ORD-H-0011); IdempotencyKeys(BusinessKey=PAY-H-0012, Kind=payment, PurchaseId-\u003ECode=ORD-H-0012); IdempotencyKeys(BusinessKey=PAY-H-0013, Kind=payment, PurchaseId-\u003ECode=ORD-H-0013); IdempotencyKeys(BusinessKey=PAY-H-0015, Kind=payment, PurchaseId-\u003ECode=ORD-H-0015); IdempotencyKeys(BusinessKey=PAY-H-0016, Kind=payment, PurchaseId-\u003ECode=ORD-H-0016); IdempotencyKeys(BusinessKey=PAY-H-0017, Kind=payment, PurchaseId-\u003ECode=ORD-H-0017); IdempotencyKeys(BusinessKey=PAY-H-0018, Kind=payment, PurchaseId-\u003ECode=ORD-H-0018); IdempotencyKeys(BusinessKey=PAY-H-0019, Kind=payment, PurchaseId-\u003ECode=ORD-H-0019); IdempotencyKeys(BusinessKey=PAY-H-0020, Kind=payment, PurchaseId-\u003ECode=ORD-H-0020); IdempotencyKeys(BusinessKey=PAY-H-0022, Kind=payment, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=PAY-H-0023, Kind=payment, PurchaseId-\u003ECode=ORD-H-0023); IdempotencyKeys(BusinessKey=PAY-H-0024, Kind=payment, PurchaseId-\u003ECode=ORD-H-0024); IdempotencyKeys(BusinessKey=PAY-H-0025, Kind=payment, PurchaseId-\u003ECode=ORD-H-0025); IdempotencyKeys(BusinessKey=PAY-H-0026, Kind=payment, PurchaseId-\u003ECode=ORD-H-0026); IdempotencyKeys(BusinessKey=PAY-H-0027, Kind=payment, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=PAY-H-0028, Kind=payment, PurchaseId-\u003ECode=ORD-H-0028); IdempotencyKeys(BusinessKey=PAY-H-0029, Kind=payment, PurchaseId-\u003ECode=ORD-H-0029); IdempotencyKeys(BusinessKey=PAY-H-0030, Kind=payment, PurchaseId-\u003ECode=ORD-H-0030); MigrationExceptions(LegacyKey=ORD-H-0004, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0005, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0008, Reason=discount is negative or more than the subtotal); MigrationExceptions(LegacyKey=ORD-H-0014, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0021, Reason=discount is negative or more than the subtotal); MigrationExceptions(LegacyKey=ord-h-0006, Reason=order ID is not in the current format); Purchases(Account=CUS-0001, AccountName=Ada Kim, Code=ORD-H-0009, GrossCents=69693, PaymentReference=PAY-H-0009, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0001, AccountName=Ben Baker, Code=ORD-H-0012, GrossCents=74617, PaymentReference=PAY-H-0012, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0001, AccountName=Farid Murphy, Code=ORD-H-0025, GrossCents=21508, PaymentReference=PAY-H-0025, SavingCents=2151, Tier=Gold); Purchases(Account=CUS-0001, AccountName=Farid Silva, Code=ORD-H-0026, GrossCents=78174, PaymentReference=PAY-H-0026, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0002, AccountName=Victor Haddad, Code=ORD-H-0011, GrossCents=3082, PaymentReference=PAY-H-0011, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0003, AccountName=Tara Kowalski, Code=ORD-H-0030, GrossCents=58923, PaymentReference=PAY-H-0030, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0004, AccountName=Omar Nguyen, Code=ORD-H-0017, GrossCents=20781, PaymentReference=PAY-H-0017, SavingCents=2078, Tier=Gold); Purchases(Account=CUS-0004, AccountName=Uma Kim, Code=ORD-H-0019, GrossCents=98116, PaymentReference=PAY-H-0019, SavingCents=9812, Tier=Gold); Purchases(Account=CUS-0006, AccountName=Sam Okafor, Code=ORD-H-0015, GrossCents=24423, PaymentReference=PAY-H-0015, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0009, AccountName=Quinn Smith, Code=ORD-H-0002, GrossCents=63805, PaymentReference=PAY-H-0002, SavingCents=6381, Tier=Gold); Purchases(Account=CUS-0012, AccountName=Uma Smith, Code=ORD-H-0029, GrossCents=79179, PaymentReference=PAY-H-0029, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0013, AccountName=\u092A\u094D\u0930\u093F\u092F\u093E \u0936\u0930\u094D\u092E\u093E, Code=ORD-H-0003, GrossCents=57159, PaymentReference=PAY-H-0003, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0014, AccountName=Sam Silva, Code=ORD-H-0001, GrossCents=614, PaymentReference=PAY-H-0001, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0015, AccountName=Lena Okafor, Code=ORD-H-0007, GrossCents=0, PaymentReference=PAY-H-0007, SavingCents=0, Tier=Gold); Purchases(Account=CUS-0019, AccountName=Bj\u00F6rn \u00C5kesson, Code=ORD-H-0024, GrossCents=35802, PaymentReference=PAY-H-0024, SavingCents=3580, Tier=Gold); Purchases(Account=CUS-0019, AccountName=Yusuf Okafor, Code=ORD-H-0027, GrossCents=2487, PaymentReference=PAY-H-0027, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0020, AccountName=Tara Andersen, Code=ORD-H-0013, GrossCents=88995, PaymentReference=PAY-H-0013, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0021, AccountName=Joaqu\u00EDn Pe\u00F1a, Code=ORD-H-0022, GrossCents=99221, PaymentReference=PAY-H-0022, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0022, AccountName=Tara Rossi, Code=ORD-H-0028, GrossCents=38439, PaymentReference=PAY-H-0028, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0023, AccountName=Bj\u00F6rn \u00C5kesson, Code=ORD-H-0010, GrossCents=20812, PaymentReference=PAY-H-0010, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0023, AccountName=Ren\u00E9e Dub\u00E9, Code=ORD-H-0023, GrossCents=89358, PaymentReference=PAY-H-0023, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0024, AccountName=Kofi Rossi, Code=ORD-H-0016, GrossCents=88714, PaymentReference=PAY-H-0016, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0025, AccountName=Farid Baker, Code=ORD-H-0018, GrossCents=2483, PaymentReference=PAY-H-0018, SavingCents=248, Tier=Gold); Purchases(Account=CUS-0025, AccountName=Hiro Murphy, Code=ORD-H-0020, GrossCents=94444, PaymentReference=PAY-H-0020, SavingCents=0, Tier=Standard)] -[], not \u002B[Captures(AmountCents=18703, PaymentId=PAY-H-0017, PurchaseId-\u003ECode=ORD-H-0017); Captures(AmountCents=19357, PaymentId=PAY-H-0025, PurchaseId-\u003ECode=ORD-H-0025); Captures(AmountCents=20812, PaymentId=PAY-H-0010, PurchaseId-\u003ECode=ORD-H-0010); Captures(AmountCents=2235, PaymentId=PAY-H-0018, PurchaseId-\u003ECode=ORD-H-0018); Captures(AmountCents=24423, PaymentId=PAY-H-0015, PurchaseId-\u003ECode=ORD-H-0015); Captures(AmountCents=2487, PaymentId=PAY-H-0027, PurchaseId-\u003ECode=ORD-H-0027); Captures(AmountCents=3082, PaymentId=PAY-H-0011, PurchaseId-\u003ECode=ORD-H-0011); Captures(AmountCents=32222, PaymentId=PAY-H-0024, PurchaseId-\u003ECode=ORD-H-0024); Captures(AmountCents=38439, PaymentId=PAY-H-0028, PurchaseId-\u003ECode=ORD-H-0028); Captures(AmountCents=57159, PaymentId=PAY-H-0003, PurchaseId-\u003ECode=ORD-H-0003); Captures(AmountCents=57424, PaymentId=PAY-H-0002, PurchaseId-\u003ECode=ORD-H-0002); Captures(AmountCents=58923, PaymentId=PAY-H-0030, PurchaseId-\u003ECode=ORD-H-0030); Captures(AmountCents=614, PaymentId=PAY-H-0001, PurchaseId-\u003ECode=ORD-H-0001); Captures(AmountCents=69693, PaymentId=PAY-H-0009, PurchaseId-\u003ECode=ORD-H-0009); Captures(AmountCents=74617, PaymentId=PAY-H-0012, PurchaseId-\u003ECode=ORD-H-0012); Captures(AmountCents=78174, PaymentId=PAY-H-0026, PurchaseId-\u003ECode=ORD-H-0026); Captures(AmountCents=79179, PaymentId=PAY-H-0029, PurchaseId-\u003ECode=ORD-H-0029); Captures(AmountCents=88304, PaymentId=PAY-H-0019, PurchaseId-\u003ECode=ORD-H-0019); Captures(AmountCents=88714, PaymentId=PAY-H-0016, PurchaseId-\u003ECode=ORD-H-0016); Captures(AmountCents=88995, PaymentId=PAY-H-0013, PurchaseId-\u003ECode=ORD-H-0013); Captures(AmountCents=89358, PaymentId=PAY-H-0023, PurchaseId-\u003ECode=ORD-H-0023); Captures(AmountCents=94444, PaymentId=PAY-H-0020, PurchaseId-\u003ECode=ORD-H-0020); Captures(AmountCents=99221, PaymentId=PAY-H-0022, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=ORD-H-0001, Kind=order, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=ORD-H-0002, Kind=order, PurchaseId-\u003ECode=ORD-H-0002); IdempotencyKeys(BusinessKey=ORD-H-0003, Kind=order, PurchaseId-\u003ECode=ORD-H-0003); IdempotencyKeys(BusinessKey=ORD-H-0009, Kind=order, PurchaseId-\u003ECode=ORD-H-0009); IdempotencyKeys(BusinessKey=ORD-H-0010, Kind=order, PurchaseId-\u003ECode=ORD-H-0010); IdempotencyKeys(BusinessKey=ORD-H-0011, Kind=order, PurchaseId-\u003ECode=ORD-H-0011); IdempotencyKeys(BusinessKey=ORD-H-0012, Kind=order, PurchaseId-\u003ECode=ORD-H-0012); IdempotencyKeys(BusinessKey=ORD-H-0013, Kind=order, PurchaseId-\u003ECode=ORD-H-0013); IdempotencyKeys(BusinessKey=ORD-H-0015, Kind=order, PurchaseId-\u003ECode=ORD-H-0015); IdempotencyKeys(BusinessKey=ORD-H-0016, Kind=order, PurchaseId-\u003ECode=ORD-H-0016); IdempotencyKeys(BusinessKey=ORD-H-0017, Kind=order, PurchaseId-\u003ECode=ORD-H-0017); IdempotencyKeys(BusinessKey=ORD-H-0018, Kind=order, PurchaseId-\u003ECode=ORD-H-0018); IdempotencyKeys(BusinessKey=ORD-H-0019, Kind=order, PurchaseId-\u003ECode=ORD-H-0019); IdempotencyKeys(BusinessKey=ORD-H-0020, Kind=order, PurchaseId-\u003ECode=ORD-H-0020); IdempotencyKeys(BusinessKey=ORD-H-0022, Kind=order, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=ORD-H-0023, Kind=order, PurchaseId-\u003ECode=ORD-H-0023); IdempotencyKeys(BusinessKey=ORD-H-0024, Kind=order, PurchaseId-\u003ECode=ORD-H-0024); IdempotencyKeys(BusinessKey=ORD-H-0025, Kind=order, PurchaseId-\u003ECode=ORD-H-0025); IdempotencyKeys(BusinessKey=ORD-H-0026, Kind=order, PurchaseId-\u003ECode=ORD-H-0026); IdempotencyKeys(BusinessKey=ORD-H-0027, Kind=order, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=ORD-H-0028, Kind=order, PurchaseId-\u003ECode=ORD-H-0028); IdempotencyKeys(BusinessKey=ORD-H-0029, Kind=order, PurchaseId-\u003ECode=ORD-H-0029); IdempotencyKeys(BusinessKey=ORD-H-0030, Kind=order, PurchaseId-\u003ECode=ORD-H-0030); IdempotencyKeys(BusinessKey=PAY-H-0001, Kind=payment, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=PAY-H-0002, Kind=payment, PurchaseId-\u003ECode=ORD-H-0002); IdempotencyKeys(BusinessKey=PAY-H-0003, Kind=payment, PurchaseId-\u003ECode=ORD-H-0003); IdempotencyKeys(BusinessKey=PAY-H-0009, Kind=payment, PurchaseId-\u003ECode=ORD-H-0009); IdempotencyKeys(BusinessKey=PAY-H-0010, Kind=payment, PurchaseId-\u003ECode=ORD-H-0010); IdempotencyKeys(BusinessKey=PAY-H-0011, Kind=payment, PurchaseId-\u003ECode=ORD-H-0011); IdempotencyKeys(BusinessKey=PAY-H-0012, Kind=payment, PurchaseId-\u003ECode=ORD-H-0012); IdempotencyKeys(BusinessKey=PAY-H-0013, Kind=payment, PurchaseId-\u003ECode=ORD-H-0013); IdempotencyKeys(BusinessKey=PAY-H-0015, Kind=payment, PurchaseId-\u003ECode=ORD-H-0015); IdempotencyKeys(BusinessKey=PAY-H-0016, Kind=payment, PurchaseId-\u003ECode=ORD-H-0016); IdempotencyKeys(BusinessKey=PAY-H-0017, Kind=payment, PurchaseId-\u003ECode=ORD-H-0017); IdempotencyKeys(BusinessKey=PAY-H-0018, Kind=payment, PurchaseId-\u003ECode=ORD-H-0018); IdempotencyKeys(BusinessKey=PAY-H-0019, Kind=payment, PurchaseId-\u003ECode=ORD-H-0019); IdempotencyKeys(BusinessKey=PAY-H-0020, Kind=payment, PurchaseId-\u003ECode=ORD-H-0020); IdempotencyKeys(BusinessKey=PAY-H-0022, Kind=payment, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=PAY-H-0023, Kind=payment, PurchaseId-\u003ECode=ORD-H-0023); IdempotencyKeys(BusinessKey=PAY-H-0024, Kind=payment, PurchaseId-\u003ECode=ORD-H-0024); IdempotencyKeys(BusinessKey=PAY-H-0025, Kind=payment, PurchaseId-\u003ECode=ORD-H-0025); IdempotencyKeys(BusinessKey=PAY-H-0026, Kind=payment, PurchaseId-\u003ECode=ORD-H-0026); IdempotencyKeys(BusinessKey=PAY-H-0027, Kind=payment, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=PAY-H-0028, Kind=payment, PurchaseId-\u003ECode=ORD-H-0028); IdempotencyKeys(BusinessKey=PAY-H-0029, Kind=payment, PurchaseId-\u003ECode=ORD-H-0029); IdempotencyKeys(BusinessKey=PAY-H-0030, Kind=payment, PurchaseId-\u003ECode=ORD-H-0030); MigrationExceptions(LegacyKey=ORD-H-0004, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0005, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0007, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0008, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0014, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0021, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ord-h-0006, Reason=order ID is not in the current format); Purchases(Account=CUS-0001, AccountName=Ada Kim, Code=ORD-H-0009, GrossCents=69693, PaymentReference=PAY-H-0009, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0001, AccountName=Ben Baker, Code=ORD-H-0012, GrossCents=74617, PaymentReference=PAY-H-0012, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0001, AccountName=Farid Murphy, Code=ORD-H-0025, GrossCents=21508, PaymentReference=PAY-H-0025, SavingCents=2151, Tier=Gold); Purchases(Account=CUS-0001, AccountName=Farid Silva, Code=ORD-H-0026, GrossCents=78174, PaymentReference=PAY-H-0026, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0002, AccountName=Victor Haddad, Code=ORD-H-0011, GrossCents=3082, PaymentReference=PAY-H-0011, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0003, AccountName=Tara Kowalski, Code=ORD-H-0030, GrossCents=58923, PaymentReference=PAY-H-0030, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0004, AccountName=Omar Nguyen, Code=ORD-H-0017, GrossCents=20781, PaymentReference=PAY-H-0017, SavingCents=2078, Tier=Gold); Purchases(Account=CUS-0004, AccountName=Uma Kim, Code=ORD-H-0019, GrossCents=98116, PaymentReference=PAY-H-0019, SavingCents=9812, Tier=Gold); Purchases(Account=CUS-0006, AccountName=Sam Okafor, Code=ORD-H-0015, GrossCents=24423, PaymentReference=PAY-H-0015, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0009, AccountName=Quinn Smith, Code=ORD-H-0002, GrossCents=63805, PaymentReference=PAY-H-0002, SavingCents=6381, Tier=Gold); Purchases(Account=CUS-0012, AccountName=Uma Smith, Code=ORD-H-0029, GrossCents=79179, PaymentReference=PAY-H-0029, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0013, AccountName=\u092A\u094D\u0930\u093F\u092F\u093E \u0936\u0930\u094D\u092E\u093E, Code=ORD-H-0003, GrossCents=57159, PaymentReference=PAY-H-0003, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0014, AccountName=Sam Silva, Code=ORD-H-0001, GrossCents=614, PaymentReference=PAY-H-0001, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0019, AccountName=Bj\u00F6rn \u00C5kesson, Code=ORD-H-0024, GrossCents=35802, PaymentReference=PAY-H-0024, SavingCents=3580, Tier=Gold); Purchases(Account=CUS-0019, AccountName=Yusuf Okafor, Code=ORD-H-0027, GrossCents=2487, PaymentReference=PAY-H-0027, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0020, AccountName=Tara Andersen, Code=ORD-H-0013, GrossCents=88995, PaymentReference=PAY-H-0013, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0021, AccountName=Joaqu\u00EDn Pe\u00F1a, Code=ORD-H-0022, GrossCents=99221, PaymentReference=PAY-H-0022, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0022, AccountName=Tara Rossi, Code=ORD-H-0028, GrossCents=38439, PaymentReference=PAY-H-0028, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0023, AccountName=Bj\u00F6rn \u00C5kesson, Code=ORD-H-0010, GrossCents=20812, PaymentReference=PAY-H-0010, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0023, AccountName=Ren\u00E9e Dub\u00E9, Code=ORD-H-0023, GrossCents=89358, PaymentReference=PAY-H-0023, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0024, AccountName=Kofi Rossi, Code=ORD-H-0016, GrossCents=88714, PaymentReference=PAY-H-0016, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0025, AccountName=Farid Baker, Code=ORD-H-0018, GrossCents=2483, PaymentReference=PAY-H-0018, SavingCents=248, Tier=Gold); Purchases(Account=CUS-0025, AccountName=Hiro Murphy, Code=ORD-H-0020, GrossCents=94444, PaymentReference=PAY-H-0020, SavingCents=0, Tier=Standard)] -[]"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M11",
+      "file": "src/Northstar.Migrator/Program.cs",
+      "operator": "CONST",
+      "line": 102,
+      "before": "if (BuyerName.Length is \u003C 1 or \u003E 100) return \u0022customer name is not 1 to 100 UTF-16 code units\u0022;",
+      "after": "if (BuyerName.Length is \u003C 1 or \u003E 99) return \u0022customer name is not 1 to 100 UTF-16 code units\u0022;",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [],
+          "examples": []
+        }
+      ]
+    },
+    {
+      "id": "M12",
+      "file": "src/Northstar.Modern/Program.cs",
+      "operator": "COMPARE",
+      "line": 99,
+      "before": "public bool Valid() =\u003E SubtotalCents \u003E= LowestSubtotalCents \u0026\u0026 SubtotalCents \u003C= 100_000_000 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+      "after": "public bool Valid() =\u003E SubtotalCents \u003E= LowestSubtotalCents \u0026\u0026 SubtotalCents \u003E 100_000_000 \u0026\u0026 Tier is \u0022Gold\u0022 or \u0022Standard\u0022 \u0026\u0026",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3"
+          ],
+          "examples": [
+            "REQ-1: reply was 400 , not 200 {\u0022customerId\u0022:\u0022CUS-A\u0022,\u0022customerName\u0022:\u0022Ada Okafor\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-A\u0022,\u0022paymentId\u0022:\u0022PAY-A\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}",
+            "REQ-1: database change was \u002B[] -[], not \u002B[Captures(AmountCents=12500, PaymentId=PAY-A, PurchaseId-\u003ECode=ORD-A); IdempotencyKeys(BusinessKey=ORD-A, Kind=order, PurchaseId-\u003ECode=ORD-A); IdempotencyKeys(BusinessKey=PAY-A, Kind=payment, PurchaseId-\u003ECode=ORD-A); Purchases(Account=CUS-A, AccountName=Ada Okafor, Code=ORD-A, GrossCents=12500, PaymentReference=PAY-A, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-2: reply was 400 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022customerName\u0022:\u0022Ben Smith\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}"
+          ]
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [
+            "REQ-4",
+            "REQ-5"
+          ],
+          "examples": [
+            "REQ-4: reply was 400 , not 200 {\u0022customerId\u0022:\u0022CUS-C\u0022,\u0022customerName\u0022:\u0022Chloe Nguyen\u0022,\u0022discountCents\u0022:101,\u0022orderId\u0022:\u0022ORD-C\u0022,\u0022paymentId\u0022:\u0022PAY-C\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:1005,\u0022totalCents\u0022:904}",
+            "REQ-4: database change was \u002B[] -[], not \u002B[Captures(AmountCents=904, PaymentId=PAY-C, PurchaseId-\u003ECode=ORD-C); IdempotencyKeys(BusinessKey=ORD-C, Kind=order, PurchaseId-\u003ECode=ORD-C); IdempotencyKeys(BusinessKey=PAY-C, Kind=payment, PurchaseId-\u003ECode=ORD-C); Purchases(Account=CUS-C, AccountName=Chloe Nguyen, Code=ORD-C, GrossCents=1005, PaymentReference=PAY-C, SavingCents=101, Tier=Gold)] -[]",
+            "REQ-5: reply was 400 , not 200 {\u0022customerId\u0022:\u0022CUS-D\u0022,\u0022customerName\u0022:\u0022David Kim\u0022,\u0022discountCents\u0022:1000,\u0022orderId\u0022:\u0022ORD-D\u0022,\u0022paymentId\u0022:\u0022PAY-D\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9000}"
+          ]
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-7",
+            "REQ-11",
+            "REQ-12",
+            "REQ-13",
+            "REQ-16",
+            "REQ-17"
+          ],
+          "examples": [
+            "REQ-1: reply was 400 , not 200 {\u0022customerId\u0022:\u0022CUS-A\u0022,\u0022customerName\u0022:\u0022Ada Okafor\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-A\u0022,\u0022paymentId\u0022:\u0022PAY-A\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}",
+            "REQ-1: database change was \u002B[] -[], not \u002B[Captures(AmountCents=12500, PaymentId=PAY-A, PurchaseId-\u003ECode=ORD-A); IdempotencyKeys(BusinessKey=ORD-A, Kind=order, PurchaseId-\u003ECode=ORD-A); IdempotencyKeys(BusinessKey=PAY-A, Kind=payment, PurchaseId-\u003ECode=ORD-A); Purchases(Account=CUS-A, AccountName=Ada Okafor, Code=ORD-A, GrossCents=12500, PaymentReference=PAY-A, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-2: reply was 400 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022customerName\u0022:\u0022Ben Smith\u0022,\u0022discountCents\u0022:10000000,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:100000000,\u0022totalCents\u0022:90000000}"
+          ]
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-6",
+            "REQ-7",
+            "REQ-8",
+            "REQ-9",
+            "REQ-10",
+            "REQ-11",
+            "REQ-12",
+            "REQ-13",
+            "REQ-14"
+          ],
+          "examples": [
+            "REQ-1: reply was 400 , not 200 {\u0022customerId\u0022:\u0022CUS-A\u0022,\u0022customerName\u0022:\u0022Ada Okafor\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-A\u0022,\u0022paymentId\u0022:\u0022PAY-A\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:4200,\u0022totalCents\u0022:4200}",
+            "REQ-1: database change was \u002B[] -[], not \u002B[Captures(AmountCents=4200, PaymentId=PAY-A, PurchaseId-\u003ECode=ORD-A); IdempotencyKeys(BusinessKey=ORD-A, Kind=order, PurchaseId-\u003ECode=ORD-A); IdempotencyKeys(BusinessKey=PAY-A, Kind=payment, PurchaseId-\u003ECode=ORD-A); Purchases(Account=CUS-A, AccountName=Ada Okafor, Code=ORD-A, GrossCents=4200, PaymentReference=PAY-A, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-2: reply was 400 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022customerName\u0022:\u0022Jos\\u00E9 N\\u00FA\\u00F1ez\u0022,\u0022discountCents\u0022:1000,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9000}"
+          ]
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4"
+          ],
+          "examples": [
+            "REQ-1: reply was 400 , not 200 {\u0022customerId\u0022:\u0022CUS-A\u0022,\u0022customerName\u0022:\u0022Ada Okafor\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-A\u0022,\u0022paymentId\u0022:\u0022PAY-A\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}",
+            "REQ-1: database change was \u002B[] -[], not \u002B[Captures(AmountCents=12500, PaymentId=PAY-A, PurchaseId-\u003ECode=ORD-A); IdempotencyKeys(BusinessKey=ORD-A, Kind=order, PurchaseId-\u003ECode=ORD-A); IdempotencyKeys(BusinessKey=PAY-A, Kind=payment, PurchaseId-\u003ECode=ORD-A); Purchases(Account=CUS-A, AccountName=Ada Okafor, Code=ORD-A, GrossCents=12500, PaymentReference=PAY-A, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-2: reply was 400 , not 500 "
+          ]
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5"
+          ],
+          "examples": [
+            "REQ-1: reply was 400 , not 200 {\u0022customerId\u0022:\u0022CUS-N1\u0022,\u0022customerName\u0022:\u0022Ada Okafor\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-N1\u0022,\u0022paymentId\u0022:\u0022PAY-N1\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:5000,\u0022totalCents\u0022:5000}",
+            "REQ-1: database change was \u002B[] -[], not \u002B[Captures(AmountCents=5000, PaymentId=PAY-N1, PurchaseId-\u003ECode=ORD-N1); IdempotencyKeys(BusinessKey=ORD-N1, Kind=order, PurchaseId-\u003ECode=ORD-N1); IdempotencyKeys(BusinessKey=PAY-N1, Kind=payment, PurchaseId-\u003ECode=ORD-N1); Purchases(Account=CUS-N1, AccountName=Ada Okafor, Code=ORD-N1, GrossCents=5000, PaymentReference=PAY-N1, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-2: reply was 400 , not 200 {\u0022customerId\u0022:\u0022CUS-N2\u0022,\u0022customerName\u0022:\u0022Ben Smith\u0022,\u0022discountCents\u0022:101,\u0022orderId\u0022:\u0022ORD-N2\u0022,\u0022paymentId\u0022:\u0022PAY-N2\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:1005,\u0022totalCents\u0022:904}"
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0001",
+            "REQ-0002",
+            "REQ-0003",
+            "REQ-0004",
+            "REQ-0005",
+            "REQ-0006",
+            "REQ-0007",
+            "REQ-0008",
+            "REQ-0009",
+            "REQ-0011",
+            "REQ-0012",
+            "REQ-0013",
+            "REQ-0014",
+            "REQ-0015",
+            "REQ-0016",
+            "REQ-0017",
+            "REQ-0018",
+            "REQ-0019",
+            "REQ-0020",
+            "REQ-0021",
+            "REQ-0022",
+            "REQ-0023",
+            "REQ-0025",
+            "REQ-0026",
+            "REQ-0027",
+            "REQ-0028",
+            "REQ-0029",
+            "REQ-0030",
+            "REQ-0031",
+            "REQ-0032",
+            "REQ-0033",
+            "REQ-0034",
+            "REQ-0035",
+            "REQ-0036",
+            "REQ-0037",
+            "REQ-0038",
+            "REQ-0039",
+            "REQ-0040",
+            "REQ-0041",
+            "REQ-0042",
+            "REQ-0043",
+            "REQ-0044",
+            "REQ-0045",
+            "REQ-0046",
+            "REQ-0047",
+            "REQ-0048",
+            "REQ-0049",
+            "REQ-0050",
+            "REQ-0051",
+            "REQ-0052",
+            "REQ-0053",
+            "REQ-0054",
+            "REQ-0055",
+            "REQ-0056",
+            "REQ-0057",
+            "REQ-0058",
+            "REQ-0059",
+            "REQ-0060",
+            "REQ-0061",
+            "REQ-0062",
+            "REQ-0063",
+            "REQ-0064",
+            "REQ-0065",
+            "REQ-0066",
+            "REQ-0067",
+            "REQ-0068",
+            "REQ-0070",
+            "REQ-0071",
+            "REQ-0072",
+            "REQ-0073",
+            "REQ-0074",
+            "REQ-0075",
+            "REQ-0076",
+            "REQ-0077",
+            "REQ-0078",
+            "REQ-0079",
+            "REQ-0080",
+            "REQ-0081",
+            "REQ-0082",
+            "REQ-0083",
+            "REQ-0084",
+            "REQ-0085",
+            "REQ-0086",
+            "REQ-0087",
+            "REQ-0088",
+            "REQ-0089",
+            "REQ-0090",
+            "REQ-0091",
+            "REQ-0092",
+            "REQ-0093",
+            "REQ-0094",
+            "REQ-0095",
+            "REQ-0096",
+            "REQ-0097",
+            "REQ-0098",
+            "REQ-0099",
+            "REQ-0100",
+            "REQ-0101",
+            "REQ-0102",
+            "REQ-0103",
+            "REQ-0104",
+            "REQ-0106",
+            "REQ-0107",
+            "REQ-0108",
+            "REQ-0109",
+            "REQ-0110",
+            "REQ-0111",
+            "REQ-0112",
+            "REQ-0113",
+            "REQ-0114",
+            "REQ-0115",
+            "REQ-0116",
+            "REQ-0117",
+            "REQ-0118",
+            "REQ-0119",
+            "REQ-0120",
+            "REQ-0121",
+            "REQ-0122",
+            "REQ-0123",
+            "REQ-0124",
+            "REQ-0125",
+            "REQ-0126",
+            "REQ-0127",
+            "REQ-0128",
+            "REQ-0129",
+            "REQ-0130"
+          ],
+          "examples": [
+            "REQ-0001: reply was 400 , not 200 {\u0022customerId\u0022:\u0022CUS-0015\u0022,\u0022customerName\u0022:\u0022Zo\\u00EB M\\u00FCller\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0001\u0022,\u0022paymentId\u0022:\u0022PAY-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:4611,\u0022totalCents\u0022:4611}",
+            "REQ-0001: database change was \u002B[] -[], not \u002B[Captures(AmountCents=4611, PaymentId=PAY-0001, PurchaseId-\u003ECode=ORD-0001); IdempotencyKeys(BusinessKey=ORD-0001, Kind=order, PurchaseId-\u003ECode=ORD-0001); IdempotencyKeys(BusinessKey=PAY-0001, Kind=payment, PurchaseId-\u003ECode=ORD-0001); Purchases(Account=CUS-0015, AccountName=Zo\u00EB M\u00FCller, Code=ORD-0001, GrossCents=4611, PaymentReference=PAY-0001, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-0002: reply was 400 , not 200 {\u0022customerId\u0022:\u0022CUS-0015\u0022,\u0022customerName\u0022:\u0022Zo\\u00EB M\\u00FCller\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0001\u0022,\u0022paymentId\u0022:\u0022PAY-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:4611,\u0022totalCents\u0022:4611}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M13",
+      "file": "src/Northstar.Modern/Program.cs",
+      "operator": "COMPARE",
+      "line": 36,
+      "before": "order.GrossCents != x.SubtotalCents || order.Tier != x.Tier)",
+      "after": "order.GrossCents != x.SubtotalCents || order.Tier == x.Tier)",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [
+            "REQ-3"
+          ],
+          "examples": [
+            "REQ-3: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022customerName\u0022:\u0022Ben Smith\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}"
+          ]
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [
+            "REQ-13"
+          ],
+          "examples": [
+            "REQ-13: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-A\u0022,\u0022customerName\u0022:\u0022Ada Okafor\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-A\u0022,\u0022paymentId\u0022:\u0022PAY-A\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}"
+          ]
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [
+            "REQ-13",
+            "REQ-14"
+          ],
+          "examples": [
+            "REQ-13: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022customerName\u0022:\u0022Jos\\u00E9 N\\u00FA\\u00F1ez\u0022,\u0022discountCents\u0022:1000,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9000}",
+            "REQ-14: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-H\u0022,\u0022customerName\u0022:\u0022\\u092A\\u094D\\u0930\\u093F\\u092F\\u093E \\u0936\\u0930\\u094D\\u092E\\u093E\u0022,\u0022discountCents\u0022:880,\u0022orderId\u0022:\u0022ORD-H\u0022,\u0022paymentId\u0022:\u0022PAY-H\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:8800,\u0022totalCents\u0022:7920}"
+          ]
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [
+            "REQ-4"
+          ],
+          "examples": [
+            "REQ-4: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022customerName\u0022:\u0022Ben Smith\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:8000,\u0022totalCents\u0022:8000}"
+          ]
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [
+            "REQ-3",
+            "REQ-4"
+          ],
+          "examples": [
+            "REQ-3: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-N1\u0022,\u0022customerName\u0022:\u0022Ada Okafor\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-N1\u0022,\u0022paymentId\u0022:\u0022PAY-N1\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:5000,\u0022totalCents\u0022:5000}",
+            "REQ-4: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-H2\u0022,\u0022customerName\u0022:\u0022Alan Turing\u0022,\u0022discountCents\u0022:500,\u0022orderId\u0022:\u0022ORD-H2\u0022,\u0022paymentId\u0022:\u0022PAY-H2\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9500}"
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0002",
+            "REQ-0005",
+            "REQ-0006",
+            "REQ-0013",
+            "REQ-0021",
+            "REQ-0037",
+            "REQ-0046",
+            "REQ-0064",
+            "REQ-0066",
+            "REQ-0083",
+            "REQ-0085",
+            "REQ-0087",
+            "REQ-0089",
+            "REQ-0091",
+            "REQ-0097",
+            "REQ-0101",
+            "REQ-0107",
+            "REQ-0121"
+          ],
+          "examples": [
+            "REQ-0002: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-0015\u0022,\u0022customerName\u0022:\u0022Zo\\u00EB M\\u00FCller\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0001\u0022,\u0022paymentId\u0022:\u0022PAY-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:4611,\u0022totalCents\u0022:4611}",
+            "REQ-0005: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-0015\u0022,\u0022customerName\u0022:\u0022Zo\\u00EB M\\u00FCller\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0001\u0022,\u0022paymentId\u0022:\u0022PAY-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:4611,\u0022totalCents\u0022:4611}",
+            "REQ-0006: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-0014\u0022,\u0022customerName\u0022:\u0022Sam Silva\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-H-0001\u0022,\u0022paymentId\u0022:\u0022PAY-H-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:614,\u0022totalCents\u0022:614}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M14",
+      "file": "src/Northstar.Modern/Program.cs",
+      "operator": "COMPARE",
+      "line": 27,
+      "before": ".Where(k =\u003E (k.Kind == IdempotencyKey.Order \u0026\u0026 k.BusinessKey == x.OrderId) ||",
+      "after": ".Where(k =\u003E (k.Kind == IdempotencyKey.Order \u0026\u0026 k.BusinessKey != x.OrderId) ||",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [
+            "REQ-2",
+            "REQ-3"
+          ],
+          "examples": [
+            "REQ-2: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022customerName\u0022:\u0022Ben Smith\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}",
+            "REQ-2: database change was \u002B[] -[], not \u002B[Captures(AmountCents=12500, PaymentId=PAY-B, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=ORD-B, Kind=order, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=PAY-B, Kind=payment, PurchaseId-\u003ECode=ORD-B); Purchases(Account=CUS-B, AccountName=Ben Smith, Code=ORD-B, GrossCents=12500, PaymentReference=PAY-B, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-3: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022customerName\u0022:\u0022Ben Smith\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:12500,\u0022totalCents\u0022:12500}"
+          ]
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [
+            "REQ-5"
+          ],
+          "examples": [
+            "REQ-5: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-D\u0022,\u0022customerName\u0022:\u0022David Kim\u0022,\u0022discountCents\u0022:1000,\u0022orderId\u0022:\u0022ORD-D\u0022,\u0022paymentId\u0022:\u0022PAY-D\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9000}",
+            "REQ-5: database change was \u002B[] -[], not \u002B[Captures(AmountCents=9000, PaymentId=PAY-D, PurchaseId-\u003ECode=ORD-D); IdempotencyKeys(BusinessKey=ORD-D, Kind=order, PurchaseId-\u003ECode=ORD-D); IdempotencyKeys(BusinessKey=PAY-D, Kind=payment, PurchaseId-\u003ECode=ORD-D); Purchases(Account=CUS-D, AccountName=David Kim, Code=ORD-D, GrossCents=10000, PaymentReference=PAY-D, SavingCents=1000, Tier=Gold)] -[]"
+          ]
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-11",
+            "REQ-16",
+            "REQ-17"
+          ],
+          "examples": [
+            "REQ-2: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022customerName\u0022:\u0022Ben Smith\u0022,\u0022discountCents\u0022:10000000,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:100000000,\u0022totalCents\u0022:90000000}",
+            "REQ-2: database change was \u002B[] -[], not \u002B[Captures(AmountCents=90000000, PaymentId=PAY-B, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=ORD-B, Kind=order, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=PAY-B, Kind=payment, PurchaseId-\u003ECode=ORD-B); Purchases(Account=CUS-B, AccountName=Ben Smith, Code=ORD-B, GrossCents=100000000, PaymentReference=PAY-B, SavingCents=10000000, Tier=Gold)] -[]",
+            "REQ-3: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-C\u0022,\u0022customerName\u0022:\u0022Chloe Nguyen\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-C\u0022,\u0022paymentId\u0022:\u0022PAY-C\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:1,\u0022totalCents\u0022:1}"
+          ]
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-6",
+            "REQ-7",
+            "REQ-8",
+            "REQ-9",
+            "REQ-10",
+            "REQ-11",
+            "REQ-12",
+            "REQ-13",
+            "REQ-14"
+          ],
+          "examples": [
+            "REQ-2: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022customerName\u0022:\u0022Jos\\u00E9 N\\u00FA\\u00F1ez\u0022,\u0022discountCents\u0022:1000,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9000}",
+            "REQ-2: database change was \u002B[] -[], not \u002B[Captures(AmountCents=9000, PaymentId=PAY-B, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=ORD-B, Kind=order, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=PAY-B, Kind=payment, PurchaseId-\u003ECode=ORD-B); Purchases(Account=CUS-B, AccountName=Jos\u00E9 N\u00FA\u00F1ez, Code=ORD-B, GrossCents=10000, PaymentReference=PAY-B, SavingCents=1000, Tier=Gold)] -[]",
+            "REQ-3: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-C\u0022,\u0022customerName\u0022:\u0022Zo\\u00EB M\\u00FCller\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-C\u0022,\u0022paymentId\u0022:\u0022PAY-C\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:2599,\u0022totalCents\u0022:2599}"
+          ]
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [
+            "REQ-2",
+            "REQ-3",
+            "REQ-4"
+          ],
+          "examples": [
+            "REQ-2: reply was 409 , not 500 ",
+            "REQ-3: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-B\u0022,\u0022customerName\u0022:\u0022Ben Smith\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-B\u0022,\u0022paymentId\u0022:\u0022PAY-B\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:8000,\u0022totalCents\u0022:8000}",
+            "REQ-3: database change was \u002B[] -[], not \u002B[Captures(AmountCents=8000, PaymentId=PAY-B, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=ORD-B, Kind=order, PurchaseId-\u003ECode=ORD-B); IdempotencyKeys(BusinessKey=PAY-B, Kind=payment, PurchaseId-\u003ECode=ORD-B); Purchases(Account=CUS-B, AccountName=Ben Smith, Code=ORD-B, GrossCents=8000, PaymentReference=PAY-B, SavingCents=0, Tier=Standard)] -[]"
+          ]
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4"
+          ],
+          "examples": [
+            "REQ-1: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-N1\u0022,\u0022customerName\u0022:\u0022Ada Okafor\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-N1\u0022,\u0022paymentId\u0022:\u0022PAY-N1\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:5000,\u0022totalCents\u0022:5000}",
+            "REQ-1: database change was \u002B[] -[], not \u002B[Captures(AmountCents=5000, PaymentId=PAY-N1, PurchaseId-\u003ECode=ORD-N1); IdempotencyKeys(BusinessKey=ORD-N1, Kind=order, PurchaseId-\u003ECode=ORD-N1); IdempotencyKeys(BusinessKey=PAY-N1, Kind=payment, PurchaseId-\u003ECode=ORD-N1); Purchases(Account=CUS-N1, AccountName=Ada Okafor, Code=ORD-N1, GrossCents=5000, PaymentReference=PAY-N1, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-2: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-N2\u0022,\u0022customerName\u0022:\u0022Ben Smith\u0022,\u0022discountCents\u0022:101,\u0022orderId\u0022:\u0022ORD-N2\u0022,\u0022paymentId\u0022:\u0022PAY-N2\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:1005,\u0022totalCents\u0022:904}"
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "REQ-0001",
+            "REQ-0002",
+            "REQ-0003",
+            "REQ-0004",
+            "REQ-0005",
+            "REQ-0006",
+            "REQ-0007",
+            "REQ-0009",
+            "REQ-0011",
+            "REQ-0012",
+            "REQ-0013",
+            "REQ-0014",
+            "REQ-0015",
+            "REQ-0016",
+            "REQ-0017",
+            "REQ-0018",
+            "REQ-0019",
+            "REQ-0020",
+            "REQ-0021",
+            "REQ-0022",
+            "REQ-0023",
+            "REQ-0025",
+            "REQ-0026",
+            "REQ-0027",
+            "REQ-0028",
+            "REQ-0029",
+            "REQ-0030",
+            "REQ-0031",
+            "REQ-0032",
+            "REQ-0033",
+            "REQ-0034",
+            "REQ-0035",
+            "REQ-0036",
+            "REQ-0037",
+            "REQ-0038",
+            "REQ-0039",
+            "REQ-0041",
+            "REQ-0042",
+            "REQ-0043",
+            "REQ-0044",
+            "REQ-0045",
+            "REQ-0046",
+            "REQ-0047",
+            "REQ-0048",
+            "REQ-0049",
+            "REQ-0050",
+            "REQ-0051",
+            "REQ-0052",
+            "REQ-0053",
+            "REQ-0054",
+            "REQ-0055",
+            "REQ-0057",
+            "REQ-0058",
+            "REQ-0059",
+            "REQ-0060",
+            "REQ-0061",
+            "REQ-0062",
+            "REQ-0063",
+            "REQ-0064",
+            "REQ-0065",
+            "REQ-0066",
+            "REQ-0067",
+            "REQ-0068",
+            "REQ-0070",
+            "REQ-0071",
+            "REQ-0072",
+            "REQ-0073",
+            "REQ-0074",
+            "REQ-0075",
+            "REQ-0076",
+            "REQ-0077",
+            "REQ-0078",
+            "REQ-0079",
+            "REQ-0080",
+            "REQ-0081",
+            "REQ-0082",
+            "REQ-0083",
+            "REQ-0084",
+            "REQ-0085",
+            "REQ-0086",
+            "REQ-0087",
+            "REQ-0088",
+            "REQ-0089",
+            "REQ-0090",
+            "REQ-0091",
+            "REQ-0092",
+            "REQ-0093",
+            "REQ-0094",
+            "REQ-0095",
+            "REQ-0096",
+            "REQ-0097",
+            "REQ-0098",
+            "REQ-0099",
+            "REQ-0100",
+            "REQ-0101",
+            "REQ-0102",
+            "REQ-0103",
+            "REQ-0104",
+            "REQ-0106",
+            "REQ-0107",
+            "REQ-0109",
+            "REQ-0110",
+            "REQ-0111",
+            "REQ-0112",
+            "REQ-0113",
+            "REQ-0114",
+            "REQ-0115",
+            "REQ-0116",
+            "REQ-0117",
+            "REQ-0118",
+            "REQ-0119",
+            "REQ-0120",
+            "REQ-0121",
+            "REQ-0122",
+            "REQ-0123",
+            "REQ-0124",
+            "REQ-0125",
+            "REQ-0126",
+            "REQ-0127",
+            "REQ-0128",
+            "REQ-0129",
+            "REQ-0130"
+          ],
+          "examples": [
+            "REQ-0001: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-0015\u0022,\u0022customerName\u0022:\u0022Zo\\u00EB M\\u00FCller\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0001\u0022,\u0022paymentId\u0022:\u0022PAY-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:4611,\u0022totalCents\u0022:4611}",
+            "REQ-0001: database change was \u002B[] -[], not \u002B[Captures(AmountCents=4611, PaymentId=PAY-0001, PurchaseId-\u003ECode=ORD-0001); IdempotencyKeys(BusinessKey=ORD-0001, Kind=order, PurchaseId-\u003ECode=ORD-0001); IdempotencyKeys(BusinessKey=PAY-0001, Kind=payment, PurchaseId-\u003ECode=ORD-0001); Purchases(Account=CUS-0015, AccountName=Zo\u00EB M\u00FCller, Code=ORD-0001, GrossCents=4611, PaymentReference=PAY-0001, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-0002: reply was 409 , not 200 {\u0022customerId\u0022:\u0022CUS-0015\u0022,\u0022customerName\u0022:\u0022Zo\\u00EB M\\u00FCller\u0022,\u0022discountCents\u0022:0,\u0022orderId\u0022:\u0022ORD-0001\u0022,\u0022paymentId\u0022:\u0022PAY-0001\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:4611,\u0022totalCents\u0022:4611}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M15",
+      "file": "src/Northstar.Migrator/Program.cs",
+      "operator": "SWAP",
+      "line": 107,
+      "before": "if (Paid != Gross - Discount) return \u0022payment does not equal subtotal minus discount\u0022;",
+      "after": "if (Paid != Discount - Gross) return \u0022payment does not equal subtotal minus discount\u0022;",
+      "scenarios": [
+        {
+          "scenario": "checkout",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "gold",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "rejects",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "names",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "failures",
+          "differingSteps": [],
+          "examples": []
+        },
+        {
+          "scenario": "cutover",
+          "differingSteps": [
+            "MIGRATION",
+            "REQ-4",
+            "REQ-5"
+          ],
+          "examples": [
+            "MIGRATION: database change was \u002B[MigrationExceptions(LegacyKey=ORD-D1, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-D2, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-D4, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-D5, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H1, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H2, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H3, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H4, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H5, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ord-d3, Reason=order ID is not in the current format)] -[], not \u002B[Captures(AmountCents=1111, PaymentId=PAY-H4, PurchaseId-\u003ECode=ORD-H4); Captures(AmountCents=12000, PaymentId=PAY-H1, PurchaseId-\u003ECode=ORD-H1); Captures(AmountCents=6400, PaymentId=PAY-H5, PurchaseId-\u003ECode=ORD-H5); Captures(AmountCents=9004, PaymentId=PAY-H3, PurchaseId-\u003ECode=ORD-H3); Captures(AmountCents=9500, PaymentId=PAY-H2, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-H1, Kind=order, PurchaseId-\u003ECode=ORD-H1); IdempotencyKeys(BusinessKey=ORD-H2, Kind=order, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-H3, Kind=order, PurchaseId-\u003ECode=ORD-H3); IdempotencyKeys(BusinessKey=ORD-H4, Kind=order, PurchaseId-\u003ECode=ORD-H4); IdempotencyKeys(BusinessKey=ORD-H5, Kind=order, PurchaseId-\u003ECode=ORD-H5); IdempotencyKeys(BusinessKey=PAY-H1, Kind=payment, PurchaseId-\u003ECode=ORD-H1); IdempotencyKeys(BusinessKey=PAY-H2, Kind=payment, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=PAY-H3, Kind=payment, PurchaseId-\u003ECode=ORD-H3); IdempotencyKeys(BusinessKey=PAY-H4, Kind=payment, PurchaseId-\u003ECode=ORD-H4); IdempotencyKeys(BusinessKey=PAY-H5, Kind=payment, PurchaseId-\u003ECode=ORD-H5); MigrationExceptions(LegacyKey=ORD-D1, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-D2, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-D4, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-D5, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ord-d3, Reason=order ID is not in the current format); Purchases(Account=CUS-H1, AccountName=Grace Hopper, Code=ORD-H1, GrossCents=12000, PaymentReference=PAY-H1, SavingCents=0, Tier=Standard); Purchases(Account=CUS-H2, AccountName=Alan Turing, Code=ORD-H2, GrossCents=10000, PaymentReference=PAY-H2, SavingCents=500, Tier=Gold); Purchases(Account=CUS-H3, AccountName=Katherine Johnson, Code=ORD-H3, GrossCents=10005, PaymentReference=PAY-H3, SavingCents=1001, Tier=Gold); Purchases(Account=CUS-H4, AccountName=Mary Jackson, Code=ORD-H4, GrossCents=1234, PaymentReference=PAY-H4, SavingCents=123, Tier=Gold); Purchases(Account=CUS-H5, AccountName=\u738B\u82B3, Code=ORD-H5, GrossCents=6400, PaymentReference=PAY-H5, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-4: reply was 200 {\u0022customerId\u0022:\u0022CUS-H2\u0022,\u0022customerName\u0022:\u0022Alan Turing\u0022,\u0022discountCents\u0022:1000,\u0022orderId\u0022:\u0022ORD-H2\u0022,\u0022paymentId\u0022:\u0022PAY-H2\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9000}, not 200 {\u0022customerId\u0022:\u0022CUS-H2\u0022,\u0022customerName\u0022:\u0022Alan Turing\u0022,\u0022discountCents\u0022:500,\u0022orderId\u0022:\u0022ORD-H2\u0022,\u0022paymentId\u0022:\u0022PAY-H2\u0022,\u0022processedAtUtc\u0022:\u0022(generated)\u0022,\u0022receiptId\u0022:\u0022(generated)\u0022,\u0022subtotalCents\u0022:10000,\u0022totalCents\u0022:9500}",
+            "REQ-4: database change was \u002B[Captures(AmountCents=9000, PaymentId=PAY-H2, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=ORD-H2, Kind=order, PurchaseId-\u003ECode=ORD-H2); IdempotencyKeys(BusinessKey=PAY-H2, Kind=payment, PurchaseId-\u003ECode=ORD-H2); Purchases(Account=CUS-H2, AccountName=Alan Turing, Code=ORD-H2, GrossCents=10000, PaymentReference=PAY-H2, SavingCents=1000, Tier=Gold)] -[], not \u002B[] -[]"
+          ]
+        },
+        {
+          "scenario": "sample-100",
+          "differingSteps": [
+            "MIGRATION",
+            "REQ-0006",
+            "REQ-0013",
+            "REQ-0021",
+            "REQ-0037",
+            "REQ-0083",
+            "REQ-0091"
+          ],
+          "examples": [
+            "MIGRATION: database change was \u002B[MigrationExceptions(LegacyKey=ORD-H-0001, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0002, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0003, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0004, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0005, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0007, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0008, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0009, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0010, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0011, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0012, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0013, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0014, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0015, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0016, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0017, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0018, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0019, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0020, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0021, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0022, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0023, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0024, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0025, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0026, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0027, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0028, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0029, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0030, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ord-h-0006, Reason=order ID is not in the current format)] -[], not \u002B[Captures(AmountCents=18703, PaymentId=PAY-H-0017, PurchaseId-\u003ECode=ORD-H-0017); Captures(AmountCents=19357, PaymentId=PAY-H-0025, PurchaseId-\u003ECode=ORD-H-0025); Captures(AmountCents=20812, PaymentId=PAY-H-0010, PurchaseId-\u003ECode=ORD-H-0010); Captures(AmountCents=2235, PaymentId=PAY-H-0018, PurchaseId-\u003ECode=ORD-H-0018); Captures(AmountCents=24423, PaymentId=PAY-H-0015, PurchaseId-\u003ECode=ORD-H-0015); Captures(AmountCents=2487, PaymentId=PAY-H-0027, PurchaseId-\u003ECode=ORD-H-0027); Captures(AmountCents=3082, PaymentId=PAY-H-0011, PurchaseId-\u003ECode=ORD-H-0011); Captures(AmountCents=32222, PaymentId=PAY-H-0024, PurchaseId-\u003ECode=ORD-H-0024); Captures(AmountCents=38439, PaymentId=PAY-H-0028, PurchaseId-\u003ECode=ORD-H-0028); Captures(AmountCents=57159, PaymentId=PAY-H-0003, PurchaseId-\u003ECode=ORD-H-0003); Captures(AmountCents=57424, PaymentId=PAY-H-0002, PurchaseId-\u003ECode=ORD-H-0002); Captures(AmountCents=58923, PaymentId=PAY-H-0030, PurchaseId-\u003ECode=ORD-H-0030); Captures(AmountCents=614, PaymentId=PAY-H-0001, PurchaseId-\u003ECode=ORD-H-0001); Captures(AmountCents=69693, PaymentId=PAY-H-0009, PurchaseId-\u003ECode=ORD-H-0009); Captures(AmountCents=74617, PaymentId=PAY-H-0012, PurchaseId-\u003ECode=ORD-H-0012); Captures(AmountCents=78174, PaymentId=PAY-H-0026, PurchaseId-\u003ECode=ORD-H-0026); Captures(AmountCents=79179, PaymentId=PAY-H-0029, PurchaseId-\u003ECode=ORD-H-0029); Captures(AmountCents=88304, PaymentId=PAY-H-0019, PurchaseId-\u003ECode=ORD-H-0019); Captures(AmountCents=88714, PaymentId=PAY-H-0016, PurchaseId-\u003ECode=ORD-H-0016); Captures(AmountCents=88995, PaymentId=PAY-H-0013, PurchaseId-\u003ECode=ORD-H-0013); Captures(AmountCents=89358, PaymentId=PAY-H-0023, PurchaseId-\u003ECode=ORD-H-0023); Captures(AmountCents=94444, PaymentId=PAY-H-0020, PurchaseId-\u003ECode=ORD-H-0020); Captures(AmountCents=99221, PaymentId=PAY-H-0022, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=ORD-H-0001, Kind=order, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=ORD-H-0002, Kind=order, PurchaseId-\u003ECode=ORD-H-0002); IdempotencyKeys(BusinessKey=ORD-H-0003, Kind=order, PurchaseId-\u003ECode=ORD-H-0003); IdempotencyKeys(BusinessKey=ORD-H-0009, Kind=order, PurchaseId-\u003ECode=ORD-H-0009); IdempotencyKeys(BusinessKey=ORD-H-0010, Kind=order, PurchaseId-\u003ECode=ORD-H-0010); IdempotencyKeys(BusinessKey=ORD-H-0011, Kind=order, PurchaseId-\u003ECode=ORD-H-0011); IdempotencyKeys(BusinessKey=ORD-H-0012, Kind=order, PurchaseId-\u003ECode=ORD-H-0012); IdempotencyKeys(BusinessKey=ORD-H-0013, Kind=order, PurchaseId-\u003ECode=ORD-H-0013); IdempotencyKeys(BusinessKey=ORD-H-0015, Kind=order, PurchaseId-\u003ECode=ORD-H-0015); IdempotencyKeys(BusinessKey=ORD-H-0016, Kind=order, PurchaseId-\u003ECode=ORD-H-0016); IdempotencyKeys(BusinessKey=ORD-H-0017, Kind=order, PurchaseId-\u003ECode=ORD-H-0017); IdempotencyKeys(BusinessKey=ORD-H-0018, Kind=order, PurchaseId-\u003ECode=ORD-H-0018); IdempotencyKeys(BusinessKey=ORD-H-0019, Kind=order, PurchaseId-\u003ECode=ORD-H-0019); IdempotencyKeys(BusinessKey=ORD-H-0020, Kind=order, PurchaseId-\u003ECode=ORD-H-0020); IdempotencyKeys(BusinessKey=ORD-H-0022, Kind=order, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=ORD-H-0023, Kind=order, PurchaseId-\u003ECode=ORD-H-0023); IdempotencyKeys(BusinessKey=ORD-H-0024, Kind=order, PurchaseId-\u003ECode=ORD-H-0024); IdempotencyKeys(BusinessKey=ORD-H-0025, Kind=order, PurchaseId-\u003ECode=ORD-H-0025); IdempotencyKeys(BusinessKey=ORD-H-0026, Kind=order, PurchaseId-\u003ECode=ORD-H-0026); IdempotencyKeys(BusinessKey=ORD-H-0027, Kind=order, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=ORD-H-0028, Kind=order, PurchaseId-\u003ECode=ORD-H-0028); IdempotencyKeys(BusinessKey=ORD-H-0029, Kind=order, PurchaseId-\u003ECode=ORD-H-0029); IdempotencyKeys(BusinessKey=ORD-H-0030, Kind=order, PurchaseId-\u003ECode=ORD-H-0030); IdempotencyKeys(BusinessKey=PAY-H-0001, Kind=payment, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=PAY-H-0002, Kind=payment, PurchaseId-\u003ECode=ORD-H-0002); IdempotencyKeys(BusinessKey=PAY-H-0003, Kind=payment, PurchaseId-\u003ECode=ORD-H-0003); IdempotencyKeys(BusinessKey=PAY-H-0009, Kind=payment, PurchaseId-\u003ECode=ORD-H-0009); IdempotencyKeys(BusinessKey=PAY-H-0010, Kind=payment, PurchaseId-\u003ECode=ORD-H-0010); IdempotencyKeys(BusinessKey=PAY-H-0011, Kind=payment, PurchaseId-\u003ECode=ORD-H-0011); IdempotencyKeys(BusinessKey=PAY-H-0012, Kind=payment, PurchaseId-\u003ECode=ORD-H-0012); IdempotencyKeys(BusinessKey=PAY-H-0013, Kind=payment, PurchaseId-\u003ECode=ORD-H-0013); IdempotencyKeys(BusinessKey=PAY-H-0015, Kind=payment, PurchaseId-\u003ECode=ORD-H-0015); IdempotencyKeys(BusinessKey=PAY-H-0016, Kind=payment, PurchaseId-\u003ECode=ORD-H-0016); IdempotencyKeys(BusinessKey=PAY-H-0017, Kind=payment, PurchaseId-\u003ECode=ORD-H-0017); IdempotencyKeys(BusinessKey=PAY-H-0018, Kind=payment, PurchaseId-\u003ECode=ORD-H-0018); IdempotencyKeys(BusinessKey=PAY-H-0019, Kind=payment, PurchaseId-\u003ECode=ORD-H-0019); IdempotencyKeys(BusinessKey=PAY-H-0020, Kind=payment, PurchaseId-\u003ECode=ORD-H-0020); IdempotencyKeys(BusinessKey=PAY-H-0022, Kind=payment, PurchaseId-\u003ECode=ORD-H-0022); IdempotencyKeys(BusinessKey=PAY-H-0023, Kind=payment, PurchaseId-\u003ECode=ORD-H-0023); IdempotencyKeys(BusinessKey=PAY-H-0024, Kind=payment, PurchaseId-\u003ECode=ORD-H-0024); IdempotencyKeys(BusinessKey=PAY-H-0025, Kind=payment, PurchaseId-\u003ECode=ORD-H-0025); IdempotencyKeys(BusinessKey=PAY-H-0026, Kind=payment, PurchaseId-\u003ECode=ORD-H-0026); IdempotencyKeys(BusinessKey=PAY-H-0027, Kind=payment, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=PAY-H-0028, Kind=payment, PurchaseId-\u003ECode=ORD-H-0028); IdempotencyKeys(BusinessKey=PAY-H-0029, Kind=payment, PurchaseId-\u003ECode=ORD-H-0029); IdempotencyKeys(BusinessKey=PAY-H-0030, Kind=payment, PurchaseId-\u003ECode=ORD-H-0030); MigrationExceptions(LegacyKey=ORD-H-0004, Reason=payment does not equal subtotal minus discount); MigrationExceptions(LegacyKey=ORD-H-0005, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0007, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0008, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ORD-H-0014, Reason=customer ID is missing or not in the current format); MigrationExceptions(LegacyKey=ORD-H-0021, Reason=subtotal is not a whole number of cents from $0.01 to $1,000,000.00); MigrationExceptions(LegacyKey=ord-h-0006, Reason=order ID is not in the current format); Purchases(Account=CUS-0001, AccountName=Ada Kim, Code=ORD-H-0009, GrossCents=69693, PaymentReference=PAY-H-0009, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0001, AccountName=Ben Baker, Code=ORD-H-0012, GrossCents=74617, PaymentReference=PAY-H-0012, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0001, AccountName=Farid Murphy, Code=ORD-H-0025, GrossCents=21508, PaymentReference=PAY-H-0025, SavingCents=2151, Tier=Gold); Purchases(Account=CUS-0001, AccountName=Farid Silva, Code=ORD-H-0026, GrossCents=78174, PaymentReference=PAY-H-0026, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0002, AccountName=Victor Haddad, Code=ORD-H-0011, GrossCents=3082, PaymentReference=PAY-H-0011, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0003, AccountName=Tara Kowalski, Code=ORD-H-0030, GrossCents=58923, PaymentReference=PAY-H-0030, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0004, AccountName=Omar Nguyen, Code=ORD-H-0017, GrossCents=20781, PaymentReference=PAY-H-0017, SavingCents=2078, Tier=Gold); Purchases(Account=CUS-0004, AccountName=Uma Kim, Code=ORD-H-0019, GrossCents=98116, PaymentReference=PAY-H-0019, SavingCents=9812, Tier=Gold); Purchases(Account=CUS-0006, AccountName=Sam Okafor, Code=ORD-H-0015, GrossCents=24423, PaymentReference=PAY-H-0015, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0009, AccountName=Quinn Smith, Code=ORD-H-0002, GrossCents=63805, PaymentReference=PAY-H-0002, SavingCents=6381, Tier=Gold); Purchases(Account=CUS-0012, AccountName=Uma Smith, Code=ORD-H-0029, GrossCents=79179, PaymentReference=PAY-H-0029, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0013, AccountName=\u092A\u094D\u0930\u093F\u092F\u093E \u0936\u0930\u094D\u092E\u093E, Code=ORD-H-0003, GrossCents=57159, PaymentReference=PAY-H-0003, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0014, AccountName=Sam Silva, Code=ORD-H-0001, GrossCents=614, PaymentReference=PAY-H-0001, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0019, AccountName=Bj\u00F6rn \u00C5kesson, Code=ORD-H-0024, GrossCents=35802, PaymentReference=PAY-H-0024, SavingCents=3580, Tier=Gold); Purchases(Account=CUS-0019, AccountName=Yusuf Okafor, Code=ORD-H-0027, GrossCents=2487, PaymentReference=PAY-H-0027, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0020, AccountName=Tara Andersen, Code=ORD-H-0013, GrossCents=88995, PaymentReference=PAY-H-0013, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0021, AccountName=Joaqu\u00EDn Pe\u00F1a, Code=ORD-H-0022, GrossCents=99221, PaymentReference=PAY-H-0022, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0022, AccountName=Tara Rossi, Code=ORD-H-0028, GrossCents=38439, PaymentReference=PAY-H-0028, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0023, AccountName=Bj\u00F6rn \u00C5kesson, Code=ORD-H-0010, GrossCents=20812, PaymentReference=PAY-H-0010, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0023, AccountName=Ren\u00E9e Dub\u00E9, Code=ORD-H-0023, GrossCents=89358, PaymentReference=PAY-H-0023, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0024, AccountName=Kofi Rossi, Code=ORD-H-0016, GrossCents=88714, PaymentReference=PAY-H-0016, SavingCents=0, Tier=Standard); Purchases(Account=CUS-0025, AccountName=Farid Baker, Code=ORD-H-0018, GrossCents=2483, PaymentReference=PAY-H-0018, SavingCents=248, Tier=Gold); Purchases(Account=CUS-0025, AccountName=Hiro Murphy, Code=ORD-H-0020, GrossCents=94444, PaymentReference=PAY-H-0020, SavingCents=0, Tier=Standard)] -[]",
+            "REQ-0006: database change was \u002B[Captures(AmountCents=614, PaymentId=PAY-H-0001, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=ORD-H-0001, Kind=order, PurchaseId-\u003ECode=ORD-H-0001); IdempotencyKeys(BusinessKey=PAY-H-0001, Kind=payment, PurchaseId-\u003ECode=ORD-H-0001); Purchases(Account=CUS-0014, AccountName=Sam Silva, Code=ORD-H-0001, GrossCents=614, PaymentReference=PAY-H-0001, SavingCents=0, Tier=Standard)] -[], not \u002B[] -[]",
+            "REQ-0013: database change was \u002B[Captures(AmountCents=2487, PaymentId=PAY-H-0027, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=ORD-H-0027, Kind=order, PurchaseId-\u003ECode=ORD-H-0027); IdempotencyKeys(BusinessKey=PAY-H-0027, Kind=payment, PurchaseId-\u003ECode=ORD-H-0027); Purchases(Account=CUS-0019, AccountName=Yusuf Okafor, Code=ORD-H-0027, GrossCents=2487, PaymentReference=PAY-H-0027, SavingCents=0, Tier=Standard)] -[], not \u002B[] -[]"
+          ]
+        }
+      ]
+    }
+  ]
+}
